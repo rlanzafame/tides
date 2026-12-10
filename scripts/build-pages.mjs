@@ -2,9 +2,10 @@
 // Build the static site for GitHub Pages into _site/, with a snapshot of recent CDEC data.
 //
 // CDEC sends no CORS headers, so a page on GitHub Pages cannot read it from the browser.
-// This script (run by .github/workflows/pages.yml on every push and every 30 minutes)
-// downloads the last SNAPSHOT_DAYS days of every CDEC series the preset sites use and
-// publishes them with the site under data/. NOAA data is fetched live by the browser.
+// This script (run by .github/workflows/pages.yml for pull requests and pushes to main,
+// every 30 minutes, and on every re-run) downloads the last SNAPSHOT_DAYS days of every CDEC
+// series the preset sites use and publishes them with the site under data/. Nothing is
+// cached between runs, so every run has new data. NOAA data is fetched live by the browser.
 //
 // usage: node scripts/build-pages.mjs [--out _site] [--days 45] [--no-data]
 // No dependencies; Node 18 or newer.

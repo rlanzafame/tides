@@ -28,12 +28,20 @@ data loads. Sites whose observed data comes from NOAA need no CDEC data at all.
 
 ## Publish on GitHub Pages
 
-1. Push the repository to GitHub.
+1. Create a repository on GitHub (public, unless your plan includes Pages for private
+   repositories) and push this one to its `main` branch.
 2. In the repository, open **Settings → Pages → Build and deployment**, and set
    **Source** to **GitHub Actions**.
-3. The workflow in `.github/workflows/pages.yml` runs the tests, builds `_site/` with
-   `scripts/build-pages.mjs`, and deploys it. It runs on every push to `main`, twice an hour,
-   and on demand: **Actions → Deploy to GitHub Pages → Run workflow**.
+3. The workflow in `.github/workflows/pages.yml` does the rest. The site is then at
+   `https://<user>.github.io/<repository>/`. The workflow runs:
+   - on pull requests to `main`: the unit tests and a full build, without deploying. The
+     built site is kept with the run for 7 days, under **Artifacts**.
+   - on pushes to `main`, twice an hour, and on demand (**Actions → Deploy to GitHub Pages →
+     Run workflow**): the unit tests, the build with a fresh CDEC snapshot
+     (`scripts/build-pages.mjs`), and the deployment.
+
+   Re-running a deployment run, with any of GitHub's re-run buttons, downloads the CDEC
+   snapshot again and deploys it, so it also refreshes the data.
 
 On GitHub Pages, NOAA data still loads live in the browser, so the bay sites are fully live.
 CDEC data comes from a snapshot of the last 45 days, which the workflow saves with each

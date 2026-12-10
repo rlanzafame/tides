@@ -1,14 +1,27 @@
 # Builds the site with a fresh snapshot of CDEC data and deploys it to GitHub Pages.
 # Setup: repository Settings → Pages → Build and deployment → Source: "GitHub Actions".
 #
-# The schedule keeps the snapshot current (CDEC cannot be read from the browser on a
-# static host). GitHub may delay scheduled runs, and pauses them after 60 days without
-# repository activity; "Run workflow" on the Actions tab starts one by hand.
+# When it runs, and what it does:
+# - Pull requests to main: the unit tests and a full build, so a change that breaks the site
+#   shows on the pull request. Nothing is deployed; the built site is kept with the run for
+#   7 days (under Artifacts on the run's page).
+# - Pushes to main, twice an hour, and "Run workflow" on the Actions tab: the same tests and
+#   build, then the deployment.
+#
+# The job that deploys also downloads the CDEC snapshot, and each attempt uploads its own
+# artifact. So re-running a deployment run ("Re-run all jobs", "Re-run failed jobs" or
+# "Re-run this job") always publishes newly downloaded CDEC data.
+#
+# CDEC cannot be read from the browser on a static host, so the schedule keeps the snapshot
+# current. GitHub may delay scheduled runs, and pauses them after 60 days without repository
+# activity; "Run workflow" on the Actions tab starts one by hand.
 
 name: Deploy to GitHub Pages
 
 on:
   push:
+    branches: [main]
+  pull_request:
     branches: [main]
   schedule:
     - cron: '7,37 * * * *'
@@ -16,37 +29,68 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
-  build:
+  check:
+    name: Test and build (no deployment)
+    # Pull requests, and "Run workflow" on a branch other than main.
+    if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    concurrency:
+      group: check-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: Unit tests
         run: node --test tests/
       - name: Build site and CDEC snapshot
         run: node scripts/build-pages.mjs
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v5
+      - name: Keep the built site with the run
+        uses: actions/upload-artifact@v7
         with:
+          name: site-${{ github.run_attempt }}
           path: _site
+          retention-days: 7
 
   deploy:
-    needs: build
+    name: Test, build and deploy
+    # Pushes to main, the schedule, and "Run workflow" on main.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    # One deployment at a time: a run that starts meanwhile waits instead of cancelling it.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - id: deployment
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Unit tests
+        run: node --test tests/
+      - name: Build site and download a fresh CDEC snapshot
+        run: node scripts/build-pages.mjs
+      - uses: actions/configure-pages@v6
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+          # Named per attempt, so a re-run deploys the snapshot it has just downloaded.
+          name: github-pages-${{ github.run_attempt }}
+      - name: Deploy
+        id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
