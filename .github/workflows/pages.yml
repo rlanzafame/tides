@@ -46,7 +46,7 @@ jobs:
         with:
           node-version: 24
       - name: Unit tests
-        run: node --test tests/
+        run: node --test 'tests/*.test.mjs'
       - name: Build site and CDEC snapshot
         run: node scripts/build-pages.mjs
       - name: Keep the built site with the run
@@ -79,7 +79,7 @@ jobs:
         with:
           node-version: 24
       - name: Unit tests
-        run: node --test tests/
+        run: node --test 'tests/*.test.mjs'
       - name: Build site and download a fresh CDEC snapshot
         run: node scripts/build-pages.mjs
       - uses: actions/configure-pages@v6

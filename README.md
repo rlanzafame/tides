@@ -274,7 +274,7 @@ move the actual water level away from them, which is what the comparison shows.
 ## Development
 
 ```sh
-node --test tests/     # or: npm test
+node --test 'tests/*.test.mjs'     # or: npm test
 ```
 
 | Path | Contents |
