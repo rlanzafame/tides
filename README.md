@@ -40,8 +40,9 @@ data loads. Sites whose observed data comes from NOAA need no CDEC data at all.
      Run workflow**): the unit tests, the build with a fresh CDEC snapshot
      (`scripts/build-pages.mjs`), and the deployment.
 
-   Re-running a deployment run, with any of GitHub's re-run buttons, downloads the CDEC
-   snapshot again and deploys it, so it also refreshes the data.
+   **Re-run all jobs** on a deployment run downloads the CDEC snapshot again and deploys
+   it, so it also refreshes the data. Re-running only the Deploy job republishes the snapshot
+   that run already has.
 
 On GitHub Pages, NOAA data still loads live in the browser, so the bay sites are fully live.
 CDEC data comes from a snapshot of the last 45 days, which the workflow saves with each

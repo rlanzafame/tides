@@ -8,9 +8,9 @@
 # - Pushes to main, twice an hour, and "Run workflow" on the Actions tab: the same tests and
 #   build, then the deployment.
 #
-# The job that deploys also downloads the CDEC snapshot, and each attempt uploads its own
-# artifact. So re-running a deployment run ("Re-run all jobs", "Re-run failed jobs" or
-# "Re-run this job") always publishes newly downloaded CDEC data.
+# Each build attempt downloads the CDEC snapshot and uploads it as its own artifact, so
+# "Re-run all jobs" (or "Run workflow") always publishes newly downloaded CDEC data.
+# Re-running only the Deploy job publishes the same attempt's snapshot again.
 #
 # CDEC cannot be read from the browser on a static host, so the schedule keeps the snapshot
 # current. GitHub may delay scheduled runs, and pauses them after 60 days without repository
@@ -56,23 +56,16 @@ jobs:
           path: _site
           retention-days: 7
 
-  deploy:
-    name: Test, build and deploy
+  build:
+    name: Test and build
     # Pushes to main, the schedule, and "Run workflow" on main.
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     permissions:
       contents: read
-      pages: write
-      id-token: write
-    # One deployment at a time: a run that starts meanwhile waits instead of cancelling it.
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      artifact: ${{ steps.name.outputs.artifact }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -83,14 +76,33 @@ jobs:
       - name: Build site and download a fresh CDEC snapshot
         run: node scripts/build-pages.mjs
       - uses: actions/configure-pages@v6
+      # Named per attempt, so "Re-run all jobs" deploys the snapshot it has just downloaded.
+      - id: name
+        run: echo "artifact=github-pages-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
       - name: Upload the site
         uses: actions/upload-pages-artifact@v5
         with:
           path: _site
-          # Named per attempt, so a re-run deploys the snapshot it has just downloaded.
-          name: github-pages-${{ github.run_attempt }}
+          name: ${{ steps.name.outputs.artifact }}
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    # One deployment at a time: a run that starts meanwhile waits instead of cancelling it.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v5
         with:
-          artifact_name: github-pages-${{ github.run_attempt }}
+          artifact_name: ${{ needs.build.outputs.artifact }}
