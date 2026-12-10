@@ -1,0 +1,290 @@
+# Tide Cycle Explorer
+
+Compare the observed water level at a gauge with NOAA tide predictions, at a chosen time and
+at a comparison point: by default the same moment one tidal cycle earlier, or a moment you
+choose. Observed data comes from CDEC (the Delta gauges)
+or from NOAA (the San Francisco Bay stations). The default site is the Mallard Island gauge
+(CDEC `MAL`, RIV STAGE) paired with NOAA tide predictions for station 9415112.
+
+The app is plain HTML and JavaScript with no build step and no dependencies. It runs from a
+small local server, or as a static site on GitHub Pages.
+
+## Run it locally
+
+You need Node.js 18 or newer, or Python 3.8 or newer. There is nothing to install.
+
+```sh
+node server.mjs        # or: python serve.py
+```
+
+Then open <http://127.0.0.1:8080>. Use `--port 8090` to pick another port, or
+`--host 0.0.0.0` to allow other devices on your network. The `PORT` and `HOST` environment
+variables also work.
+
+**Why a server?** CDEC does not send CORS headers, so browsers block other websites from
+reading its data. The local server serves the app and forwards CDEC data requests for it
+(`/api/cdec/…`, cached for 60 s). If you open `index.html` straight from disk, only the NOAA
+data loads. Sites whose observed data comes from NOAA need no CDEC data at all.
+
+## Publish on GitHub Pages
+
+1. Push the repository to GitHub.
+2. In the repository, open **Settings → Pages → Build and deployment**, and set
+   **Source** to **GitHub Actions**.
+3. The workflow in `.github/workflows/pages.yml` runs the tests, builds `_site/` with
+   `scripts/build-pages.mjs`, and deploys it. It runs on every push to `main`, twice an hour,
+   and on demand: **Actions → Deploy to GitHub Pages → Run workflow**.
+
+On GitHub Pages, NOAA data still loads live in the browser, so the bay sites are fully live.
+CDEC data comes from a snapshot of the last 45 days, which the workflow saves with each
+deployment. The newest readings are therefore usually 30 to 60 minutes old. The app says
+which source it is using in **About the data**. If CDEC data is missing, everything else
+still works: predictions, the cycle analysis and the NOAA covariates are shown, and the
+summary says what is missing.
+
+For live CDEC data on the static site, deploy the small proxy in
+`proxy/cloudflare-worker.js` (a free Cloudflare account is enough; setup steps are at the top
+of the file). Then paste its URL into **Settings → CORS proxy URL template**. To make the
+proxy the default for every visitor, set `CDEC_PROXY_TEMPLATE` in `js/config.js` instead.
+
+Things to know about the schedule:
+
+- GitHub can delay scheduled runs.
+- GitHub pauses scheduled runs in a repository with no activity for 60 days. Re-enable the
+  workflow on the Actions tab.
+- Actions minutes are free for public repositories.
+
+To build locally, run `node scripts/build-pages.mjs` (add `--no-data` to skip the snapshot).
+Then serve `_site/` with any static server, for example `python -m http.server -d _site`.
+
+## Using the app
+
+- **Site.** Changing the site keeps the time of interest (or "latest reading"), the
+  comparison point and the plot settings: range, view, alignment, covariates, moon phase and
+  lines hidden in the legend. Only the zoom resets, since each site has its own levels.
+- **Time of interest.** This defaults to the most recent reading, and keeps following new
+  readings every 5 minutes until you choose another time. You can set it with:
+  - the date and time field;
+  - **Latest reading** or **Now**;
+  - **Shift time of interest to… next / prior / closest HHW, LLW, LHW or HLW**, where each
+    choice shows how far that tide is from the current time (for example `LHW (+06:29)`);
+  - the step buttons: ±15 min, ±1 h, or ±1 tidal cycle.
+
+  Times in the future show predictions only, with a note that observations are not yet
+  available.
+- **Comparison point.** The moment the time of interest is compared with. By default it is
+  found by tide-phase matching (see below). Its row sits under the time of interest, with the
+  same date field and controls, so the two moments line up:
+  - a date and time field;
+  - shift to the next, prior or closest HHW, LLW, LHW or HLW;
+  - steps of ±1 tidal cycle, ±1 h or ±15 min;
+  - **Tide-phase match**, which returns to the default.
+
+  Beside each date, a note gives the weekday and how the moment was set, for example
+  "Wednesday (yesterday) · 24 h 41 min before · tide-phase match". **Preview…** opens a window
+  with the same controls, the number of hours before the time of interest, and **Move by**
+  any number of hours. Its preview shows the predicted tide around the point, with the tide
+  around the time of interest moved back on top of it (dashed); where the curves line up, the
+  point is at the same point in the tide. Click the preview to move the point there. A chosen
+  point is kept as an interval before the time of interest (1 hour to 7 days), so it moves
+  with the time of interest when a new reading arrives. Intervals over 26 hours read in days,
+  hours and minutes ("1 d 11 h 1 min").
+- **Plot.**
+  - Lines: observed stage, predicted tide, the previous cycle (or the chosen interval) laid
+    over the current one, predicted and observed highs and lows, and the comparison moments
+    marked.
+  - Click a legend entry to show or hide its line. Drag across the plot to zoom in, and
+    double-click to reset.
+  - The buttons above the plot fit the whole range, the current cycle, or ±6 h, or zoom out.
+  - **Plot range**: a sentence with two number fields, by default "2 tidal cycles before and
+    0.5 tidal cycles after the time of interest." A tidal cycle here is the mean tidal day,
+    24 h 50 min. Tick the small
+    **Measure from the comparison point** box under it to count from the comparison point
+    instead. A time of interest or
+    comparison point outside the range is named at the edge of the plot. Earlier moments at
+    the same interval are marked while they fall in the range, at most one per tidal cycle.
+  - **Moon phase** (a toggle beside the covariates): an icon at each new moon, first quarter,
+    full moon and last quarter in a thin strip above the plot, a dashed line at its time, and
+    the details on hover. Computed in the browser (Meeus, *Astronomical Algorithms*, ch. 49).
+- **View.**
+  - *Absolute values.*
+  - *Difference: observed − predicted.*
+  - *Change from the comparison point.* This also shows the part of the change that the
+    astronomical tide does not explain.
+- **Covariates.** The water level anomaly (see below), barometric pressure, wind, air
+  temperature and Delta outflow. Each is a panel stacked under the main plot, on the same
+  time axis; the anomaly's panel comes first. Its label, "Water level anomaly" or "Water
+  level anomaly (alternative site)", explains on hover which is shown and why.
+  Mallard Island's wind and air temperature come from CDEC `MAL`, or from NOAA Port Chicago
+  when CDEC has no data; the table then says so.
+- **Summary and tables.**
+  - The **Summary** heading opens into bullet points. The first is the headline, for example
+    "4.16 ft at Thu, Dec 10, 7:45 AM · +0.16 ft since the comparison point, yesterday at
+    7:01 AM · +0.08 ft non-tidal"; the others cover the reading, the comparison point, the
+    change, the water level anomaly (with which site it is from and why), pressure, wind, the
+    next high tide, and how the comparison point was found. It
+    starts closed, and the app remembers whether it is open.
+  - Tables give the values at the time of interest, the comparison point and earlier
+    moments; the covariates; the minimum and maximum of each cycle; and predicted versus
+    observed high and low tides. The high and low tides table also gives observed − predicted
+    in height and in minutes, and the selected covariates at each predicted tide time. In the change view, each tide is
+    compared with the same tide one tidal day earlier. "gap in record" marks a tide whose
+    observed peak may fall in a gap in the data.
+- **Sharing.** **Copy link** reproduces the exact view. **Download plotted data (CSV)**
+  saves the plotted values.
+- **Status box** (lower right). It shows each download while it is running, and any problems.
+  Click it to see the log.
+- **Documentation tab.** Explains how each value is calculated and lists every site's
+  sources. **Check this view against the source data** links to the agency pages and the raw
+  data (CSV, in Pacific time) for the plotted window, next to the app's own values at the time
+  of interest.
+
+## How the comparison point is found
+
+A tidal cycle is not a fixed length. It averages about 24 h 50 min, but varies from roughly
+23 to 26 hours as the daily inequality between the two tides changes. By default the
+comparison point is found by **tide-phase matching**. Find where the time of interest falls
+between the predicted high and low tides around it (for example, 7% of the way from LLW to
+LHW). Then take the same fraction between the matching tides one tidal day earlier. The
+result follows that station's predicted tide on that day.
+
+A comparison point you choose is a fixed interval before the time of interest. Earlier
+moments in the plot and tables are further multiples of it. The last bullet of the summary
+explains how the comparison point was placed, and where it and the time of interest fall
+between the predicted highs and lows.
+
+## Datums and alignment
+
+CDEC stage at the Delta gauges is in feet relative to NAVD88. NOAA publishes predictions
+relative to MLLW, except at Martinez-Amorco, where NAVD88 is available. At the bay sites,
+observed water level and predictions both come from the same NOAA station in MLLW.
+**Align predictions** offers:
+
+- **Match observed mean (plotted range)** (default at the Delta sites). Shift the predictions
+  by the average of observed minus predicted over the plotted range, up to the time of
+  interest. This absorbs both the datum difference and the average effect of river flow and
+  weather.
+- **Match at the comparison point**. Shift the predictions so they agree with the observed
+  reading at the comparison point. Observed − predicted at the time of interest is then the
+  non-tidal change since the comparison point.
+- **Datum conversion** (default at the bay sites, where it is zero, so values match NOAA's
+  pages). Apply a fixed offset where one is known or estimated. For Mallard Island it is
+  +1.34 ft, estimated from Port Chicago datums, because NOAA 9415112 has no published NAVD88
+  value.
+- **None (as published)** or **Custom offset**.
+
+The offset is one number for the whole plot. It moves every prediction up or down by the same
+amount, so it cancels in every change, including the non-tidal change. Nothing else is
+shifted up or down: the observed readings, including those at the time of interest and the
+comparison point, are never adjusted. The dotted "previous cycle" lines are moved in time
+only, forward by the comparison interval. The Documentation tab has this as a table.
+
+## Water level anomaly
+
+Observed minus predicted water level, in feet: the part of the water level the astronomical
+tide does not explain. One toggle, **Water level anomaly**, shows one of two series:
+
+- **Water level anomaly**, at the site itself, whenever the site has observed data in the
+  plotted range. It uses the datum conversion, not the plotted mean, so it keeps its level.
+  At the bay sites the conversion is zero. NOAA no longer records water level at Mallard
+  Island (9415112), so there the anomaly is CDEC `MAL` minus the NOAA prediction plus the
+  estimated +1.34 ft; its level carries that estimate's uncertainty, but its change over a
+  cycle does not. Where no conversion is known, it is relative to the plotted range. Its
+  change since the comparison point equals the summary's change "not explained by the
+  astronomical tide".
+- **Water level anomaly (alternative site)**, only when the site has none of its own for the
+  plotted range: a site with predictions only, or no observed data for the period (for
+  example CDEC data this page cannot read). It is NOAA observed minus NOAA predicted at
+  another station: Port Chicago (9415144) for the Delta sites and custom sites, San Francisco
+  (9414290) for the other bay sites. San Francisco has no alternative site. Both series come
+  from NOAA in the same datum, so the difference is exact, but it shows conditions across the
+  area rather than at the site, and it is drawn in its own colour.
+
+Hovering over the label in the anomaly panel says which one is shown and why; the summary,
+the covariates table and the notes say the same.
+
+## Time zones
+
+NOAA data is requested in UTC. CDEC timestamps are Pacific clock time (PST or PDT, depending
+on the date), and the app converts them. Times can be shown in Pacific time, PST all year, or
+UTC. Across a daylight-saving change, "earlier in the day" compares clock times, and the
+summary mentions the clock change.
+
+## Sites
+
+| Site | Observed | NOAA predictions |
+|------|----------|------------------|
+| Mallard Island | CDEC MAL (NAVD88) | 9415112 Mallard Island Ferry Wharf |
+| Antioch | CDEC ANH (NAVD88) | 9415064 Antioch |
+| Martinez | CDEC MRZ (NAVD88) | 9415102 Martinez-Amorco Pier (NAVD88) |
+| Rio Vista | CDEC RVB (NAVD88) | 9415316 Rio Vista |
+| Collinsville | CDEC CSE (NAVD88) | 9415176 Collinsville (highs and lows only; the curve between them is interpolated) |
+| San Francisco | NOAA 9414290 (MLLW) | 9414290 San Francisco |
+| Richmond | NOAA 9414863 (MLLW) | 9414863 Richmond |
+| Alameda | NOAA 9414750 (MLLW) | 9414750 Alameda |
+| Redwood City | NOAA 9414523 (MLLW) | 9414523 Redwood City |
+
+Each bay site takes pressure, wind and air temperature from its own station. The Delta sites
+use Port Chicago (9415144), except that Martinez takes pressure and wind from its own
+station, and Mallard Island takes wind and air temperature from CDEC `MAL`.
+
+There are two ways to add a site:
+
+- In the app, choose **Site → Add a custom site…**. Enter a NOAA prediction station and
+  choose the observed data: NOAA water level at that station (the default), a CDEC sensor, or
+  none (predictions only). No CDEC station is needed. The site is saved in your browser only.
+- Add an entry to `SITES` in `js/config.js`. The site is then available to everyone. CDEC
+  series it uses are included in the GitHub Pages snapshot.
+
+## Link parameters
+
+| Parameter | Values |
+|-----------|--------|
+| `site` | `MAL`, `ANH`, `MRZ`, `RVB`, `CSE`, `9414290`, `9414863`, `9414750`, `9414523`, or a custom site's id (`X-…`) |
+| `t` | `latest`, or an ISO time such as `2026-11-01T20:00Z` |
+| `range` | tidal cycles before (0.25–14) and after (0–7), such as `range=3,1`; the default is `2,0.5`. Older links with `cycles=` (cycles before) and `after=` (hours after) still work. |
+| `rel` | `cmp` to measure the plot range from the comparison point |
+| `cmp` | a chosen comparison point, as hours:minutes before the time of interest (`cmp=30:00`); leave it out for tide-phase matching. Older links with `method=fixed&fixed=24:30` still work. |
+| `view` | `abs`, `diff`, `change` |
+| `align` | `auto`, `cmp` (match at the comparison point), `datum`, `none`, `custom` (with `offset=2.1`) |
+| `tz` | `pacific`, `pst`, `utc` |
+| `cov` | comma-separated: `anomaly,pressure,wind,airtemp,outflow`. `anomaly` is the water level anomaly (the site's own, or the alternative site's when the site has none); older links with `surge` show it too. |
+| `moon` | `1` to show the moon phases |
+
+Add `#docs` to a link to open the Documentation tab for that view.
+
+## Data sources
+
+- [CDEC](https://cdec.water.ca.gov), California Department of Water Resources. The data is
+  provisional.
+- [NOAA CO-OPS](https://tidesandcurrents.noaa.gov): tide predictions, plus water level,
+  barometric pressure, wind and air temperature observations.
+
+Tide predictions describe the astronomical tide only. River flow, wind and air pressure all
+move the actual water level away from them, which is what the comparison shows.
+
+## Development
+
+```sh
+node --test tests/     # or: npm test
+```
+
+| Path | Contents |
+|------|----------|
+| `index.html`, `css/app.css` | page and styles |
+| `js/main.js` | controls, state, rendering |
+| `js/config.js` | sites, covariates, defaults |
+| `js/data/` | CDEC and NOAA fetching and caching |
+| `js/tides.js` | high and low tides, tide-phase matching |
+| `js/analysis.js`, `js/statement.js` | comparisons and the plain-language summary |
+| `js/plot.js`, `js/tables.js` | figure (Plotly) and tables |
+| `js/compare.js` | the comparison point window and its preview |
+| `js/docs.js`, `js/links.js` | Documentation tab and the agency links it uses |
+| `js/moon.js` | times of the moon's phases (Meeus, ch. 49) |
+| `js/time.js`, `js/status.js` | time-zone helpers, status box |
+| `server.mjs`, `serve.py` | local server with the CDEC proxy (Node or Python) |
+| `scripts/build-pages.mjs` | static build with the CDEC snapshot |
+| `proxy/cloudflare-worker.js` | optional CORS proxy for live CDEC data |
+| `tests/` | unit tests |
+
+Plotly (`plotly-basic` 2.35.2) loads from a CDN, with a second CDN as a fallback.

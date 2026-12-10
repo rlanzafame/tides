@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tide Cycle Explorer</title>
+  <meta name="description" content="Compare observed water level (CDEC or NOAA) with NOAA tide predictions over complete tidal cycles.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23257de0'/%3E%3Cpath d='M3 19c3.2 0 3.2-5 6.5-5s3.3 5 6.5 5 3.2-5 6.5-5 3.3 5 6.5 5' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/app.css">
+  <script>
+    // Apply the saved theme before first paint.
+    try {
+      var th = localStorage.getItem('tides.theme');
+      if (th === 'light' || th === 'dark') document.documentElement.setAttribute('data-theme', th);
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#results">Skip to results</a>
+  <header class="app-header">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7"/><path d="M3 19c3.2 0 3.2-5 6.5-5s3.3 5 6.5 5 3.2-5 6.5-5 3.3 5 6.5 5"/></svg>
+      <div>
+        <h1>Tide Cycle Explorer</h1>
+        <p class="subtitle" id="site-subtitle">Observed water level vs predicted tide, cycle by cycle</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="ghost" id="btn-copy-link" title="Copy a link to this exact view">Copy link</button>
+      <button type="button" class="ghost" id="btn-settings" title="Data access, theme and cache">Settings</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Pages">
+    <button type="button" class="tab" role="tab" id="tab-explorer" aria-controls="page-explorer" aria-selected="true">Explorer</button>
+    <button type="button" class="tab" role="tab" id="tab-docs" aria-controls="page-docs" aria-selected="false">Documentation</button>
+  </nav>
+
+  <div id="file-warning" class="banner" hidden>
+    This page was opened from a file. Browsers block the app’s scripts and the CDEC data that way.
+    Start the local server instead: <code>node server.mjs</code> (or <code>python serve.py</code>), then open
+    <a href="http://localhost:8080/">http://localhost:8080/</a>.
+  </div>
+
+  <main id="page-explorer" role="tabpanel" aria-labelledby="tab-explorer">
+    <section class="card controls" aria-label="Analysis controls">
+      <div class="control-row">
+        <label class="field site-field">
+          <span class="field-label">Site</span>
+          <select id="site-select"></select>
+        </label>
+        <label class="field">
+          <span class="field-label">Times shown in</span>
+          <select id="tz-select"></select>
+        </label>
+      </div>
+
+      <div class="moments-grid">
+        <div class="moment-block" role="group" aria-labelledby="toi-label">
+          <label class="moment-label" id="toi-label" for="toi-input">Time of interest</label>
+          <input type="datetime-local" id="toi-input" class="moment-input" step="60" required>
+          <div class="button-group moment-actions">
+            <button type="button" id="btn-latest" title="Most recent observed reading">Latest reading</button>
+            <button type="button" id="btn-now" title="The current time (rounded to 6 minutes)">Now</button>
+          </div>
+          <span class="moment-note" id="toi-note"></span>
+          <div class="moment-shift">
+            <div class="shift-group" role="group" aria-label="Shift the time of interest to a tide">
+              <button type="button" class="primary" id="btn-shift">Shift time of interest to…</button>
+              <select id="shift-dir" aria-label="Direction">
+                <option value="next">next</option>
+                <option value="prior">prior</option>
+                <option value="closest">closest</option>
+              </select>
+              <select id="shift-type" aria-label="Tide type"></select>
+            </div>
+            <div class="button-group step-buttons" role="group" aria-label="Step the time of interest">
+              <button type="button" data-step="-cycle" title="Same moment, one tidal cycle earlier">−1 cycle</button>
+              <button type="button" data-step="-60">−1 h</button>
+              <button type="button" data-step="-15">−15 min</button>
+              <button type="button" data-step="15">+15 min</button>
+              <button type="button" data-step="60">+1 h</button>
+              <button type="button" data-step="cycle" title="Same moment, one tidal cycle later">+1 cycle</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="moment-block" role="group" aria-labelledby="cmp-label">
+          <label class="moment-label" id="cmp-label" for="cmp-main-input">Comparison point</label>
+          <input type="datetime-local" id="cmp-main-input" class="moment-input" step="60">
+          <div class="button-group moment-actions">
+            <button type="button" id="btn-cmp-auto" aria-pressed="true">Tide-phase match</button>
+            <button type="button" id="btn-cmp" aria-haspopup="dialog" title="Choose the comparison point in a window with a preview of the predicted tide">Preview…</button>
+          </div>
+          <span class="moment-note" id="cmp-note"></span>
+          <div class="moment-shift">
+            <div class="shift-group" role="group" aria-label="Shift the comparison point to a tide">
+              <button type="button" class="primary" id="btn-cmp-shift">Shift comparison point to…</button>
+              <select id="cmp-main-dir" aria-label="Direction">
+                <option value="next">next</option>
+                <option value="prior">prior</option>
+                <option value="closest">closest</option>
+              </select>
+              <select id="cmp-main-type" aria-label="Tide type"></select>
+            </div>
+            <div class="button-group step-buttons" role="group" aria-label="Step the comparison point">
+              <button type="button" data-cstep="-cycle" title="Same point in the tide, one tidal cycle earlier">−1 cycle</button>
+              <button type="button" data-cstep="-60">−1 h</button>
+              <button type="button" data-cstep="-15">−15 min</button>
+              <button type="button" data-cstep="15">+15 min</button>
+              <button type="button" data-cstep="60">+1 h</button>
+              <button type="button" data-cstep="cycle" title="Same point in the tide, one tidal cycle later">+1 cycle</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="control-row settings-row">
+        <div class="field inline-field range-field">
+          <span class="field-label" id="range-label">Plot range</span>
+          <span class="inline-inputs" role="group" aria-labelledby="range-label">
+            <input type="number" id="range-before" min="0.25" max="14" step="0.5" inputmode="decimal" aria-label="Tidal cycles before">
+            <span>tidal cycles before and</span>
+            <input type="number" id="range-after" min="0" max="7" step="0.5" inputmode="decimal" aria-label="Tidal cycles after">
+            <span>tidal cycles after <span id="range-anchor-text">the time of interest</span>.</span>
+          </span>
+          <label class="range-check" title="Count the tidal cycles before and after from the comparison point instead of the time of interest">
+            <input type="checkbox" id="range-anchor">
+            <span>Measure from the comparison point</span>
+          </label>
+        </div>
+        <label class="field">
+          <span class="field-label">View</span>
+          <select id="view-select"></select>
+        </label>
+        <label class="field">
+          <span class="field-label">Align predictions</span>
+          <select id="align-select"></select>
+        </label>
+        <label class="field" id="offset-field" hidden>
+          <span class="field-label">Offset (ft)</span>
+          <input type="number" id="offset-input" step="0.01">
+        </label>
+      </div>
+    </section>
+
+    <div id="results" class="results" tabindex="-1">
+      <section class="card statement" id="statement" aria-live="polite">
+        <details id="statement-details">
+          <summary><span class="statement-title">Summary</span></summary>
+          <ul id="statement-list" class="statement-list"><li>Loading data…</li></ul>
+        </details>
+      </section>
+
+      <section class="card figure-card" aria-labelledby="figure-title">
+        <div class="figure-head">
+          <div>
+            <h2 id="figure-title">Water level</h2>
+            <p class="figure-sub" id="figure-sub"></p>
+          </div>
+          <div class="button-group zoom-buttons" role="group" aria-label="Zoom">
+            <button type="button" data-zoom="window" title="Show the whole plot range">Fit range</button>
+            <button type="button" data-zoom="cycle" title="From the comparison point to the time of interest">Current cycle</button>
+            <button type="button" data-zoom="near" title="Six hours either side of the time of interest">±6 h</button>
+            <button type="button" data-zoom="out" title="Zoom out">Zoom out</button>
+          </div>
+        </div>
+        <div class="cov-toggles" id="cov-toggles" role="group" aria-label="Covariates"></div>
+        <div id="plot" class="plot" role="img" aria-label="Water level figure"></div>
+        <p class="hint">Click legend entries to show or hide lines · drag across the plot to zoom into an area · double-click to reset · values are also in the tables below</p>
+      </section>
+
+      <section class="tables-grid">
+        <div class="card">
+          <h2 id="moments-title">At the time of interest, the comparison point and earlier cycles</h2>
+          <div id="table-moments"></div>
+        </div>
+        <div class="card">
+          <h2>Covariates</h2>
+          <div id="table-cov"></div>
+        </div>
+        <div class="card wide">
+          <h2>Tidal cycle summary (min / max)</h2>
+          <div id="table-cycles"></div>
+          <p class="table-note">* the extreme falls at a cycle boundary, so the true high or low may lie just outside the cycle.</p>
+        </div>
+        <div class="card wide">
+          <h2>High and low tides: predicted vs observed</h2>
+          <div id="table-events"></div>
+        </div>
+      </section>
+
+      <section class="card notes" aria-labelledby="notes-title">
+        <h2 id="notes-title">About the data</h2>
+        <div id="notes-body"></div>
+        <div class="button-group notes-actions">
+          <button type="button" id="btn-csv">Download plotted data (CSV)</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <main id="page-docs" class="docs" role="tabpanel" aria-labelledby="tab-docs" tabindex="-1" hidden>
+    <section class="card">
+      <h2>What this app does</h2>
+      <p>It compares the water level observed at a gauge with NOAA’s astronomical tide prediction for the same place, one tidal cycle at a time. The focus is the <b>time of interest</b> (by default the latest reading): how the water level then differs from a <b>comparison point</b> (by default the same moment one tidal cycle earlier, or a moment you choose), and how much of that change the tide explains.</p>
+      <ul>
+        <li><b>Delta and Suisun Bay sites</b> (Mallard Island, Antioch, Martinez, Rio Vista, Collinsville): observed river stage from CDEC (California Department of Water Resources), in feet NAVD88, with predictions from the nearest NOAA station.</li>
+        <li><b>San Francisco Bay sites</b> (San Francisco, Richmond, Alameda, Redwood City): observed water level and predictions both from the same NOAA station, in feet MLLW. These need no CDEC data.</li>
+        <li><b>Your own sites</b> (Site → Add a custom site…): any NOAA prediction station, with observed data from NOAA water level at that station, a CDEC sensor, or none.</li>
+      </ul>
+    </section>
+
+    <section class="card" aria-labelledby="verify-title">
+      <h2 id="verify-title">Check this view against the source data</h2>
+      <div id="docs-verify"><p class="muted">Loading…</p></div>
+    </section>
+
+    <section class="card">
+      <h2>How the values are calculated</h2>
+      <h3>The comparison point</h3>
+      <p>A tidal cycle averages 24 h 50 min but varies from about 23 to 26 hours. By default the comparison point is found by <b>tide-phase matching</b>: find where the time of interest falls between the predicted high and low around it (for example 40% of the way from LLW to LHW), then take the same fraction between the matching tides one tidal day earlier.</p>
+      <p>To compare with another moment, use the <b>Comparison point</b> row, which has the same controls as the time of interest:</p>
+      <ul>
+        <li>a date and time field;</li>
+        <li>shift to the next, prior or closest HHW, LLW, LHW or HLW (counted from the current comparison point);</li>
+        <li>steps of one tidal cycle, one hour or 15 minutes;</li>
+        <li><b>Tide-phase match</b>, which returns to the default.</li>
+      </ul>
+      <p><b>Preview…</b> opens a window with the same controls, a field for the number of hours before the time of interest, and a move by any number of hours. Its preview shows the predicted tide around the point, with the tide around the time of interest moved back on top of it (dashed). Where the two curves line up, the comparison point is at the same point in the tide. Clicking the preview moves the point to that time.</p>
+      <p>A chosen point is kept as an interval before the time of interest, between 1 hour and 7 days, so it moves with the time of interest, for example when a new reading arrives. Intervals over 26 hours are shown in days, hours and minutes. Earlier moments in the plot and tables are further multiples of that interval.</p>
+      <h3>The plot range</h3>
+      <p>The plot shows a number of tidal cycles before and after the time of interest: by default 2 before and 0.5 after. One tidal cycle here is the mean tidal day, 24 h 50 min. With <b>Measure from the comparison point</b> (the small check box under the sentence), the same numbers are counted from the comparison point instead, for example to look closely at a comparison point several days back. A time of interest or comparison point outside the range is named at the edge of the plot.</p>
+      <p>The plot marks the time of interest, the comparison point and earlier moments at the same interval that fall in the range, at most one per tidal cycle of the range.</p>
+      <h3>Is anything moved up or down?</h3>
+      <p>Only the predictions, and only by one offset for the whole plot. Neither the comparison point’s reading nor its prediction is adjusted to match the time of interest: the tide’s own change between the two moments is subtracted instead.</p>
+      <div class="table-wrap">
+        <table class="data-table compact shift-table">
+          <thead>
+            <tr><th scope="col">What</th><th scope="col">Moved up or down?</th><th scope="col">Moved in time?</th><th scope="col">Your options</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Observed readings, at every time including the time of interest and the comparison point</th><td>No</td><td>No</td><td>—</td></tr>
+            <tr><th scope="row">Predictions (the whole curve, highs and lows)</th><td>Yes: one offset, the same at every time (<b>Align predictions</b>)</td><td>No</td><td>Choose how the offset is found, or <b>None (as published)</b> to remove it</td></tr>
+            <tr><th scope="row">“Previous cycle” overlay lines (dotted)</th><td>No (beyond the offset of the line they copy)</td><td>Yes: forward by the comparison interval, so each sits under the moment it is compared with</td><td>Hide them in the legend</td></tr>
+            <tr><th scope="row">Observed change and predicted change</th><td>No: the offset cancels</td><td>No</td><td>—</td></tr>
+            <tr><th scope="row">Non-tidal change = observed change − predicted change</th><td>No: the offset cancels</td><td>No</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Aligning predictions with the observed datum</h3>
+      <p>The predictions are referred to NOAA’s datum and the observed data to the gauge’s, so before they are drawn on one axis the predictions are shifted by an offset. The choices under <b>Align predictions</b>:</p>
+      <ul>
+        <li><b>Match observed mean (plotted range)</b>: the average of observed − predicted over the plotted range, up to the time of interest. The default for the Delta sites.</li>
+        <li><b>Match at the comparison point</b>: observed − predicted at the comparison point, so the two agree there. Observed − predicted at the time of interest is then the non-tidal change since the comparison point. Without a reading at the comparison point, the observed mean is used.</li>
+        <li><b>Datum conversion</b>: a fixed offset where one is known or estimated. The default for the NOAA bay sites, where it is zero, so values match NOAA’s published numbers.</li>
+        <li><b>None (as published)</b> and <b>Custom offset</b>.</li>
+      </ul>
+      <p>Whichever is chosen, the change views and the non-tidal change are the same; only the absolute and difference views move.</p>
+      <h3>Difference and change views</h3>
+      <p><span class="formula">observed − predicted = obs(t) − (pred(t) + offset)</span></p>
+      <p><span class="formula">observed change = obs(T) − obs(T′)</span>, where T′ is the comparison point. The predicted change is pred(T) − pred(T′), and the <b>non-tidal change</b> is the observed change minus the predicted change. It does not depend on the offset.</p>
+      <h3>Water level anomaly</h3>
+      <p>Observed minus predicted water level: the part of the water level the astronomical tide does not explain. The <b>Water level anomaly</b> toggle adds it in the first panel under the water level, labelled in the panel’s top left corner. Hovering over the label (ⓘ) says which series is shown and why; the summary says the same.</p>
+      <ul>
+        <li><b>Water level anomaly</b>: at the site itself, whenever the site has observed data in the plotted range. It uses the datum conversion rather than the plotted mean, so it keeps its level. At the NOAA bay sites the conversion is zero and the anomaly is exact. Where no conversion is known, it is relative to the plotted range. Its change since the comparison point always equals the summary’s “not explained by the astronomical tide”.</li>
+        <li><b>Water level anomaly (alternative site)</b>: only when the site has none of its own for the plotted range, because it shows predictions only or has no observed data for the period (for example CDEC data this page cannot read). It is NOAA observed minus NOAA predicted at another station: Port Chicago (9415144) for the Delta sites and your own sites, San Francisco (9414290) for the other bay sites. San Francisco has no alternative site. Both series come from NOAA in the same datum, so the difference is exact, but it shows conditions across the area (wind, air pressure, river flow) rather than at the site. It is drawn in its own colour.</li>
+        <li>At <b>Mallard Island</b>, NOAA no longer records water level at 9415112 and publishes no NAVD88 value for it. The observed series is therefore CDEC MAL (NAVD88), and the conversion is the estimated +1.34 ft. The anomaly’s level carries that estimate’s uncertainty; its change over a cycle does not.</li>
+      </ul>
+      <h3>Other quantities</h3>
+      <ul>
+        <li><b>Covariates at a moment</b>: interpolated between readings. Each source publishes on its own schedule, so when the newest reading is at most 12 minutes before the time of interest, that reading is used.</li>
+        <li><b>Inverse-barometer effect</b>: about −0.0328 ft for every 1 mb rise in air pressure (1 cm per mb).</li>
+        <li><b>Tidal cycle summary</b>: the highest and lowest value within each cycle; * marks an extreme at a cycle boundary, where the true high or low may lie just outside the cycle.</li>
+        <li><b>Observed highs and lows</b>: the highest or lowest observed value within 2.5 hours of each predicted high or low. The table gives observed − predicted in height (ft) and in time (minutes; positive when the tide came later than predicted). An extreme next to a gap in the record is not used, since the real peak may fall in the gap; the table shows “gap in record”.</li>
+        <li><b>Moon phases</b> (the <b>Moon phase</b> toggle): the times of new moon, first quarter, full moon and last quarter, computed in the browser with the method in Jean Meeus, <i>Astronomical Algorithms</i>, chapter 49 (accurate to about a minute). Around new and full moon the sun and moon pull in line and the tidal range tends to be larger (spring tides), usually a day or two later; around the quarters it tends to be smaller (neap tides). On this coast the moon’s declination also shapes the tides, so the pattern is a tendency, not a rule.</li>
+        <li><b>High and low tides table</b>: the selected covariates at each predicted tide time. In the change view, each tide is compared with the same tide one tidal day earlier, whichever comparison point is chosen.</li>
+        <li><b>Times</b>: NOAA data are requested in UTC, and CDEC timestamps are Pacific clock time (PST or PDT). The app shows Pacific time, PST all year, or UTC.</li>
+      </ul>
+    </section>
+
+    <section class="card" aria-labelledby="sites-title">
+      <h2 id="sites-title">Sites and their sources</h2>
+      <div id="docs-sites"></div>
+    </section>
+
+    <section class="card">
+      <h2>Data access and limitations</h2>
+      <ul>
+        <li><b>NOAA CO-OPS</b> data load directly in the browser. Recent observations are preliminary. Predictions describe the astronomical tide only, without river flow, wind or air pressure.</li>
+        <li><b>CDEC</b> does not let other websites read its data from the browser. The local server (<code>node server.mjs</code>) includes a proxy; the GitHub Pages site uses a snapshot of the last 45 days, refreshed about twice an hour; a proxy can be set in Settings. CDEC data are provisional.</li>
+        <li><b>Without CDEC</b>, everything else keeps working: predictions, the cycle analysis and NOAA covariates are shown, the summary explains what is missing, and Mallard Island’s wind and air temperature switch to NOAA Port Chicago.</li>
+        <li><b>Collinsville</b> (NOAA 9415176) is a subordinate station that publishes only highs and lows; the curve between them is interpolated.</li>
+      </ul>
+    </section>
+
+    <section class="card changes">
+      <h2>What was done</h2>
+      <h3>Latest changes (<time datetime="2026-12-10">December 10, 2026</time>)</h3>
+      <ul>
+        <li>One <b>Water level anomaly</b> toggle: the anomaly at the site itself, or, only when the site has none for the plotted period, the anomaly at an alternative site, labelled “Water level anomaly (alternative site)”. Hovering over the label explains which is shown and why, and the summary has a bullet saying the same.</li>
+        <li>The plot range sentence ends with a period, and <b>Measure from the comparison point</b> is a smaller check box under it.</li>
+        <li>Changing the site keeps the time of interest, the comparison point and the plot settings (range, view, alignment, covariates, moon phase and lines hidden in the legend).</li>
+      </ul>
+      <h3>Changed later on <time datetime="2026-12-10">December 10, 2026</time></h3>
+      <ul>
+        <li>The time of interest and the comparison point sit in two aligned rows with the same date field and controls; the comparison point can be moved there directly, and <b>Preview…</b> opens the window with the preview.</li>
+        <li>The plot range is counted in tidal cycles before and after the time of interest (2 and 0.5 by default), or from the comparison point. Older links with a number of cycles and hours still work.</li>
+        <li>The summary is a “Summary” heading that opens into bullet points; the headline is the first bullet.</li>
+        <li>The anomaly toggles are named “Water level anomaly”, with the reference station or “this site”, and their panel comes first under the water level.</li>
+        <li>The high and low tides table gives observed − predicted in minutes beside the height.</li>
+        <li>Intervals over 26 hours read in days, hours and minutes.</li>
+        <li>A <b>Moon phase</b> toggle: moon icons at the quarters, with dashed lines and details on hover.</li>
+        <li>A new alignment, <b>Match at the comparison point</b>, and a table here of what is and is not shifted.</li>
+        <li>Predicted highs and lows under “Check this view” are a table.</li>
+      </ul>
+      <h3>Added on <time datetime="2026-12-10">December 10, 2026</time></h3>
+      <ul>
+        <li>A comparison point you can choose, in a window with a preview of the predicted tide. It replaces the HHW-interval, best-fit-lag and fixed-duration options; links with a fixed duration still work.</li>
+        <li>The summary is a one-line headline that opens into bullet points.</li>
+        <li>A narrower high and low tides table, with observed − predicted, the selected covariates at each tide, and “gap in record” where the observed peak may be missing.</li>
+        <li>Water level anomaly at the site, computed the same way as at the reference station and drawn on the same panel, with each line labelled by place.</li>
+        <li>Four NOAA bay sites: San Francisco 9414290, Richmond 9414863, Alameda 9414750 and Redwood City 9414523, each with its own barometer, wind and air temperature.</li>
+        <li>Observed data can come from CDEC, NOAA or nowhere. Custom sites no longer need a CDEC station, and missing CDEC data no longer blocks anything.</li>
+        <li>This Documentation tab, with links to check every series against its source.</li>
+      </ul>
+      <h3>First version (December 2026)</h3>
+      <ul>
+        <li>Time of interest with a calendar field, latest reading, step buttons, and “shift to the next / prior / closest HHW, LLW, LHW or HLW”.</li>
+        <li>Four ways to define the tidal cycle; a plot with toggled lines, zoom and an adjustable range; absolute, difference and change views; covariate panels; the statement; tables; the status box; link and CSV export.</li>
+        <li>Fixes after testing: daylight-saving wording, Collinsville’s highs-and-lows-only predictions, label overlap on phones, empty covariate panels, and messages on the static site.</li>
+        <li>Publishing: a GitHub Pages build with a CDEC snapshot, an optional Cloudflare Worker proxy, and the README.</li>
+      </ul>
+    </section>
+  </main>
+
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <form method="dialog" class="dialog-body">
+      <h2 id="settings-title">Settings</h2>
+      <section>
+        <h3>CDEC data access</h3>
+        <p id="access-status" class="muted"></p>
+        <label class="field block">
+          <span class="field-label">CORS proxy URL template (optional)</span>
+          <input type="url" id="proxy-input" placeholder="https://your-worker.your-name.workers.dev/?url={url}" spellcheck="false">
+        </label>
+        <p class="muted small">CDEC does not allow other websites to read its data from the browser. Run the app with <code>node server.mjs</code> (it includes a proxy), rely on the snapshot published with the site, or deploy the small proxy in <code>proxy/cloudflare-worker.js</code> and paste its URL here. <code>{url}</code> is replaced by the CDEC address.</p>
+        <label class="check">
+          <input type="checkbox" id="public-proxy-input">
+          <span>Also try free public CORS proxies (often down or rate-limited)</span>
+        </label>
+      </section>
+      <section>
+        <h3>Appearance</h3>
+        <label class="field block">
+          <span class="field-label">Theme</span>
+          <select id="theme-select">
+            <option value="auto">Match system</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
+      </section>
+      <section>
+        <h3>Cache</h3>
+        <button type="button" id="btn-clear-cache">Clear cached data and reload</button>
+      </section>
+      <div class="dialog-actions">
+        <button value="cancel">Close</button>
+        <button value="save" class="primary" id="settings-save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="cmp-dialog" class="wide" aria-labelledby="cmp-title">
+    <form method="dialog" class="dialog-body" id="cmp-form">
+      <h2 id="cmp-title" tabindex="-1" autofocus>Comparison point</h2>
+      <p class="cmp-info" id="cmp-toi-line"></p>
+      <div class="control-row">
+        <label class="field">
+          <span class="field-label">Comparison point</span>
+          <input type="datetime-local" id="cmp-input" step="60">
+        </label>
+        <div class="button-group" role="group" aria-label="Set the comparison point">
+          <button type="button" id="cmp-auto" title="The same point in the tide one tidal day earlier, found from the predicted highs and lows">Tide-phase match</button>
+        </div>
+        <label class="field">
+          <span class="field-label">Hours before the time of interest</span>
+          <input type="number" id="cmp-lag" min="1" max="168" step="any" inputmode="decimal">
+        </label>
+      </div>
+      <div class="control-row shift-row">
+        <div class="shift-group" role="group" aria-label="Shift the comparison point to a tide">
+          <button type="button" class="primary" id="cmp-shift">Shift comparison point to…</button>
+          <select id="cmp-shift-dir" aria-label="Direction">
+            <option value="next">next</option>
+            <option value="prior">prior</option>
+            <option value="closest">closest</option>
+          </select>
+          <select id="cmp-shift-type" aria-label="Tide type"></select>
+        </div>
+        <div class="button-group step-buttons" role="group" aria-label="Step the comparison point">
+          <button type="button" data-cmp-step="-cycle" title="Same point in the tide, one tidal cycle earlier">−1 cycle</button>
+          <button type="button" data-cmp-step="-60">−1 h</button>
+          <button type="button" data-cmp-step="-15">−15 min</button>
+          <button type="button" data-cmp-step="15">+15 min</button>
+          <button type="button" data-cmp-step="60">+1 h</button>
+          <button type="button" data-cmp-step="cycle" title="Same point in the tide, one tidal cycle later">+1 cycle</button>
+        </div>
+      </div>
+      <div class="control-row">
+        <div class="field inline-field">
+          <span class="field-label">Move by</span>
+          <span class="inline-inputs">
+            <input type="number" id="cmp-hours" value="1" min="0" max="168" step="any" inputmode="decimal" aria-label="Hours to move the comparison point">
+            <span>hours</span>
+            <button type="button" id="cmp-earlier">Earlier</button>
+            <button type="button" id="cmp-later">Later</button>
+          </span>
+        </div>
+      </div>
+      <div id="cmp-preview" class="cmp-preview" role="img" aria-label="Predicted tide around the comparison point, with the time of interest's tide shifted onto it"></div>
+      <p class="cmp-info" id="cmp-point-line"></p>
+      <p class="cmp-info muted" id="cmp-mode-line"></p>
+      <p class="cmp-info cmp-message" id="cmp-message" role="status"></p>
+      <div class="dialog-actions">
+        <button value="cancel" formnovalidate>Cancel</button>
+        <button value="apply" class="primary" formnovalidate>Apply</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="custom-dialog" aria-labelledby="custom-title">
+    <form method="dialog" class="dialog-body" id="custom-form">
+      <h2 id="custom-title">Custom site</h2>
+      <p class="muted small">Pick a NOAA tide-prediction station and where observed data comes from: NOAA water level at the same station, a CDEC sensor, or none (predictions only). Saved in this browser.</p>
+      <div class="form-grid">
+        <label class="field block"><span class="field-label">Name</span><input id="cs-name" placeholder="e.g. Point Reyes"></label>
+        <label class="field block"><span class="field-label">NOAA prediction station</span><input id="cs-noaa" required pattern="\d{7}" title="7-digit NOAA station number, e.g. 9414290" placeholder="9415020" inputmode="numeric" spellcheck="false"></label>
+        <label class="field block"><span class="field-label">NOAA datum</span>
+          <select id="cs-datum"><option>MLLW</option><option value="NAVD">NAVD88</option><option>MSL</option><option>MTL</option><option>MHHW</option><option>STND</option></select></label>
+        <label class="field block"><span class="field-label">Observed data</span>
+          <select id="cs-obs">
+            <option value="noaa">NOAA water level at this station</option>
+            <option value="cdec">CDEC sensor</option>
+            <option value="none">None (predictions only)</option>
+          </select></label>
+        <label class="field block" data-cdec-field><span class="field-label">CDEC station</span><input id="cs-cdec" pattern="[A-Za-z0-9]{2,5}" title="CDEC station code, e.g. MAL" placeholder="MAL" maxlength="5" spellcheck="false"></label>
+        <label class="field block" data-cdec-field><span class="field-label">CDEC sensor number</span><input id="cs-sensor" type="number" value="1" min="1"></label>
+        <label class="field block" data-cdec-field><span class="field-label">CDEC duration</span>
+          <select id="cs-dur"><option value="E">Event (15-minute)</option><option value="H">Hourly</option></select></label>
+        <label class="field block" data-cdec-field><span class="field-label">Offset to observed datum (ft, optional)</span><input id="cs-offset" type="number" step="0.01" placeholder="leave blank if unknown"></label>
+        <label class="field block"><span class="field-label">NOAA station for pressure and wind</span><input id="cs-met" placeholder="blank: see below" inputmode="numeric" spellcheck="false"></label>
+      </div>
+      <p class="muted small">Left blank, pressure, wind and air temperature come from the prediction station when observed data is from NOAA, and from Port Chicago (9415144) otherwise.</p>
+      <p class="muted small">Find stations at <a href="https://cdec.water.ca.gov/dynamicapp/staSearch" target="_blank" rel="noopener">CDEC station search</a> and <a href="https://tidesandcurrents.noaa.gov/tide_predictions.html" target="_blank" rel="noopener">NOAA tide predictions</a>.</p>
+      <div class="dialog-actions">
+        <button type="button" id="cs-delete" class="danger" hidden>Delete this site</button>
+        <button value="cancel" formnovalidate>Cancel</button>
+        <button value="save" class="primary">Save and show</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    if (location.protocol === 'file:') document.getElementById('file-warning').hidden = false;
+  </script>
+  <script src="https://cdn.plot.ly/plotly-basic-2.35.2.min.js" charset="utf-8"
+          onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/plotly.js-basic-dist-min@2.35.2/plotly-basic.min.js';document.head.appendChild(s);"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

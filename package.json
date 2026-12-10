@@ -1,0 +1,15 @@
+{
+  "name": "tide-cycle-explorer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Compare observed river stage (CDEC) with NOAA tide predictions over recent tidal cycles.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/",
+    "build": "node scripts/build-pages.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
