@@ -13,8 +13,11 @@
 # Re-running only the Deploy job publishes the same attempt's snapshot again.
 #
 # CDEC cannot be read from the browser on a static host, so the schedule keeps the snapshot
-# current. GitHub may delay scheduled runs, and pauses them after 60 days without repository
-# activity; "Run workflow" on the Actions tab starts one by hand.
+# current. GitHub runs schedules on a best-effort basis: runs are often late or skipped,
+# sometimes for hours, and are paused after 60 days without repository activity. For a
+# dependable refresh, deploy proxy/refresh-worker.js (a Cloudflare Worker with its own timer
+# that starts this workflow through "Run workflow"); the schedule below then is a fallback.
+# "Run workflow" on the Actions tab also starts one by hand.
 
 name: Deploy to GitHub Pages
 
@@ -106,3 +109,27 @@ jobs:
         uses: actions/deploy-pages@v5
         with:
           artifact_name: ${{ needs.build.outputs.artifact }}
+
+  release:
+    name: Tag and release a new version
+    # After a push to main is deployed: if package.json has a version with no tag yet, tag
+    # the commit vX.Y.Z and publish a GitHub Release with that version's CHANGELOG.md notes.
+    needs: deploy
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Release the version if it is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(node -p "JSON.parse(require('fs').readFileSync('package.json', 'utf8')).version")
+          if git ls-remote --exit-code --tags origin "refs/tags/v$v" > /dev/null; then
+            echo "v$v is already released; nothing to do."
+            exit 0
+          fi
+          node scripts/release-notes.mjs "$v" > "$RUNNER_TEMP/notes.md"
+          gh release create "v$v" --target "$GITHUB_SHA" --title "v$v" --notes-file "$RUNNER_TEMP/notes.md"

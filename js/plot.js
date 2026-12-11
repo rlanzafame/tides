@@ -128,7 +128,7 @@ function moonIcon(phase, x, y, xref, yref, c) {
  * @param {object} o { view, tz, covariates: [{key, def, series, dir}], colors, visibility, narrow, width }
  */
 export function buildFigure(m, o) {
-  const { view, tz, colors: c, visibility = {}, narrow = false } = o;
+  const { view, tz, colors: c, visibility = {}, narrow = false, touch = false } = o;
   const covs = o.covariates || [];
   // One panel per panel key (covariates with the same `panel` would share one y-axis).
   const panelKeys = [...new Set(covs.map(panelKeyOf))];
@@ -503,7 +503,7 @@ export function buildFigure(m, o) {
   }[view];
   const layout = {
     height: geo.height,
-    margin: { l: 70, r: 16, t: geo.top, b: geo.bottom },
+    margin: { l: narrow ? 52 : 70, r: narrow ? 8 : 16, t: geo.top, b: geo.bottom },
     paper_bgcolor: c.surface,
     plot_bgcolor: c.surface,
     font: { family: c.font, color: c.text2, size: 12 },
@@ -513,7 +513,7 @@ export function buildFigure(m, o) {
     hoverlabel: { bgcolor: c.surface, bordercolor: c.axis, font: { color: c.text, size: 12 } },
     showlegend: true,
     legend: narrow
-      ? { orientation: 'h', x: 0, xanchor: 'left', y: -0.02, yanchor: 'top', font: { size: 11, color: c.text2 } }
+      ? { orientation: 'h', x: 0, xanchor: 'left', y: -0.02, yanchor: 'top', font: { size: 10, color: c.text2 }, itemheight: 16, tracegroupgap: 0 }
       : { orientation: 'v', x: 1.01, xanchor: 'left', y: 1, yanchor: 'top', font: { size: 11, color: c.text2 }, tracegroupgap: 4 },
     xaxis: {
       ...axisCommon,
@@ -556,9 +556,29 @@ export function buildFigure(m, o) {
   if (narrow) {
     // The legend sits below the plot, one entry per row: make room for all of it without
     // squeezing the panels.
-    const legendH = 23 * traces.filter((t) => t.showlegend !== false).length + 12;
-    layout.margin.b = geo.bottom + legendH;
-    layout.height = geo.height + legendH;
+    // Plotly wraps a horizontal legend onto as many rows as it needs: estimate them from the
+    // entry widths (symbol + text at 10 px) so the space fits on phones and tablets alike.
+    const avail = Math.max(200, (o.width || 360) - 60);
+    let rows = 0;
+    let used = avail;
+    for (const t of traces) {
+      if (t.showlegend === false) continue;
+      const w = 50 + 5.6 * String(t.name || '').length;
+      if (used + w > avail) { rows++; used = 0; }
+      used += w;
+    }
+    const legendH = 19 * rows + 12;
+    const tickRoom = 34; // the two-line date labels under the time axis
+    layout.margin.b = geo.bottom + legendH + tickRoom;
+    layout.height = geo.height + legendH + tickRoom;
+    const plotAreaH = layout.height - layout.margin.t - layout.margin.b;
+    layout.legend.y = -tickRoom / plotAreaH;
+  }
+  if (touch) {
+    // Touch screens: a drag pans sideways only (vertical swipes scroll the page) and nothing
+    // zooms by gesture; the zoom buttons above the plot set the range instead.
+    layout.dragmode = 'pan';
+    for (const k of Object.keys(layout)) if (k.startsWith('yaxis')) layout[k].fixedrange = true;
   }
   // Plotly's autorange ignores marker text, so the HHW/LLW labels at the extremes would spill
   // outside their panel, and the anomaly's label would cover its line. Set those ranges

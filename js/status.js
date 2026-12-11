@@ -25,7 +25,7 @@ export function initStatus(container = document.body) {
   root.setAttribute('aria-label', 'Data loading status');
   pillEl = el('button', 'status-pill');
   pillEl.type = 'button';
-  pillEl.title = 'Show data-source activity';
+  pillEl.title = 'Data status: what is loaded, and from where. Click for details.';
   pillEl.append(el('span', 'status-dot'));
   pillText = el('span', 'status-pill-text', 'Ready');
   pillEl.append(pillText);
@@ -57,6 +57,7 @@ function render() {
   else pillText.textContent = lastSummary || 'Ready';
 
   listEl.replaceChildren();
+  if (expanded) listEl.append(headItem());
   const visible = expanded ? log.slice(-12) : log.filter((x) => x.state === 'busy');
   for (const item of visible) {
     const li = el('li', 'status-item is-' + item.state);
@@ -67,6 +68,21 @@ function render() {
     li.append(body);
     listEl.append(li);
   }
+}
+
+/** The explanation at the top of the open list: what the box is, its colours, a docs link. */
+function headItem() {
+  const li = el('li', 'status-head');
+  li.append(el('b', null, 'Data status'));
+  li.append(el('span', 'status-detail', 'Each data request this page made, newest last. Dot: green, all loaded; amber, loaded with notes; red, a source is unavailable.'));
+  const a = el('a', null, 'What data the app uses →');
+  a.href = '#docs/data';
+  a.addEventListener('click', () => {
+    expanded = false;
+    render();
+  });
+  li.append(a);
+  return li;
 }
 
 let quietTimer = null;

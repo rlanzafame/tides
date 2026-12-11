@@ -9,6 +9,9 @@ or from NOAA (the San Francisco Bay stations). The default site is the Mallard I
 The app is plain HTML and JavaScript with no build step and no dependencies. It runs from a
 small local server, or as a static site on GitHub Pages.
 
+The current version is shown at the foot of every page; what changed in each version is in
+[CHANGELOG.md](CHANGELOG.md), and each version has a release on GitHub.
+
 ## Run it locally
 
 You need Node.js 18 or newer, or Python 3.8 or newer. There is nothing to install.
@@ -58,10 +61,32 @@ proxy the default for every visitor, set `CDEC_PROXY_TEMPLATE` in `js/config.js`
 
 Things to know about the schedule:
 
-- GitHub can delay scheduled runs.
+- GitHub runs schedules on a best-effort basis: runs are often late or skipped, sometimes
+  for hours, especially in a new or quiet repository. For a dependable refresh, set up the
+  Worker below.
 - GitHub pauses scheduled runs in a repository with no activity for 60 days. Re-enable the
   workflow on the Actions tab.
 - Actions minutes are free for public repositories.
+
+### Dependable refresh
+
+`proxy/refresh-worker.js` is a small Cloudflare Worker (a free account is enough) with its
+own timer. Every 30 minutes it starts the workflow through GitHub's API, as **Run workflow**
+does, which GitHub does not skip. The workflow's own schedule stays as a fallback.
+
+1. GitHub → your profile → **Settings → Developer settings → Personal access tokens →
+   Fine-grained tokens → Generate new token**. Repository access: **Only select
+   repositories** → this one. Repository permissions → **Actions: Read and write**. Choose
+   an expiry date, and note it: renew the token before then.
+2. Cloudflare dashboard → **Workers & Pages → Create → Hello World** Worker → **Edit code**
+   → paste `proxy/refresh-worker.js` → **Deploy**.
+3. The Worker's **Settings → Variables and Secrets**: add `GITHUB_REPO` (text,
+   `owner/repository`) and `GITHUB_TOKEN` (secret, the token from step 1).
+4. The Worker's **Settings → Trigger events → Add → Cron Triggers**: `*/30 * * * *`.
+
+Within half an hour, runs with the event `workflow_dispatch` appear on the Actions tab. If
+they don't, the Worker's **Logs** show GitHub's answer (a 401 or 403 means the token or its
+permission is wrong).
 
 To build locally, run `node scripts/build-pages.mjs` (add `--no-data` to skip the snapshot).
 Then serve `_site/` with any static server, for example `python -m http.server -d _site`.
@@ -104,6 +129,10 @@ Then serve `_site/` with any static server, for example `python -m http.server -
     marked.
   - Click a legend entry to show or hide its line. Drag across the plot to zoom in, and
     double-click to reset.
+  - **Touch screens** (phones, tablets): tap the plot to see every line's value at that time
+    (in a box under the plot, or at the bottom of the screen on a phone); swipe up or down to
+    scroll past the plot; drag sideways to move in time. Nothing zooms or resets by gesture,
+    so use the buttons above the plot to zoom. The same applies on the Mechanisms tab.
   - The buttons above the plot fit the whole range, the current cycle, or ±6 h, or zoom out.
   - **Plot range**: a sentence with two number fields, by default "2 tidal cycles before and
     0.5 tidal cycles after the time of interest." A tidal cycle here is the mean tidal day,
@@ -324,6 +353,23 @@ move the actual water level away from them, which is what the comparison shows.
 node --test 'tests/*.test.mjs'     # or: npm test
 ```
 
+### Versions and releases
+
+The project uses [semantic versioning](https://semver.org/): MAJOR.MINOR.PATCH, where a
+patch fixes something, a minor version adds features, and a major version breaks old links,
+saved custom sites or settings (or changes results enough to change conclusions).
+
+While working, note each change under **[Unreleased]** in `CHANGELOG.md`. To release:
+
+1. In `CHANGELOG.md`, rename **[Unreleased]** to the new version and date
+   (`## [1.3.0] - 2026-12-20`), add an empty **[Unreleased]** above it, and add the
+   version's compare link at the bottom.
+2. Set the same version in `package.json` and in `js/version.js` (`VERSION` and
+   `RELEASE_DATE`). The unit tests fail if the three disagree.
+3. Commit and push to `main` (directly or through a pull request). After the deployment,
+   the workflow tags the commit `v1.3.0` and publishes a GitHub Release with the version's
+   changelog notes. Pushes that don't change the version release nothing.
+
 | Path | Contents |
 |------|----------|
 | `index.html`, `css/app.css` | page and styles |
@@ -339,9 +385,13 @@ node --test 'tests/*.test.mjs'     # or: npm test
 | `js/mechanisms.js` | the split of observed − predicted into mechanisms, and the fit |
 | `js/mechpage.js`, `js/mechplot.js` | the Mechanisms tab and its figure |
 | `js/time.js`, `js/status.js` | time-zone helpers, status box |
+| `js/touch.js` | touch screens: tap for values, swipe to scroll, drag to pan |
+| `js/version.js`, `CHANGELOG.md` | the version number and the changes in each version |
 | `server.mjs`, `serve.py` | local server with the CDEC proxy (Node or Python) |
 | `scripts/build-pages.mjs` | static build with the CDEC snapshot |
 | `proxy/cloudflare-worker.js` | optional CORS proxy for live CDEC data |
+| `proxy/refresh-worker.js` | optional Worker that starts the Pages workflow every 30 minutes |
+| `scripts/release-notes.mjs` | a version's changelog notes, for its GitHub Release |
 | `tests/` | unit tests |
 
 Plotly (`plotly-basic` 2.35.2) loads from a CDN, with a second CDN as a fallback.

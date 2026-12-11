@@ -89,6 +89,9 @@ function legendSize(names, maxW, family) {
  *   name }] }
  * @param {object} o { tz, width, narrow, uirevision, legendRevision }
  */
+/** +0.12 / −0.05 / 0.00, for hover labels. */
+const signed2 = (v) => (Number.isFinite(v) ? (v > 0.005 ? '+' : v < -0.005 ? '−' : '') + Math.abs(v).toFixed(2) : 'no data');
+
 export function buildMechFigure(r, o) {
   const c = mechColors();
   const { tz } = o;
@@ -168,7 +171,9 @@ export function buildMechFigure(r, o) {
         marker: { color: c[k], opacity: k === 'unexplained' ? 0.6 : 0.9, line: { color: c.surface, width: gap } },
         width: 3 * HOUR,
         legendrank: rank[k],
-        hovertemplate: `%{y:+.2f} ft<extra>${m.short}</extra>`,
+        // Pre-formatted: Plotly's unified hover label ignores a signed (+.2f) format.
+        customdata: bars.map((row) => signed2(row[k])),
+        hovertemplate: `%{customdata} ft<extra>${m.short}</extra>`,
       };
     });
   barTraces.push({
@@ -180,7 +185,8 @@ export function buildMechFigure(r, o) {
     y: peaks.map((row) => row.anomaly),
     marker: { symbol: 'diamond', size: 8, color: c.anomaly, line: { color: c.text, width: 1 } },
     legendrank: 1,
-    hovertemplate: '%{y:+.2f} ft<extra>Peak anomaly</extra>',
+    customdata: peaks.map((row) => signed2(row.anomaly)),
+    hovertemplate: '%{customdata} ft<extra>Peak anomaly</extra>',
   });
   panels.push({ key: 'bars', height: 200, title: 'Split at each high tide (ft)', unit: 'ft', legend: true, traces: barTraces });
 

@@ -1,0 +1,88 @@
+# Changelog
+
+All notable changes to Tide Cycle Explorer are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html):
+
+- **major** (2.0.0): links, saved custom sites or settings from earlier versions stop working,
+  or a value is calculated differently enough to change conclusions;
+- **minor** (1.3.0): new features, sites or data, with everything earlier still working;
+- **patch** (1.2.1): fixes and wording that change no feature.
+
+How to release: see [README → Versions and releases](README.md#versions-and-releases).
+
+## [Unreleased]
+
+## [1.2.0] - 2026-12-11
+
+### Added
+
+- The version number, shown at the foot of every page and in the Documentation tab, with
+  this changelog. Each new version on `main` is tagged and gets a GitHub Release.
+- Documentation tab: a table of contents (a sidebar on wide screens, a list at the top on
+  phones), and **Data in this app**, a summary of every series: what it is, its source and
+  station, its time step, the period loaded, and how it is retrieved.
+- Touch screens (phones and tablets): tap a plot to see every line's value at that time;
+  swipe up or down to scroll past the plot; drag sideways to move in time. On phones the
+  values show in a box at the bottom of the screen.
+- The data status pill (the coloured dot in the lower right) explains itself when opened,
+  with a link to the documentation.
+- `proxy/refresh-worker.js`: an optional Cloudflare Worker that starts the Pages workflow
+  every 30 minutes, because GitHub's own schedule is best effort.
+
+### Changed
+
+- Touch screens: plots no longer zoom on a drag or reset on a double tap (the buttons above
+  the plot set the zoom), and Plotly's tool bar is hidden.
+- Phones: a compact legend under the plot, no longer covering the date labels, and a
+  narrower left margin.
+- The Documentation tab's list of changes is now a short summary of the current version
+  with a link to this file.
+
+### Fixed
+
+- The site was rarely refreshed: GitHub skipped most scheduled runs. See the refresh Worker
+  above; the workflow's own schedule remains as a fallback.
+
+## [1.1.0] - 2026-12-11
+
+### Added
+
+- **Mechanisms** tab: observed − predicted water level split into the coastal sea level
+  (measured at Monterey), the short-term ocean signal arriving through the Golden Gate, air
+  pressure, Delta outflow and an unexplained remainder, after van der Kooij (2020). Stacked
+  bars at each high tide, a high-tide table, the report's coefficients or a fit to the
+  window, a time of interest with shift and step controls, and a legend per panel.
+
+## [1.0.0] - 2026-12-10
+
+First published version.
+
+### Added
+
+- Explorer: observed water level against NOAA's predicted tide, one tidal cycle at a time,
+  around a time of interest (by default the latest reading) and a comparison point (by
+  default the same point in the tide one tidal day earlier, or one you choose in a window
+  with a preview).
+- Sites: five Delta and Suisun Bay sites with CDEC stage, four San Francisco Bay sites with
+  NOAA water level, and custom sites (any NOAA prediction station, with observed data from
+  NOAA, CDEC or none).
+- Absolute, difference and change views; prediction alignment by observed mean, at the
+  comparison point, by datum conversion, none or a custom offset.
+- Covariates: water level anomaly (at the site, or at an alternative site when the site has
+  none), barometric pressure, wind, air temperature and Delta outflow; moon phases.
+- Summary, tables (moments, covariates, tidal cycle extremes, high and low tides), link and
+  CSV export, light and dark themes.
+- Documentation tab with links to check every series against its source.
+- Publishing on GitHub Pages with a CDEC snapshot, refreshed by a scheduled workflow;
+  pull requests are tested and built without deploying.
+
+### Fixed
+
+- The workflow's unit tests ran on Node 24, which needs a file pattern rather than a folder.
+- Deployment runs in its own job, so the Pages deploy step finds the uploaded site.
+
+[Unreleased]: https://github.com/rlanzafame/tides/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/rlanzafame/tides/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/rlanzafame/tides/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/rlanzafame/tides/releases/tag/v1.0.0

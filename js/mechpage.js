@@ -29,6 +29,7 @@ import {
   windowMeans,
 } from './mechanisms.js';
 import { buildMechFigure } from './mechplot.js';
+import { isTouch, plotlyConfig, enableTapInspect } from './touch.js';
 import { IB_FT_PER_MB } from './analysis.js';
 
 export const MECH_HASH = '#mechanisms';
@@ -702,13 +703,19 @@ function draw(L, R, tz) {
     },
     { tz, width: plotEl.clientWidth, narrow: plotEl.clientWidth < 700, uirevision: [L.site.id, L.t0, L.t1].join('|'), legendRevision: L.site.id },
   );
-  window.Plotly.react(plotEl, fig.traces, fig.layout, {
+  if (isTouch()) {
+    // Touch screens: drags pan sideways only, nothing zooms by gesture (see js/touch.js).
+    fig.layout.dragmode = 'pan';
+    for (const k of Object.keys(fig.layout)) if (k.startsWith('yaxis')) fig.layout[k].fixedrange = true;
+  }
+  window.Plotly.react(plotEl, fig.traces, fig.layout, plotlyConfig({
     responsive: true,
     displaylogo: false,
     scrollZoom: false,
     modeBarButtonsToRemove: ['select2d', 'lasso2d'],
     toImageButtonOptions: { format: 'png', filename: `tide-mechanisms-${L.site.id}`, scale: 2 },
-  });
+  }));
+  enableTapInspect(plotEl);
 }
 
 // ---------------------------------------------------------------------------

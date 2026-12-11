@@ -25,6 +25,11 @@ import { buildHeadline, buildStatement } from './statement.js';
 import { buildFigure, themeColors, fitYRanges } from './plot.js';
 import { momentsTable, cycleTable, eventsTable, covariatesTable } from './tables.js';
 import { initStatus, setSummary, note, newRound } from './status.js';
+import { isTouch, plotlyConfig, enableTapInspect, clearReadout } from './touch.js';
+import { VERSION, RELEASE_DATE, REPO_URL, CHANGELOG_URL, releaseUrl } from './version.js';
+
+// Touch screens get their own plot instructions (see js/touch.js).
+if (isTouch()) for (const el of document.querySelectorAll('[data-touch-hint]')) el.textContent = el.dataset.touchHint;
 import { detectEnvironment, cdecEnv, cdecLiveRoute, snapshotInfo, invalidateRecentCdec, clearCdecCaches } from './data/cdec.js';
 import { invalidateRecentNoaa } from './data/noaa.js';
 import { latestObserved, loadObserved, loadPredicted, loadCovariate } from './data/load.js';
@@ -757,13 +762,13 @@ function render(m) {
 }
 
 function plotConfig() {
-  return {
+  return plotlyConfig({
     responsive: true,
     displaylogo: false,
     scrollZoom: false,
     modeBarButtonsToRemove: ['select2d', 'lasso2d'],
     toImageButtonOptions: { format: 'png', filename: `tide-cycle-${state.siteId}`, scale: 2 },
-  };
+  });
 }
 
 function uirevision(m) {
@@ -793,11 +798,14 @@ function drawPlot(m) {
     narrow,
     width: plotEl.clientWidth,
     moon: state.moon,
+    touch: isTouch(),
     uirevision: uirevision(m),
   });
+  clearReadout(plotEl);
   window.Plotly.react(plotEl, fig.traces, fig.layout, plotConfig());
   if (!plotReady) {
     plotReady = true;
+    enableTapInspect(plotEl);
     plotEl.on('plotly_restyle', (ev) => {
       const [update, indices] = ev || [];
       if (!update || !('visible' in update)) return;
@@ -1143,7 +1151,7 @@ function wireCustomDialog() {
 // ---------------------------------------------------------------------------
 
 function currentTab() {
-  if (location.hash === '#docs') return 'docs';
+  if (location.hash === '#docs' || location.hash.startsWith('#docs/')) return 'docs';
   return isMechHash() ? 'mech' : 'explorer';
 }
 
@@ -1184,10 +1192,20 @@ function showTab(tab) {
   $('tab-explorer').setAttribute('aria-selected', String(!docs && !mech));
   $('tab-mech').setAttribute('aria-selected', String(mech));
   $('tab-docs').setAttribute('aria-selected', String(docs));
-  if (docs) renderDocsPage();
+  if (docs) {
+    renderDocsPage();
+    scrollToDocsSection();
+  }
   else if (mech) showMechanisms(mechHost);
   else if (plotStale && lastModel) drawPlot(lastModel);
   else if (window.Plotly && plotReady) window.Plotly.Plots.resize($('plot'));
+}
+
+/** #docs/<name> opens the Documentation tab at the section with id doc-<name>. */
+function scrollToDocsSection() {
+  const m = /^#docs\/([\w-]+)$/.exec(location.hash);
+  const target = m && document.getElementById('doc-' + m[1]);
+  if (target) requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }));
 }
 
 function setTab(tab) {
@@ -1203,6 +1221,11 @@ function wireTabs() {
   $('tab-docs').addEventListener('click', () => setTab('docs'));
   window.addEventListener('popstate', () => showTab(currentTab()));
   window.addEventListener('hashchange', () => showTab(currentTab()));
+  // A contents link to the section already in the address bar fires no hashchange.
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href^="#docs/"]');
+    if (a && a.getAttribute('href') === location.hash) scrollToDocsSection();
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -1237,7 +1260,21 @@ function autoRefresh() {
   update({ refreshLatest: true });
 }
 
+function showVersion() {
+  const v = $('app-version');
+  v.textContent = `v${VERSION}`;
+  v.title = `Released ${RELEASE_DATE}`;
+  $('app-changelog').href = CHANGELOG_URL;
+  $('app-source').href = REPO_URL;
+  for (const el of document.querySelectorAll('[data-version]')) el.textContent = `v${VERSION}`;
+  for (const el of document.querySelectorAll('a[data-release-link]')) el.href = releaseUrl();
+  for (const el of document.querySelectorAll('a[data-changelog-link]')) el.href = CHANGELOG_URL;
+}
+
 async function init() {
+  showVersion();
+  // The documentation contents start closed on narrow screens, where they sit above the text.
+  if (matchMedia('(max-width: 900px)').matches) document.querySelector('.docs-toc-box').open = false;
   initStatus();
   readUrl();
   if (!state.alignExplicit) state.align = defaultAlign(currentSite());

@@ -175,6 +175,27 @@ h3 { font-size: 0.92rem; font-weight: 600; margin-bottom: 0.4rem; }
 
 /* Documentation page */
 .docs { max-width: 1100px; }
+/* Contents: a sticky sidebar on wide screens, a collapsible list at the top on narrow ones. */
+.docs.docs-layout { max-width: 1340px; display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: start; gap: 0.9rem 1.4rem; }
+.docs-body { display: flex; flex-direction: column; gap: 0.9rem; min-width: 0; }
+.docs-toc { position: sticky; top: 0.75rem; max-height: calc(100vh - 1.5rem); overflow-y: auto; font-size: 0.88rem; }
+.docs-toc summary { font-weight: 650; cursor: pointer; padding: 0.2rem 0; list-style: none; }
+.docs-toc summary::-webkit-details-marker { display: none; }
+.docs-toc ol { list-style: none; margin: 0.3rem 0 0; padding: 0; }
+.docs-toc ol ol { margin: 0.1rem 0 0.2rem 0.85rem; font-size: 0.84rem; }
+.docs-toc li { margin: 0; max-width: none; }
+.docs-toc a { display: block; padding: 0.22rem 0.5rem; border-radius: 6px; color: var(--text-secondary); text-decoration: none; }
+.docs-toc a:hover { background: var(--surface-2); color: var(--text-primary); }
+.docs [id^="doc-"] { scroll-margin-top: 0.75rem; }
+@media (max-width: 900px) {
+  .docs.docs-layout { display: flex; flex-direction: column; }
+  .docs-toc, .docs-body { width: 100%; }
+  .docs-toc { position: static; max-height: none; }
+  .docs-toc-box { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 0.9rem; }
+  .docs-toc summary { list-style: revert; }
+  .docs-toc summary::-webkit-details-marker { display: revert; }
+}
+.docs .data-summary th[scope="row"] { font-weight: 600; min-width: 11rem; }
 .docs .card > h2 { font-size: 1.05rem; }
 .docs p, .docs li { max-width: 90ch; }
 .docs p { margin: 0 0 0.6rem; }
@@ -368,6 +389,38 @@ button.danger { color: var(--critical); margin-right: auto; }
 }
 .chip:has(input:checked) { background: var(--surface-2); border-color: var(--text-secondary); }
 .plot { width: 100%; min-height: 420px; }
+/* Touch screens: vertical swipes over a plot scroll the page; sideways drags pan the plot. */
+@media (pointer: coarse) {
+  .plot .draglayer, .plot .draglayer *, .plot .main-svg, .plot .nsewdrag { touch-action: pan-y !important; }
+  /* Values at a tapped time go in the box under the plot (js/touch.js), not in a floating label. */
+  .plot .hoverlayer .legend, .plot .hoverlayer .hovertext { display: none; }
+}
+.tap-readout {
+  position: relative;
+  margin: 0.4rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: 0.85rem;
+}
+.tap-readout-time { margin: 0 4.5rem 0.3rem 0; font-weight: 600; }
+.tap-readout ul { list-style: none; margin: 0; padding: 0; }
+.tap-readout li { padding: 0.1rem 0; }
+.tap-readout b { font-weight: 600; }
+.tap-swatch { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px; margin-right: 0.4rem; vertical-align: -0.05rem; }
+@media (max-width: 700px) {
+  /* Phones: the legend pushes the box far below the plot, so it sits at the bottom of the
+     screen instead, where it stays in view while the plot is. */
+  .tap-readout {
+    position: fixed; left: 0.5rem; right: 0.5rem; bottom: 0.5rem; z-index: 60;
+    max-height: 42vh; overflow-y: auto; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+    font-size: 0.82rem; background: var(--surface-1);
+  }
+  .tap-readout ul { columns: 2; column-gap: 0.75rem; }
+  .tap-readout li { break-inside: avoid; }
+}
+.tap-readout-close { position: absolute; top: 0.3rem; right: 0.4rem; font-size: 0.8rem; min-height: 0; padding: 0.2rem 0.6rem; }
 .hint { margin: 0.35rem 0 0; font-size: 0.8rem; color: var(--text-secondary); }
 
 /* Tables */
@@ -487,6 +540,14 @@ dialog.wide { width: min(920px, calc(100vw - 2rem)); }
 .status-body { display: flex; flex-direction: column; min-width: 0; }
 .status-label { color: var(--text-primary); overflow-wrap: anywhere; }
 .status-detail { color: var(--text-secondary); }
+.status-head { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.76rem; padding: 0.25rem 0.35rem 0.4rem; margin-bottom: 0.15rem; border-bottom: 1px solid var(--border); max-width: 22rem; }
+.status-head b { color: var(--text-primary); font-size: 0.82rem; }
+
+.app-footer {
+  display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; justify-content: center;
+  margin: 1.5rem auto 4rem; padding: 0 1rem; font-size: 0.82rem; color: var(--text-secondary);
+}
+.app-footer b { color: var(--text-primary); font-weight: 600; }
 
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
