@@ -29,6 +29,7 @@ import { detectEnvironment, cdecEnv, cdecLiveRoute, snapshotInfo, invalidateRece
 import { invalidateRecentNoaa } from './data/noaa.js';
 import { latestObserved, loadObserved, loadPredicted, loadCovariate } from './data/load.js';
 import { openCompareDialog, wireCompareDialog } from './compare.js';
+import { showMechanisms, refresh as refreshMechanisms, redrawMechanisms, isMechHash, mechTabHash } from './mechpage.js';
 
 const $ = (id) => document.getElementById(id);
 const LS = {
@@ -1000,6 +1001,7 @@ function applyTheme(theme) {
     /* ignore */
   }
   if (lastModel) drawPlot(lastModel);
+  redrawMechanisms();
 }
 
 /** Enter in a dialog's text field submits with its primary button (the first button is Cancel). */
@@ -1137,12 +1139,36 @@ function wireCustomDialog() {
 }
 
 // ---------------------------------------------------------------------------
-// Page tabs (Explorer | Documentation)
+// Page tabs (Explorer | Mechanisms | Documentation)
 // ---------------------------------------------------------------------------
 
 function currentTab() {
-  return location.hash === '#docs' ? 'docs' : 'explorer';
+  if (location.hash === '#docs') return 'docs';
+  return isMechHash() ? 'mech' : 'explorer';
 }
+
+/** Resolves once the plotting library and the CDEC route are known (see init). */
+let markAppReady;
+const appReady = new Promise((resolve) => (markAppReady = resolve));
+
+/** What the Mechanisms tab needs from the Explorer: the shared site and time zone. */
+const mechHost = {
+  ready: appReady,
+  sites: () => allSites(),
+  site: () => currentSite(),
+  tz: () => tz(),
+  invalidateRecent() {
+    invalidateRecentCdec();
+    invalidateRecentNoaa();
+  },
+  setSite(id) {
+    if (id === state.siteId || !allSites().some((s) => s.id === id)) return;
+    state.siteId = id;
+    if (!state.alignExplicit) state.align = defaultAlign(currentSite());
+    syncControls();
+    update();
+  },
+};
 
 function renderDocsPage() {
   renderVerify($('docs-verify'), lastModel, tz());
@@ -1151,24 +1177,29 @@ function renderDocsPage() {
 
 function showTab(tab) {
   const docs = tab === 'docs';
-  $('page-explorer').hidden = docs;
+  const mech = tab === 'mech';
+  $('page-explorer').hidden = docs || mech;
+  $('page-mech').hidden = !mech;
   $('page-docs').hidden = !docs;
-  $('tab-explorer').setAttribute('aria-selected', String(!docs));
+  $('tab-explorer').setAttribute('aria-selected', String(!docs && !mech));
+  $('tab-mech').setAttribute('aria-selected', String(mech));
   $('tab-docs').setAttribute('aria-selected', String(docs));
   if (docs) renderDocsPage();
+  else if (mech) showMechanisms(mechHost);
   else if (plotStale && lastModel) drawPlot(lastModel);
   else if (window.Plotly && plotReady) window.Plotly.Plots.resize($('plot'));
 }
 
 function setTab(tab) {
   if (tab === currentTab()) return showTab(tab);
-  history.pushState(null, '', urlForState() + (tab === 'docs' ? '#docs' : ''));
+  history.pushState(null, '', urlForState() + (tab === 'docs' ? '#docs' : tab === 'mech' ? mechTabHash() : ''));
   showTab(tab);
   window.scrollTo(0, 0);
 }
 
 function wireTabs() {
   $('tab-explorer').addEventListener('click', () => setTab('explorer'));
+  $('tab-mech').addEventListener('click', () => setTab('mech'));
   $('tab-docs').addEventListener('click', () => setTab('docs'));
   window.addEventListener('popstate', () => showTab(currentTab()));
   window.addEventListener('hashchange', () => showTab(currentTab()));
@@ -1190,6 +1221,12 @@ function waitForPlotly(timeoutMs = 20000) {
 }
 
 function autoRefresh() {
+  if (!document.hidden && currentTab() === 'mech' && !/[?&](t|end)=/.test(location.hash)) {
+    // The Mechanisms tab follows the latest reading unless its time of interest is set.
+    invalidateRecentCdec();
+    invalidateRecentNoaa();
+    refreshMechanisms();
+  }
   if (document.hidden || !lastModel) return;
   const now = Date.now();
   const live = state.followLatest || lastModel.windowEnd > now - 2 * HOUR;
@@ -1213,6 +1250,7 @@ async function init() {
   const [plotlyOk] = await Promise.all([waitForPlotly(), detectEnvironment()]);
   if (!plotlyOk) note('Plotting library not loaded', 'check the internet connection', 'error');
   applySettings();
+  markAppReady();
   if (!cdecEnv.localProxy && !cdecEnv.proxyTemplate) {
     const snap = snapshotInfo();
     if (snap) note('CDEC data from the published snapshot', `updated ${fmtDateTime(snap.generated, tz())}`, 'info');

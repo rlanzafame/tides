@@ -33,6 +33,7 @@
 
   <nav class="tabs" role="tablist" aria-label="Pages">
     <button type="button" class="tab" role="tab" id="tab-explorer" aria-controls="page-explorer" aria-selected="true">Explorer</button>
+    <button type="button" class="tab" role="tab" id="tab-mech" aria-controls="page-mech" aria-selected="false">Mechanisms</button>
     <button type="button" class="tab" role="tab" id="tab-docs" aria-controls="page-docs" aria-selected="false">Documentation</button>
   </nav>
 
@@ -200,6 +201,96 @@
     </div>
   </main>
 
+  <main id="page-mech" class="mech" role="tabpanel" aria-labelledby="tab-mech" tabindex="-1" hidden>
+    <section class="card controls" aria-label="Mechanism controls">
+      <div class="control-row">
+        <label class="field site-field">
+          <span class="field-label">Site</span>
+          <select id="mech-site"></select>
+        </label>
+      </div>
+
+      <div class="moments-grid">
+        <div class="moment-block" role="group" aria-labelledby="mech-toi-label">
+          <label class="moment-label" id="mech-toi-label" for="mech-toi">Time of interest</label>
+          <input type="datetime-local" id="mech-toi" class="moment-input" step="60">
+          <div class="button-group moment-actions">
+            <button type="button" id="mech-latest" title="Most recent observed reading">Latest reading</button>
+          </div>
+          <span class="moment-note" id="mech-toi-note" aria-live="polite"></span>
+          <div class="moment-shift">
+            <div class="shift-group" role="group" aria-label="Shift the time of interest to a tide">
+              <button type="button" class="primary" id="mech-shift">Shift time of interest to…</button>
+              <select id="mech-shift-dir" aria-label="Direction">
+                <option value="next">next</option>
+                <option value="prior" selected>prior</option>
+                <option value="closest">closest</option>
+              </select>
+              <select id="mech-shift-type" aria-label="Tide type"></select>
+            </div>
+            <div class="button-group step-buttons" role="group" aria-label="Step the time of interest">
+              <button type="button" data-mstep="-cycle" title="Same point in the tide, one tidal cycle earlier">−1 cycle</button>
+              <button type="button" data-mstep="-60">−1 h</button>
+              <button type="button" data-mstep="60">+1 h</button>
+              <button type="button" data-mstep="cycle" title="Same point in the tide, one tidal cycle later">+1 cycle</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="control-row settings-row">
+        <label class="field">
+          <span class="field-label">Window</span>
+          <select id="mech-days" title="The figure, tables and averages cover this many days before the time of interest, and half a tidal cycle after it"></select>
+        </label>
+        <div class="field mech-coef" role="radiogroup" aria-labelledby="mech-coef-label">
+          <span class="field-label" id="mech-coef-label">Coefficients</span>
+          <span class="mech-coef-options">
+            <label title="Values from van der Kooij (2020), calibrated at San Francisco and Port Chicago"><input type="radio" name="mech-coef" value="report"> From the report</label>
+            <label title="Least squares over the window shown"><input type="radio" name="mech-coef" value="fit"> Fit to this window</label>
+          </span>
+        </div>
+        <label class="field">
+          <span class="field-label">Flood level (ft)</span>
+          <input type="number" id="mech-flood" step="0.1" inputmode="decimal" placeholder="none" title="A level to compare high tides with, in the observed datum. Leave empty for none.">
+        </label>
+      </div>
+    </section>
+
+    <div id="mech-page-body" class="results">
+      <section class="card statement" id="mech-summary" aria-live="polite"><p class="muted">Loading data…</p></section>
+
+      <section class="card figure-card" aria-labelledby="mech-title">
+        <div class="figure-head">
+          <div>
+            <h2 id="mech-title">What makes the water level differ from the predicted tide</h2>
+            <p class="figure-sub" id="mech-sub"></p>
+          </div>
+        </div>
+        <div id="mech-plot" class="plot" role="img" aria-label="Water level, observed minus predicted split into mechanisms, the split at each high tide, and the drivers, with the time of interest marked"></div>
+        <p class="hint">Observed − predicted is split into the coastal sea level (El Niño, Kelvin waves), the ocean signal arriving through the Golden Gate, air pressure, Delta outflow, and what is left (unexplained). Each panel has its own legend: click an entry to show or hide that line · drag to zoom · double-click to reset</p>
+      </section>
+
+      <section class="tables-grid">
+        <div class="card wide">
+          <h2>High tides: observed − predicted, by mechanism</h2>
+          <div id="mech-tides"></div>
+        </div>
+        <div class="card wide">
+          <h2>Coefficients</h2>
+          <div id="mech-coeffs"></div>
+        </div>
+      </section>
+
+      <section class="card notes" aria-labelledby="mech-notes-title">
+        <h2 id="mech-notes-title">About this breakdown</h2>
+        <div id="mech-notes"></div>
+        <div id="mech-sources"></div>
+        <p class="muted">Method after van der Kooij, B. (2020), <i>Fysische mechanismen die de waterstand bij Van Sickle Eiland beïnvloeden</i>, BSc thesis, TU Delft. See the Documentation tab.</p>
+      </section>
+    </div>
+  </main>
+
   <main id="page-docs" class="docs" role="tabpanel" aria-labelledby="tab-docs" tabindex="-1" hidden>
     <section class="card">
       <h2>What this app does</h2>
@@ -279,6 +370,23 @@
       </ul>
     </section>
 
+    <section class="card" aria-labelledby="mech-docs-title">
+      <h2 id="mech-docs-title">Mechanisms tab: how observed − predicted is split</h2>
+      <p>The Mechanisms tab splits the water level anomaly (observed minus predicted, with the datum conversion, as in the Explorer) into four mechanisms and a remainder. Three follow van der Kooij, B. (2020), <i>Fysische mechanismen die de waterstand bij Van Sickle Eiland beïnvloeden</i>, BSc thesis, TU Delft. That study worked on high waters at San Francisco (Golden Gate) and Port Chicago in water years 2016–17 and 2018–19. The fourth, the coastal sea level, is added here: it splits the report’s ocean signal into a slow part and a short-term part.</p>
+      <ul>
+        <li><b>Coastal sea level (El Niño, Kelvin waves)</b>: the anomaly at Monterey (NOAA 9413450) minus its air-pressure effect, averaged over the past 25 hours, which removes the tide. It changes over days to months. El Niño raises it, through the coastal Kelvin waves that carry its signal north along the coast; upwelling lowers it; and it includes the rise in sea level since the 1983–2001 mean sea level that NOAA’s predictions are based on (about 2 mm a year at San Francisco, so about 0.2 ft by now). On 25-hour averages San Francisco follows Monterey closely (r = 0.96–0.98, slope 1.06–1.08, in July 2015 – June 2016 and in 2026), so at San Francisco it is applied with factor 1. At the other sites it arrives as part of the Golden Gate signal, so it takes that signal’s factor and travel time.</li>
+        <li><b>Ocean signal, short-term (Golden Gate)</b>: the anomaly at San Francisco (NOAA 9414290) minus its air-pressure effect and minus the coastal sea level, read earlier by the travel time of high water from San Francisco to the site and multiplied by a factor. With the coastal sea level it makes up the report’s ocean signal, so the sum is as in the report and only the split is new. The travel time is the median time, in NOAA’s predictions for the window, from a San Francisco high tide to the next high tide at the site; the report found 2 h 23 min to Port Chicago. The factor is 0.89 to Port Chicago (used at Martinez), × 0.98 to Mallard Island (also used, uncalibrated, at Antioch, Rio Vista and Collinsville), and 1 at the other bay sites (uncalibrated). At San Francisco itself this signal is measured, so it is part of the unexplained remainder there.</li>
+        <li><b>Air pressure</b>: −0.009449 m per mb (about 0.031 ft per mb, close to the inverse-barometer 1 cm per mb) times the pressure minus 1023.9 mb, the report’s fit at San Francisco. At the Delta sites, as in the report, this uses San Francisco pressure at the same earlier time and the same factor as the ocean signal; at the bay sites it uses the site’s own pressure.</li>
+        <li><b>Delta outflow</b>: (3.42 × 10⁻⁵ · Q + 0.0081) m when the daily net Delta outflow Q (CDEC DTO) exceeds 600 m³/s, else 0; × 0.98 at Mallard Island and above. It is not applied at the bay sites (the report found no effect at San Francisco).</li>
+        <li><b>Unexplained</b>: what is left. It includes wind, local effects, errors in the predicted tide’s timing or range (these show as a wiggle at tidal periods), differences between the coastal sea level at Monterey and at the site, and any error in the datum conversion. At San Francisco it also contains the short-term ocean signal (storm surge, for example), which is measured there.</li>
+      </ul>
+      <p><b>Why Monterey, and not an El Niño index?</b> Monthly mean sea level at San Francisco rises about 4 cm (0.14 ft) for each °C of NOAA’s Oceanic Niño Index a month earlier, and by much the same along the whole California coast. But the index is a three-month average over the equatorial Pacific, it misses part of what arrives at this coast, and the sites that publish it do not let other websites read it from the browser. In October 2026, for example, monthly sea level at San Francisco was 32 cm (1.06 ft) above normal: about 6 cm from the long-term rise, 11 cm in line with the index, and 15 cm from neither. Monterey measures the coastal sea level itself, every 6 minutes, outside the bay. If Monterey has no data for the window, the coastal sea level is left out and the Golden Gate signal is applied whole, as in the report.</p>
+      <p><b>Missing data.</b> Where a mechanism’s driver has no data, observed − predicted is not split at that time: the lines break and the high-tide table says “no data”. If San Francisco’s pressure or the site’s own pressure is missing, the other stands in (the report found them within 2 mb of each other), and the notes say so. <b>Sites without a datum conversion</b> (Antioch, Rio Vista, Collinsville): the level of observed − predicted is unknown, so it is set so that the unexplained part averages zero over the window; observed levels are as measured.</p>
+      <p><b>Fit to this window</b> replaces the coefficients with a least-squares fit of observed − predicted on a constant, pressure, the Golden Gate signal and outflow above 600 m³/s. The fit uses hourly values of 25-hour running means, which remove what varies at tidal periods: the mechanisms act over hours to days, while errors in the predicted tide repeat every tide and would otherwise swamp the fit. It needs about 2½ days of data; 14 to 30 days give steadier values. A term whose driver does not vary, such as outflow that stays below 600 m³/s, is left out, and the constant is counted as unexplained. The coastal sea level is not fitted on its own: at San Francisco it keeps factor 1 and the fit is to observed − predicted minus the coastal sea level; elsewhere it takes the fitted factor of the Golden Gate signal. The notes warn when drivers move together (storms bring low pressure, wind and high river flow at once), and when the fitted pressure response is far from the inverse-barometer value of about 1 cm per mb.</p>
+      <p><b>Time of interest.</b> The window runs from the chosen number of days before the time of interest to half a lunar day (12 h 25 min) after it, so the next predicted high tide shows. Move it with the date field, <b>Latest reading</b>, <b>Shift time of interest to…</b> the next, prior or closest HHW, LLW, LHW or HLW in NOAA’s predictions, ±1 cycle (the same point in the tide one tidal cycle away) and ±1 h. A time after the latest reading becomes the latest reading, and the page then updates every 5 minutes. The summary starts with the split at the time of interest, or at the high tide there, and the high-tide table marks that high tide or the latest one before it. Each panel has its own legend: click an entry to hide that line in its panel only, double-click to show only that line in its panel.</p>
+      <p><b>At each high tide</b>, the observed peak within 2.5 hours of the predicted high water is compared with the prediction, and the mechanisms are read at the predicted time. <b>Flood level</b>: for Mallard Island, the observed water level at which Van Sickle Island flooded in January 2017 and February 2019 according to the report: 1.27 m above mean tide level at Port Chicago and Mallard Island, 2.39 m (7.84 ft) NAVD88. (For the modelled sum of mechanisms the report puts the threshold at 1.29 m, 2.41 m NAVD88.) Any level can be entered for other sites with a known datum.</p>
+    </section>
+
     <section class="card" aria-labelledby="sites-title">
       <h2 id="sites-title">Sites and their sources</h2>
       <div id="docs-sites"></div>
@@ -298,6 +406,10 @@
       <h2>What was done</h2>
       <h3>Latest changes (<time datetime="2026-12-10">December 10, 2026</time>)</h3>
       <ul>
+        <li>A new <b>Mechanisms</b> tab splits observed − predicted water level into the ocean signal arriving through the Golden Gate, air pressure, Delta outflow and an unexplained remainder (after van der Kooij 2020), with stacked bars at each high tide, a high-tide table, and a choice between the report’s coefficients and a fit to the window.</li>
+        <li>Mechanisms tab: a <b>coastal sea level</b> term, measured at Monterey, for what El Niño, coastal Kelvin waves and sea-level rise add over days to months. The Golden Gate signal is split into it and a short-term rest.</li>
+        <li>Mechanisms tab: a <b>time of interest</b>, moved with <b>Shift time of interest to…</b> (next, prior or closest HHW, LLW, LHW or HLW), ±1 cycle and ±1 h. The summary starts with the split at that time. Links with <code>end=</code> still work.</li>
+        <li>Mechanisms tab: each panel has <b>its own legend</b>, beside or under its title, so it is clear which line is on which panel.</li>
         <li>One <b>Water level anomaly</b> toggle: the anomaly at the site itself, or, only when the site has none for the plotted period, the anomaly at an alternative site, labelled “Water level anomaly (alternative site)”. Hovering over the label explains which is shown and why, and the summary has a bullet saying the same.</li>
         <li>The plot range sentence ends with a period, and <b>Measure from the comparison point</b> is a smaller check box under it.</li>
         <li>Changing the site keeps the time of interest, the comparison point and the plot settings (range, view, alignment, covariates, moon phase and lines hidden in the legend).</li>

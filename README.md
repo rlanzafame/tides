@@ -148,6 +148,51 @@ Then serve `_site/` with any static server, for example `python -m http.server -
   data (CSV, in Pacific time) for the plotted window, next to the app's own values at the time
   of interest.
 
+## Mechanisms tab
+
+The **Mechanisms** tab explains observed − predicted water level at a site over a window of
+3 to 30 days. It splits that anomaly into the mechanisms identified by van der Kooij (2020),
+*Fysische mechanismen die de waterstand bij Van Sickle Eiland beïnvloeden* (BSc thesis,
+TU Delft), and shows each one beside the observed data:
+
+- **Coastal sea level (El Niño, Kelvin waves)**, added here, not in the report: Monterey's
+  (NOAA 9413450) anomaly minus its pressure effect, as a trailing 25-hour mean. It holds what
+  changes over days to months: El Niño and the coastal Kelvin waves that carry it north,
+  upwelling, and sea-level rise since the 1983–2001 epoch of NOAA's predictions. On 25-hour
+  means San Francisco follows Monterey with r = 0.96–0.98 and slope 1.06–1.08 (2015–16 and
+  2026), so it is applied with factor 1 at San Francisco, and with the Golden Gate signal's
+  factor and delay elsewhere. Without Monterey data the tab falls back to the report's model.
+- **Ocean signal, short-term (Golden Gate)**: San Francisco's anomaly minus its pressure effect
+  and the coastal sea level, delayed by the high-water travel time to the site (from NOAA's
+  predictions; the report found 2 h 23 min to Port Chicago) and scaled: 0.89 to Port Chicago,
+  × 0.98 to Mallard Island. With the coastal sea level it adds up to the report's ocean signal.
+- **Air pressure**: −0.009449 m per mb from 1023.9 mb (the report's fit at San Francisco).
+- **Delta outflow**: (3.42e-5·Q + 0.0081) m when CDEC DTO outflow Q exceeds 600 m³/s.
+- **Unexplained**: the rest, including wind and errors in the predicted tide.
+
+An El Niño index was considered instead of Monterey: monthly sea level at San Francisco rises
+about 4 cm per °C of the Oceanic Niño Index a month earlier, but the index is monthly, misses
+part of what the coastal Kelvin waves bring, and its sources (NOAA CPC and PSL) do not allow
+cross-origin requests, so it would need the local server's proxy or a snapshot at deploy time.
+
+The figure shows the water level with "predicted + mechanisms", the anomaly and each mechanism
+as lines, stacked bars at each high tide, and the drivers; each panel has its own legend. The
+window runs from 3 to 30 days before a **time of interest** (by default the latest reading) to
+half a lunar day after it. **Shift time of interest to…** moves it to the next, prior or closest
+HHW, LLW, LHW or HLW, and buttons step it by one tidal cycle or one hour. The summary starts with
+the split at the time of interest. A table gives every high tide's
+split, and for Mallard Island its margin to the level at which Van Sickle Island flooded in
+2017 and 2019: 2.39 m (7.84 ft) NAVD88. **Coefficients** switches between the report's values
+and a least-squares **fit to this window**. The fit uses 25-hour averages, so variation at tidal
+periods does not swamp it.
+Where the report did not calibrate a site, the tab says so. The Documentation tab has the details.
+
+The model is in `js/mechanisms.js` (no DOM), the page in `js/mechpage.js` and the figure in
+`js/mechplot.js`. The site and time zone are shared with the Explorer. The tab's own state is
+in the link's hash: `#mechanisms?t=2019-02-17T08:00Z&days=14&coef=fit&flood=7.9`. Every part
+is optional: `t` is the time of interest in UTC, or left out for the latest reading (`end`, from
+older links, is read as `t`); `days` is 3, 7, 14 or 30; `flood` is in feet, or `none`.
+
 ## How the comparison point is found
 
 A tidal cycle is not a fixed length. It averages about 24 h 50 min, but varies from roughly
@@ -260,7 +305,8 @@ There are two ways to add a site:
 | `cov` | comma-separated: `anomaly,pressure,wind,airtemp,outflow`. `anomaly` is the water level anomaly (the site's own, or the alternative site's when the site has none); older links with `surge` show it too. |
 | `moon` | `1` to show the moon phases |
 
-Add `#docs` to a link to open the Documentation tab for that view.
+Add `#docs` to a link to open the Documentation tab for that view, or `#mechanisms` (with
+the options under [Mechanisms tab](#mechanisms-tab)) to open the Mechanisms tab.
 
 ## Data sources
 
@@ -290,6 +336,8 @@ node --test 'tests/*.test.mjs'     # or: npm test
 | `js/compare.js` | the comparison point window and its preview |
 | `js/docs.js`, `js/links.js` | Documentation tab and the agency links it uses |
 | `js/moon.js` | times of the moon's phases (Meeus, ch. 49) |
+| `js/mechanisms.js` | the split of observed − predicted into mechanisms, and the fit |
+| `js/mechpage.js`, `js/mechplot.js` | the Mechanisms tab and its figure |
 | `js/time.js`, `js/status.js` | time-zone helpers, status box |
 | `server.mjs`, `serve.py` | local server with the CDEC proxy (Node or Python) |
 | `scripts/build-pages.mjs` | static build with the CDEC snapshot |

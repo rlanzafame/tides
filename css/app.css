@@ -28,6 +28,10 @@
   --series-wind: #008a17;
   --series-pressure: #6a4ce2;
   --series-surge: #ec4647;
+  --series-unexplained: #8a8a8a;
+  /* Mechanisms tab: the coastal sea level takes the green slot (wind is not shown there),
+     resolved per theme like the anomaly below. */
+  --series-coastal: var(--series-wind);
   /* The gauge anomaly is observed − predicted, the same quantity as the residual: same hue,
      resolved per theme because the dark blocks below also set --series-resid on :root. */
   --series-anomaly: var(--series-resid);
@@ -67,6 +71,8 @@
     --series-wind: #0aac23;
     --series-pressure: #9887ef;
     --series-surge: #eb6263;
+    /* Lighter than the series' lightness band, so it stays apart from outflow amber when stacked. */
+    --series-unexplained: #bdbdbd;
     --good-ink: #53c556;
     --shadow: none;
   }
@@ -96,6 +102,7 @@
   --series-wind: #0aac23;
   --series-pressure: #9887ef;
   --series-surge: #eb6263;
+  --series-unexplained: #bdbdbd;
   --good-ink: #53c556;
   --shadow: none;
 }
@@ -511,3 +518,16 @@ dialog.wide { width: min(920px, calc(100vw - 2rem)); }
   .controls, .status-box, .header-actions, .zoom-buttons, .cov-toggles, .hint, .notes-actions, .tabs { display: none !important; }
   .card { box-shadow: none; break-inside: avoid; }
 }
+
+/* Mechanisms tab */
+#mech-shift-type { min-width: 11.5em; font-variant-numeric: tabular-nums; }
+.moment-note.is-message { color: var(--text-primary); }
+/* The high tide at (or else before) the time of interest, marked like its line in the figure. */
+.data-table tr.is-toi td { background: var(--surface-2); }
+.data-table tr.is-toi td:first-child { box-shadow: inset 3px 0 0 var(--text-primary); font-weight: 600; }
+.mech-coef-options { display: inline-flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; min-height: 34px; }
+.mech-coef-options label { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.9rem; white-space: nowrap; }
+.mech #mech-summary .statement-list { margin: 0; }
+#mech-tides td.warn { color: var(--critical); font-weight: 600; }
+#mech-notes p, #mech-sources ul { font-size: 0.9rem; }
+#mech-page-body[aria-busy="true"] .figure-card { opacity: 0.6; transition: opacity 0.2s; }
