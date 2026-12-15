@@ -13,6 +13,23 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 
 ## [Unreleased]
 
+### Added
+
+- **Forecasting** tab, for Van Sickle Island (Mallard Island) for now, with a Low / Elevated /
+  High status for each of three views:
+  - water level: CNRFC's forecast for the Mallard Island gauge against the predicted tide and
+    the flooding level (7.84 ft, at which Van Sickle Island flooded in 2017 and 2019, or a level
+    entered under Background), high water by high water;
+  - Pacific lows: the deepest lows over the North Pacific in the GFS and ECMWF forecasts
+    (Open-Meteo), their distance, whether high pressure lies between them and California, San
+    Francisco's pressure, NWS alerts and forecast-discussion key messages, with links to the
+    Ocean Prediction Center and rain and atmospheric-river forecasts;
+  - reservoirs and rivers: storage, flood-control space and releases of nine major reservoirs,
+    their travel time and share of Delta outflow and its effect on the water level, an
+    unexplained remainder, and a Delta outflow outlook from CNRFC's flow forecasts.
+- Documentation: **Forecasting tab**, how each status is worked out.
+- The GitHub Pages snapshot includes the reservoir storage, flood-control and release series.
+
 ## [1.2.0] - 2026-12-11
 
 ### Added

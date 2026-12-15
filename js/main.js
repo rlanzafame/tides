@@ -35,8 +35,11 @@ import { invalidateRecentNoaa } from './data/noaa.js';
 import { latestObserved, loadObserved, loadPredicted, loadCovariate } from './data/load.js';
 import { openCompareDialog, wireCompareDialog } from './compare.js';
 import { showMechanisms, refresh as refreshMechanisms, redrawMechanisms, isMechHash, mechTabHash } from './mechpage.js';
+import { showForecast, refresh as refreshForecast, redrawForecast, forecastStale, isForecastHash, FORECAST_HASH } from './forecastpage.js';
 
 const $ = (id) => document.getElementById(id);
+// The development preview (/dev/ on GitHub Pages) is built with "DEV · " before the title; keep it.
+const TITLE_PREFIX = document.title.startsWith('DEV · ') ? 'DEV · ' : '';
 const LS = {
   get(key, dflt) {
     try {
@@ -337,7 +340,7 @@ function syncControls() {
   if (Number.isFinite(state.T)) $('toi-input').value = toInputValue(state.T, tz());
   const site = currentSite();
   $('site-subtitle').textContent = `${site.longName} · observed: ${obsSourceLabel(site) || 'none (predictions only)'} · predicted: NOAA ${site.noaa.station}`;
-  document.title = `${site.name} · ${APP_NAME}`;
+  document.title = `${TITLE_PREFIX}${site.name} · ${APP_NAME}`;
   syncMomentControls();
 }
 
@@ -1010,6 +1013,7 @@ function applyTheme(theme) {
   }
   if (lastModel) drawPlot(lastModel);
   redrawMechanisms();
+  redrawForecast();
 }
 
 /** Enter in a dialog's text field submits with its primary button (the first button is Cancel). */
@@ -1060,7 +1064,9 @@ function wireSettings() {
     location.reload();
   });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    if (!document.documentElement.hasAttribute('data-theme') && lastModel) drawPlot(lastModel);
+    if (document.documentElement.hasAttribute('data-theme')) return;
+    if (lastModel) drawPlot(lastModel);
+    redrawForecast();
   });
 }
 
@@ -1147,11 +1153,12 @@ function wireCustomDialog() {
 }
 
 // ---------------------------------------------------------------------------
-// Page tabs (Explorer | Mechanisms | Documentation)
+// Page tabs (Explorer | Mechanisms | Forecasting | Documentation)
 // ---------------------------------------------------------------------------
 
 function currentTab() {
   if (location.hash === '#docs' || location.hash.startsWith('#docs/')) return 'docs';
+  if (isForecastHash()) return 'forecast';
   return isMechHash() ? 'mech' : 'explorer';
 }
 
@@ -1186,17 +1193,21 @@ function renderDocsPage() {
 function showTab(tab) {
   const docs = tab === 'docs';
   const mech = tab === 'mech';
-  $('page-explorer').hidden = docs || mech;
+  const forecast = tab === 'forecast';
+  $('page-explorer').hidden = docs || mech || forecast;
   $('page-mech').hidden = !mech;
+  $('page-forecast').hidden = !forecast;
   $('page-docs').hidden = !docs;
-  $('tab-explorer').setAttribute('aria-selected', String(!docs && !mech));
+  $('tab-explorer').setAttribute('aria-selected', String(!docs && !mech && !forecast));
   $('tab-mech').setAttribute('aria-selected', String(mech));
+  $('tab-forecast').setAttribute('aria-selected', String(forecast));
   $('tab-docs').setAttribute('aria-selected', String(docs));
   if (docs) {
     renderDocsPage();
     scrollToDocsSection();
   }
   else if (mech) showMechanisms(mechHost);
+  else if (forecast) showForecast(mechHost);
   else if (plotStale && lastModel) drawPlot(lastModel);
   else if (window.Plotly && plotReady) window.Plotly.Plots.resize($('plot'));
 }
@@ -1210,7 +1221,7 @@ function scrollToDocsSection() {
 
 function setTab(tab) {
   if (tab === currentTab()) return showTab(tab);
-  history.pushState(null, '', urlForState() + (tab === 'docs' ? '#docs' : tab === 'mech' ? mechTabHash() : ''));
+  history.pushState(null, '', urlForState() + (tab === 'docs' ? '#docs' : tab === 'mech' ? mechTabHash() : tab === 'forecast' ? FORECAST_HASH : ''));
   showTab(tab);
   window.scrollTo(0, 0);
 }
@@ -1218,6 +1229,7 @@ function setTab(tab) {
 function wireTabs() {
   $('tab-explorer').addEventListener('click', () => setTab('explorer'));
   $('tab-mech').addEventListener('click', () => setTab('mech'));
+  $('tab-forecast').addEventListener('click', () => setTab('forecast'));
   $('tab-docs').addEventListener('click', () => setTab('docs'));
   window.addEventListener('popstate', () => showTab(currentTab()));
   window.addEventListener('hashchange', () => showTab(currentTab()));
@@ -1244,6 +1256,8 @@ function waitForPlotly(timeoutMs = 20000) {
 }
 
 function autoRefresh() {
+  // The Forecasting tab reloads once its data are 30 minutes old.
+  if (!document.hidden && forecastStale()) refreshForecast();
   if (!document.hidden && currentTab() === 'mech' && !/[?&](t|end)=/.test(location.hash)) {
     // The Mechanisms tab follows the latest reading unless its time of interest is set.
     invalidateRecentCdec();

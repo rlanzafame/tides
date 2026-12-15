@@ -222,6 +222,35 @@ in the link's hash: `#mechanisms?t=2019-02-17T08:00Z&days=14&coef=fit&flood=7.9`
 is optional: `t` is the time of interest in UTC, or left out for the latest reading (`end`, from
 older links, is read as `t`); `days` is 3, 7, 14 or 30; `flood` is in feet, or `none`.
 
+## Forecasting tab
+
+The **Forecasting** tab (`#forecast`) brings three independent views of the coming days
+together, for Van Sickle Island (the Mallard Island gauge) only for now. Each has a coloured
+status: Low, Elevated or High. These are rules of thumb, not official warnings.
+
+- **Water level**: the NWS California Nevada River Forecast Center (CNRFC) forecast for the
+  Mallard Island gauge (NWPS `MLIC1`, about 5 days, NAVD88) against NOAA's predicted tide and
+  the 7.84 ft flooding level. It lists each predicted high water with the forecast's non-tidal part.
+- **Pacific lows**: GFS and ECMWF sea-level pressure from Open-Meteo on a 5° grid over the
+  North Pacific (30–60° N, 175–120° W) for 7 days. The app finds the lows and, for each day,
+  the most significant one: how deep it is (960 mb or deeper is the most serious), how far it
+  is, and whether high pressure (1020 mb or more) lies between it and California. It also shows
+  San Francisco's forecast pressure with its effect on the water level, NWS alerts, and the key
+  messages of the Sacramento and Bay Area forecast discussions. Links lead to the Ocean
+  Prediction Center charts, CW3E atmospheric-river forecasts and CNRFC/WPC rain forecasts.
+- **Reservoirs and rivers**: storage, flood-control space and release of nine major reservoirs
+  (CDEC), with a travel time to the Delta, each one's share of the net Delta outflow (CDEC `DTO`)
+  and of its effect on the water level, and an **unexplained** row for the rest (uncontrolled
+  rivers, bypasses and runoff, minus exports and diversions). An outlook carries Delta outflow
+  forward with the change in CNRFC's flow forecasts at Freeport and Vernalis, through the
+  Mechanisms tab's outflow relation.
+
+The Documentation tab describes every rule, the reservoirs, gauges and travel times. The logic
+is in `js/forecast.js` (no DOM, unit-tested) and the page in `js/forecastpage.js`. NWPS,
+Open-Meteo and api.weather.gov allow cross-origin requests, so only the CDEC reservoir series go
+through the proxy or the Pages snapshot. Pressure forecasts: Weather data by
+[Open-Meteo.com](https://open-meteo.com/) ([CC BY 4.0](https://open-meteo.com/en/licence)).
+
 ## How the comparison point is found
 
 A tidal cycle is not a fixed length. It averages about 24 h 50 min, but varies from roughly
@@ -343,6 +372,10 @@ the options under [Mechanisms tab](#mechanisms-tab)) to open the Mechanisms tab.
   provisional.
 - [NOAA CO-OPS](https://tidesandcurrents.noaa.gov): tide predictions, plus water level,
   barometric pressure, wind and air temperature observations.
+- Forecasting tab: [NWS water prediction service](https://water.noaa.gov) (CNRFC river and
+  water level forecasts), [Open-Meteo](https://open-meteo.com) (GFS and ECMWF pressure, CC BY 4.0)
+  and [api.weather.gov](https://www.weather.gov/documentation/services-web-api) (alerts and
+  forecast discussions).
 
 Tide predictions describe the astronomical tide only. River flow, wind and air pressure all
 move the actual water level away from them, which is what the comparison shows.

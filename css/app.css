@@ -592,3 +592,42 @@ dialog.wide { width: min(920px, calc(100vw - 2rem)); }
 #mech-tides td.warn { color: var(--critical); font-weight: 600; }
 #mech-notes p, #mech-sources ul { font-size: 0.9rem; }
 #mech-page-body[aria-busy="true"] .figure-card { opacity: 0.6; transition: opacity 0.2s; }
+
+/* Forecasting tab. Levels use the reserved status colours: a tint with a border, and the text
+   stays in the primary colour so it reads in both themes. */
+.lvl { display: inline-block; padding: 0.05rem 0.5rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; line-height: 1.5; color: var(--text-primary); border: 1px solid var(--border-strong); background: var(--surface-2); white-space: nowrap; vertical-align: baseline; }
+.lvl-low { background: color-mix(in srgb, var(--good) 16%, var(--surface-1)); border-color: color-mix(in srgb, var(--good) 55%, transparent); }
+.lvl-elevated { background: color-mix(in srgb, var(--warning) 24%, var(--surface-1)); border-color: color-mix(in srgb, var(--warning) 70%, transparent); }
+.lvl-high { background: color-mix(in srgb, var(--critical) 20%, var(--surface-1)); border-color: color-mix(in srgb, var(--critical) 65%, transparent); }
+.fc-status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.75rem; margin: 0.75rem 0 0.5rem; }
+.fc-status { display: block; text-align: left; font: inherit; color: inherit; background: var(--surface-1); border: 1px solid var(--border); border-left: 5px solid var(--axis); border-radius: var(--radius); padding: 0.6rem 0.75rem; cursor: pointer; min-height: 5.5rem; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.fc-status:hover { background: var(--surface-2); }
+.fc-status.lvl-edge-low { border-left-color: var(--good); }
+.fc-status.lvl-edge-elevated { border-left-color: var(--warning); }
+.fc-status.lvl-edge-high { border-left-color: var(--critical); }
+.fc-status-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.fc-status-title { font-weight: 600; }
+.fc-status-text { margin: 0.35rem 0 0; font-size: 0.86rem; color: var(--text-secondary); }
+.forecast .card > h2 { margin-bottom: 0.5rem; }
+.fc-bg p { margin: 0.4rem 0 0; font-size: 0.9rem; }
+.fc-bg .figure-head { align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+.fc-flood-pick { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.82rem; color: var(--text-secondary); white-space: nowrap; }
+.fc-flood-pick input { width: 5.2rem; padding: 0.15rem 0.35rem; font: inherit; color: var(--text-primary); }
+.fc-flood-pick input:invalid { border-color: var(--critical); }
+.fc-flood-pick button { padding: 0.1rem 0.4rem; font-size: 0.8rem; }
+.forecast .card h3 { font-size: 0.95rem; margin: 1.1rem 0 0.4rem; }
+.forecast .fc-plot { height: 300px; min-height: 0; margin: 0.5rem 0; }
+.forecast .fc-plot-small { height: 230px; }
+.forecast .data-table.fc-res { min-width: 900px; }
+.forecast .data-table .sub .lvl { font-size: 0.72rem; }
+.forecast .sub.fc-up { color: var(--text-primary); font-weight: 600; }
+.forecast .sub.fc-up::before { content: '▲ '; color: var(--warning); }
+.forecast .fc-links, .forecast .fc-attrib { font-size: 0.82rem; margin-top: 0.75rem; }
+.fc-linklist { font-size: 0.9rem; padding-left: 1.2rem; }
+.fc-linklist li { margin: 0.2rem 0; }
+.fc-alerts { list-style: none; padding: 0; }
+.fc-alerts li { margin: 0.3rem 0; }
+.fc-afd { margin: 0.4rem 0; font-size: 0.9rem; }
+.fc-afd summary { cursor: pointer; font-weight: 600; }
+.fc-afd ul { margin: 0.4rem 0; }
+.fc-afd p { margin: 0.2rem 0 0.4rem; }
