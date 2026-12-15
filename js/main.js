@@ -875,14 +875,19 @@ function li(...parts) {
   return item;
 }
 
-/** How CDEC data reaches this page, as a sentence about `subject` (a plural noun). */
-function accessSentence(subject) {
+/** How CDEC data reaches this page, as a sentence about `subject` (a plural noun); `series`: the CDEC series meant, if one. */
+function accessSentence(subject, series) {
   const route = cdecLiveRoute();
-  const snap = snapshotInfo();
+  const snap = snapshotInfo(series);
   if (cdecEnv.localProxy) return `${subject} are loaded live, through the local server’s proxy.`;
   if (cdecEnv.proxyTemplate) return `${subject} are loaded live, through the configured CORS proxy.`;
   if (snap) {
-    return `${subject} come from the snapshot published with this site (updated ${fmtDateTime(snap.generated, tz())}); newer readings need the local server or a proxy (Settings).`;
+    const at = (t) => fmtDateTime(t, tz());
+    if (series && snap.seriesGenerated < snap.generated) {
+      return `${subject} come from the snapshot published with this site, from its update of ${at(snap.seriesGenerated)}: CDEC could not be reached for them at the latest update (${at(snap.generated)}). Newer readings need the local server or a proxy (Settings).`;
+    }
+    const older = !series && snap.older ? ` CDEC could not be reached for ${snap.older} series at that update; they are kept from earlier updates, the oldest from ${at(snap.oldest)}.` : '';
+    return `${subject} come from the snapshot published with this site (updated ${at(snap.generated)}); newer readings need the local server or a proxy (Settings).${older}`;
   }
   if (route === 'public') return `${subject} are loaded through free public CORS proxies (unreliable).`;
   return `${subject} cannot be read from this page: run node server.mjs or set a proxy in Settings.`;
@@ -898,7 +903,7 @@ function renderNotes(m) {
     observed = li(
       'Observed: ',
       link(cdecQueryUrl(o.station), `CDEC ${o.station}`),
-      ` ${o.label} (sensor ${o.sensor}, ${o.dur === 'E' ? '15-minute' : 'hourly'} data, ${o.units}${o.datum ? ' ' + o.datum : ''}). Provisional data from the California Department of Water Resources. ${accessSentence('They')}`,
+      ` ${o.label} (sensor ${o.sensor}, ${o.dur === 'E' ? '15-minute' : 'hourly'} data, ${o.units}${o.datum ? ' ' + o.datum : ''}). Provisional data from the California Department of Water Resources. ${accessSentence('They', o)}`,
     );
   } else if (o && o.source === 'noaa') {
     observed = li(

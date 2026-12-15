@@ -7,7 +7,12 @@
 // series the preset sites use and publishes them with the site under data/. Nothing is
 // cached between runs, so every run has new data. NOAA data is fetched live by the browser.
 //
-// usage: node scripts/build-pages.mjs [--out _site] [--days 45] [--no-data]
+// With --previous <url of the site as deployed now>, a series that CDEC does not deliver is
+// kept from that deployment instead of being left out, so a CDEC outage does not empty the
+// site. Its manifest entry then has its own "generated" time, which the app reports; a series
+// older than the snapshot window is dropped.
+//
+// usage: node scripts/build-pages.mjs [--out _site] [--days 45] [--no-data] [--previous <url>]
 // No dependencies; Node 18 or newer.
 
 import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
@@ -25,6 +30,7 @@ const opt = (name, fallback) => {
 const outDir = resolve(root, opt('--out', '_site'));
 const days = Number(opt('--days', SNAPSHOT_DAYS));
 const withData = !args.includes('--no-data');
+const previous = opt('--previous', '').replace(/\/?$/, '/');
 
 const STATIC_FILES = ['index.html', 'css', 'js'];
 const TZ = 'America/Los_Angeles'; // CDEC dates for these stations are Pacific clock dates
@@ -67,6 +73,40 @@ function allSeries() {
   return byKey;
 }
 
+let previousManifest; // undefined: not read yet; null: none
+
+/**
+ * Copy one series from the deployed site into the new snapshot, if it is there and not older
+ * than the snapshot window. Returns the time it was downloaded from CDEC, or null.
+ */
+async function keepPrevious(key, manifest, now) {
+  if (!previous || previous === '/') return null;
+  try {
+    if (previousManifest === undefined) {
+      previousManifest = null;
+      const res = await fetch(`${previous}data/manifest.json?v=${now}`, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(30_000) });
+      if (res.ok) previousManifest = await res.json();
+      else warn(`no previous snapshot at ${previous} (HTTP ${res.status})`);
+    }
+    const item = previousManifest && previousManifest.items && previousManifest.items[key];
+    if (!item) return null;
+    const generated = item.generated || previousManifest.generated;
+    if (!(now - Date.parse(generated) < days * DAY)) return null;
+    const res = await fetch(`${previous}data/${item.file}?v=${encodeURIComponent(generated)}`, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(60_000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const text = await res.text();
+    if (!/^\s*STATION_ID,/.test(text)) throw new Error('not CDEC CSV');
+    const file = `cdec/${key}.csv`;
+    await writeFile(join(outDir, 'data', file), text);
+    manifest.items[key] = { file, start: item.start, rows: item.rows, generated };
+    log(`  ${key}: kept from the previous deployment (${generated})`);
+    return generated;
+  } catch (e) {
+    warn(`could not keep ${key} from the previous deployment: ${e.message}`);
+    return null;
+  }
+}
+
 async function snapshot() {
   const now = Date.now();
   const startDate = localDateString(now - days * DAY, TZ);
@@ -74,6 +114,7 @@ async function snapshot() {
   const [y, m, d] = startDate.split('-').map(Number);
   const start = new Date(zonedToEpoch(y, m, d, 0, 0, TZ)).toISOString();
   const manifest = { generated: new Date(now).toISOString(), days, items: {} };
+  const failed = [];
   await mkdir(join(outDir, 'data', 'cdec'), { recursive: true });
   for (const [key, s] of allSeries()) {
     const url = `${CDEC_BASE_URL}CSVDataServlet?Stations=${s.station}&SensorNums=${s.sensor}&dur_code=${s.dur}&Start=${startDate}&End=${endDate}`;
@@ -86,8 +127,13 @@ async function snapshot() {
       log(`  ${key}: ${rows} rows`);
     } catch (e) {
       // Leave the series out; the app then reports it as unavailable on the static site.
-      warn(`CDEC ${key} not included in the snapshot: ${e.message}`);
+      failed.push([key, e.message]);
     }
+  }
+  for (const [key, msg] of failed) {
+    const kept = await keepPrevious(key, manifest, now);
+    if (kept) warn(`CDEC ${key} could not be downloaded (${msg}); kept the previous deployment's copy, updated ${kept}`);
+    else warn(`CDEC ${key} not included in the snapshot: ${msg}`);
   }
   await writeFile(join(outDir, 'data', 'manifest.json'), JSON.stringify(manifest, null, 1) + '\n');
   return manifest;
@@ -103,6 +149,7 @@ if (withData) {
   log(`snapshotting ${days} days of CDEC data…`);
   const manifest = await snapshot();
   const n = Object.keys(manifest.items).length;
-  log(`wrote data/manifest.json (${n} series, generated ${manifest.generated})`);
+  const kept = Object.values(manifest.items).filter((i) => i.generated).length;
+  log(`wrote data/manifest.json (${n} series${kept ? `, ${kept} kept from the previous deployment` : ''}, generated ${manifest.generated})`);
   if (!n) warn('no CDEC series could be downloaded; the site will show NOAA data only');
 }

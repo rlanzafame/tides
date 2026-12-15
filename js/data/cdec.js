@@ -146,8 +146,9 @@ function loadSnapshot(key, tz) {
   const item = m && m.items && m.items[key];
   if (!item) return Promise.resolve(null);
   if (!snapshots.has(key)) {
-    const generated = Date.parse(m.generated);
-    const p = fetchText(`data/${item.file}?v=${encodeURIComponent(m.generated)}`, { label: `CDEC snapshot ${key.replace(/_/g, ' ')}` })
+    // A series CDEC did not deliver at the last build is kept from an earlier one, with its own time.
+    const generated = Date.parse(item.generated || m.generated);
+    const p = fetchText(`data/${item.file}?v=${encodeURIComponent(item.generated || m.generated)}`, { label: `CDEC snapshot ${key.replace(/_/g, ' ')}` })
       .then((text) => {
         if (!looksLikeCdecCsv(text)) return null;
         return {
@@ -163,9 +164,22 @@ function loadSnapshot(key, tz) {
   return snapshots.get(key);
 }
 
-export function snapshotInfo() {
+/**
+ * The published snapshot, or null: when it was made, how many series are older because CDEC
+ * could not be reached then (kept from an earlier build) and the oldest of those; with `series`,
+ * also when that series was downloaded (`seriesGenerated`, absent if it is not in the snapshot).
+ */
+export function snapshotInfo(series) {
   const m = cdecEnv.manifest;
-  return m ? { generated: Date.parse(m.generated) } : null;
+  if (!m) return null;
+  const generated = Date.parse(m.generated);
+  const older = Object.values(m.items || {})
+    .map((i) => Date.parse(i.generated || m.generated))
+    .filter((t) => t < generated);
+  const info = { generated, older: older.length, oldest: older.length ? Math.min(...older) : generated };
+  const item = series && m.items && m.items[cdecSeriesKey(series)];
+  if (item) info.seriesGenerated = Date.parse(item.generated || m.generated);
+  return info;
 }
 
 const caches = new Map();

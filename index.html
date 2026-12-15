@@ -362,7 +362,7 @@
           <li><b>NOAA</b>: your browser downloads each series from the NOAA CO-OPS Data API (<code>api.tidesandcurrents.noaa.gov</code>) when you open a view, in UTC, for just the period shown. Downloads are cached in the browser for a short time (Settings → Cache clears them).</li>
           <li><b>CDEC</b> does not let web pages read its data directly. Depending on how the app is opened:
             <ul>
-              <li>published site (GitHub Pages): a <b>snapshot</b> of the last 45 days of every CDEC series above, downloaded each time the site is rebuilt, about every 30 minutes, so the newest reading is usually 30 to 60 minutes old;</li>
+              <li>published site (GitHub Pages): a <b>snapshot</b> of the last 45 days of every CDEC series above, downloaded each time the site is rebuilt, about every 30 minutes, so the newest reading is usually 30 to 60 minutes old. If CDEC cannot be reached during a rebuild, each series it does not deliver keeps the data of the last rebuild that had it (at most 45 days old), and <b>About the data</b> says from when;</li>
               <li>the local server (<code>node server.mjs</code>): live from CDEC, any period;</li>
               <li>a CORS proxy set in Settings: live from CDEC, any period.</li>
             </ul>
@@ -465,7 +465,7 @@
         <h2>Data access and limitations</h2>
         <ul>
           <li><b>NOAA CO-OPS</b> data load directly in the browser. Recent observations are preliminary. Predictions describe the astronomical tide only, without river flow, wind or air pressure.</li>
-          <li><b>CDEC</b> does not let other websites read its data from the browser. The local server (<code>node server.mjs</code>) includes a proxy; the GitHub Pages site uses a snapshot of the last 45 days, refreshed about twice an hour; a proxy can be set in Settings. CDEC data are provisional.</li>
+          <li><b>CDEC</b> does not let other websites read its data from the browser. The local server (<code>node server.mjs</code>) includes a proxy; the GitHub Pages site uses a snapshot of the last 45 days, refreshed about twice an hour (while CDEC is down, from the last refresh that reached it); a proxy can be set in Settings. CDEC data are provisional.</li>
           <li><b>Without CDEC</b>, everything else keeps working: predictions, the cycle analysis and NOAA covariates are shown, the summary explains what is missing, and Mallard Island’s wind and air temperature switch to NOAA Port Chicago.</li>
           <li><b>Collinsville</b> (NOAA 9415176) is a subordinate station that publishes only highs and lows; the curve between them is interpolated.</li>
         </ul>

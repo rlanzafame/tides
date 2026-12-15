@@ -47,6 +47,32 @@ data loads. Sites whose observed data comes from NOAA need no CDEC data at all.
    it, so it also refreshes the data. Re-running only the Deploy job republishes the snapshot
    that run already has.
 
+### Development preview
+
+The `dev` branch is published with the site at `https://<user>.github.io/<repository>/dev/`,
+to try work in progress on other devices before it reaches `main`. Its tab title starts with
+"DEV", search engines are asked not to index it, and `dev/build.txt` shows the commit online.
+
+GitHub Pages serves one site per repository, so every deployment from `main` also builds
+`dev` into `dev/`. A push to `dev` runs its unit tests and then starts a deployment from
+`main` (as **Run workflow** does), which is what the `github-pages` environment allows by
+default. Both sites are on the same origin, so they share browser storage: settings and
+cached downloads carry over between them.
+
+### When something fails
+
+A failing run does not take down what is online:
+
+- `main` fails its tests or build: nothing is deployed, and Pages keeps serving the last
+  deployment, including `dev/`.
+- `dev` fails its tests, build or checkout: `main` still deploys, and `dev/` stays as it last
+  built. Each good `dev` build is kept as the workflow artifact `dev-site` (14 days); a
+  failing run deploys the newest one again, with a warning on the run, and keeps it again so
+  it does not expire. Its CDEC snapshot is as old as that build.
+- CDEC does not deliver a series: that series is kept from the site as deployed
+  (`build-pages.mjs --previous <site URL>`), if it is at most 45 days old, with a warning on
+  the run. The app's **About the data** and Settings say from when it is.
+
 On GitHub Pages, NOAA data still loads live in the browser, so the bay sites are fully live.
 CDEC data comes from a snapshot of the last 45 days, which the workflow saves with each
 deployment. The newest readings are therefore usually 30 to 60 minutes old. The app says
@@ -88,7 +114,9 @@ Within half an hour, runs with the event `workflow_dispatch` appear on the Actio
 they don't, the Worker's **Logs** show GitHub's answer (a 401 or 403 means the token or its
 permission is wrong).
 
-To build locally, run `node scripts/build-pages.mjs` (add `--no-data` to skip the snapshot).
+To build locally, run `node scripts/build-pages.mjs` (add `--no-data` to skip the snapshot, or
+`--previous https://<user>.github.io/<repository>/` to keep series CDEC does not deliver from
+the published site).
 Then serve `_site/` with any static server, for example `python -m http.server -d _site`.
 
 ## Using the app
