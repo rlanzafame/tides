@@ -11,8 +11,16 @@
 #   dev/ of the same site (…github.io/tides/dev/), with "DEV" in the page title. Pages serves
 #   one site per repository, so main and dev go out together. A push to dev runs dev's unit
 #   tests and then starts "Run workflow" on main, which deploys both; this way only main ever
-#   deploys, as the github-pages environment requires by default. If dev fails to build, main
-#   still deploys, with a warning on the run, and dev/ is left out until dev builds again.
+#   deploys, as the github-pages environment requires by default.
+#
+# A failure never takes down what is online:
+# - main fails its tests or build: nothing is deployed, and Pages keeps the last deployment
+#   (main and dev/ as they were).
+# - dev fails its tests or build (or cannot be checked out): main still deploys, with dev/ as it
+#   last built. Each good dev build is kept as the artifact "dev-site"; a failing run restores
+#   the newest one, with a warning, and keeps it again, so it does not expire while dev stays
+#   broken. Its CDEC snapshot is then as old as that build. dev/build.txt shows the commit.
+#   With no saved build at all (a new repository), dev/ is left out.
 #   Both sites share the browser's storage (same origin), so settings carry over between them.
 #
 # Each build attempt downloads the CDEC snapshot and uploads it as its own artifact, so
@@ -97,6 +105,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+      actions: read # to find and download the last good dev build
     outputs:
       artifact: ${{ steps.name.outputs.artifact }}
     steps:
@@ -119,6 +128,7 @@ jobs:
           fi
       - name: Check out dev
         if: steps.dev.outputs.exists == 'true'
+        continue-on-error: true
         uses: actions/checkout@v7
         with:
           ref: dev
@@ -132,12 +142,35 @@ jobs:
           node --test 'tests/*.test.mjs'
           node scripts/build-pages.mjs
           sed -i 's|<title>|<title>DEV · |; s|<head>|<head>\n  <meta name="robots" content="noindex">|' _site/index.html
+          printf 'dev %s, built %s\n' "$(git rev-parse HEAD)" "$(date -u +%Y-%m-%dT%H:%MZ)" > _site/build.txt
           rm -rf ../_site/dev
           cp -r _site ../_site/dev
           echo "Development preview: dev at $(git rev-parse --short HEAD), served at /dev/." >> "$GITHUB_STEP_SUMMARY"
-      - name: Warn that dev was left out
-        if: steps.devbuild.outcome == 'failure'
-        run: echo "::warning::The dev branch failed its tests or build, so this deployment has no /dev/ preview. See the step 'Test and build dev into dev/'."
+      - name: Restore the last good dev build
+        id: devrestore
+        if: steps.dev.outputs.exists == 'true' && steps.devbuild.outcome != 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -rf _site/dev
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=dev-site&per_page=100" \
+            --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | .workflow_run.id // empty')
+          if [ -z "$run" ]; then
+            echo "::warning::The dev branch failed its tests or build, and there is no earlier dev build to keep, so this deployment has no /dev/ preview."
+            exit 0
+          fi
+          gh run download "$run" --repo "$GITHUB_REPOSITORY" --name dev-site --dir _site/dev
+          echo "::warning::The dev branch failed its tests or build (see 'Test and build dev into dev/'); /dev/ keeps the build from run $run: $(cat _site/dev/build.txt 2>/dev/null)."
+          echo "Development preview: dev failed to build; kept the build from run $run: $(cat _site/dev/build.txt 2>/dev/null)" >> "$GITHUB_STEP_SUMMARY"
+      # A good build, or the one restored above, is kept for the next run that needs it.
+      - name: Keep the dev build
+        if: hashFiles('_site/dev/index.html') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: dev-site
+          path: _site/dev
+          include-hidden-files: true
+          retention-days: 14
       - uses: actions/configure-pages@v6
       # Named per attempt, so "Re-run all jobs" deploys the snapshot it has just downloaded.
       - id: name
