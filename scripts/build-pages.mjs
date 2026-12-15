@@ -20,6 +20,7 @@ import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SITES, SNAPSHOT_DAYS, CDEC_BASE_URL, cdecSeriesForSite, cdecSeriesKey } from '../js/config.js';
 import { DAY, localDateString, addDaysToDateString, zonedToEpoch } from '../js/time.js';
+import { forecastCdecSeries } from '../js/forecast.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -66,10 +67,11 @@ async function fetchCdecCsv(url, tries = 3) {
   throw last;
 }
 
-/** Every distinct CDEC series used by the preset sites. */
+/** Every distinct CDEC series used by the preset sites and the Forecasting tab. */
 function allSeries() {
   const byKey = new Map();
   for (const site of SITES) for (const s of cdecSeriesForSite(site)) byKey.set(cdecSeriesKey(s), s);
+  for (const s of forecastCdecSeries()) byKey.set(cdecSeriesKey(s), s);
   return byKey;
 }
 

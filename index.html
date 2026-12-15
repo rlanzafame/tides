@@ -34,6 +34,7 @@
   <nav class="tabs" role="tablist" aria-label="Pages">
     <button type="button" class="tab" role="tab" id="tab-explorer" aria-controls="page-explorer" aria-selected="true">Explorer</button>
     <button type="button" class="tab" role="tab" id="tab-mech" aria-controls="page-mech" aria-selected="false">Mechanisms</button>
+    <button type="button" class="tab" role="tab" id="tab-forecast" aria-controls="page-forecast" aria-selected="false">Forecasting</button>
     <button type="button" class="tab" role="tab" id="tab-docs" aria-controls="page-docs" aria-selected="false">Documentation</button>
   </nav>
 
@@ -291,12 +292,92 @@
     </div>
   </main>
 
+  <main id="page-forecast" class="forecast" role="tabpanel" aria-labelledby="tab-forecast" tabindex="-1" hidden>
+    <section class="card fc-bg" aria-labelledby="fc-bg-title">
+      <div class="figure-head">
+        <h2 id="fc-bg-title">Background</h2>
+        <label class="fc-flood-pick" title="Water level at the Mallard Island gauge that the forecasts are compared with. Saved in this browser.">
+          Flooding level
+          <input type="number" id="fc-flood" inputmode="decimal" step="0.05" min="0" max="20" value="7.84" aria-describedby="fc-flood-note">
+          ft NAVD88
+          <button type="button" class="ghost" id="fc-flood-reset" title="Back to 7.84 ft, the 2017 and 2019 level" hidden>Reset</button>
+        </label>
+      </div>
+      <p>A tool to see trouble coming at Van Sickle Island, using what was observed when the island flooded in <b>January 2017</b> and again in <b>February 2019</b>: the water level at the Mallard Island and Port Chicago gauges reached <b>7.84 ft (2.39 m) NAVD88</b>, 4.17 ft (1.27 m) above mean tide level (van der Kooij 2020). Both times the weather and the rivers added 1.2–1.8 ft to an ordinary high tide, in two different ways (Port Chicago gauge, San Francisco air pressure, net Delta outflow):</p>
+      <ul class="fc-events">
+        <li><b>Jan 8–13, 2017</b>: Delta outflow rising from 68,000 to 283,000 cfs, at near-normal pressure (about 1013 mb at high water); highest 8.41 ft on Jan 12.</li>
+        <li><b>Feb 14, 2019</b>: a deep low, 994 mb (999 mb at high water), with Delta outflow of 74,000 cfs; highest 7.89 ft.</li>
+      </ul>
+      <p class="hint" id="fc-flood-note">The forecasts are compared with that level, so they assume the levees are as they were then. Enter a different flooding level if you know a better one.</p>
+    </section>
+
+    <section class="card fc-head" aria-labelledby="fc-title">
+      <div class="figure-head">
+        <div>
+          <h2 id="fc-title">Forecast for Van Sickle Island</h2>
+          <p class="figure-sub" id="fc-sub">Mallard Island gauge</p>
+        </div>
+        <button type="button" class="ghost" id="fc-refresh" title="Download the forecasts again">Refresh</button>
+      </div>
+      <div class="fc-status-grid">
+        <button type="button" class="fc-status" id="fc-card-level" data-fc-jump="fc-level"></button>
+        <button type="button" class="fc-status" id="fc-card-weather" data-fc-jump="fc-weather"></button>
+        <button type="button" class="fc-status" id="fc-card-rivers" data-fc-jump="fc-rivers"></button>
+      </div>
+      <p class="hint">Three independent views of the coming days. Colours: <span class="lvl lvl-low">Low</span> <span class="lvl lvl-elevated">Elevated</span> <span class="lvl lvl-high">High</span>. They are rules of thumb, not official warnings: how each is set is in <a href="#docs/forecast">Documentation → Forecasting tab</a>.</p>
+    </section>
+
+    <div class="results">
+      <section class="card" id="fc-level" aria-labelledby="fc-level-title">
+        <h2 id="fc-level-title">Water level: the river forecast center’s forecast</h2>
+        <div id="fc-level-summary" aria-live="polite"><p class="muted">Loading…</p></div>
+        <div id="fc-level-plot" class="plot fc-plot" role="img" aria-label="Observed water level, CNRFC forecast, predicted tide and the flooding level"></div>
+        <div id="fc-level-table"></div>
+        <p class="muted fc-links">Sources: <a href="https://www.cnrfc.noaa.gov/graphicalRVF.php?id=MLIC1" target="_blank" rel="noopener">CNRFC forecast for Mallard Island (MLIC1)</a> · <a href="https://water.noaa.gov/gauges/MLIC1" target="_blank" rel="noopener">NWS water prediction service</a> · <a href="https://tidesandcurrents.noaa.gov/ofs/sfbofs/sfbofs.html" target="_blank" rel="noopener">NOAA San Francisco Bay forecast model (SFBOFS)</a>, a second, independent water level forecast.</p>
+      </section>
+
+      <section class="card" id="fc-weather" aria-labelledby="fc-weather-title">
+        <h2 id="fc-weather-title">Weather: lows over the North Pacific</h2>
+        <div id="fc-weather-summary" aria-live="polite"><p class="muted">Loading…</p></div>
+        <div id="fc-weather-table"></div>
+        <h3>Air pressure at San Francisco</h3>
+        <div id="fc-pressure-summary"></div>
+        <div id="fc-pressure-plot" class="plot fc-plot fc-plot-small" role="img" aria-label="Observed and forecast air pressure"></div>
+        <div id="fc-nws"></div>
+        <h3>Charts and forecasts to check against</h3>
+        <ul class="fc-linklist">
+          <li><a href="https://ocean.weather.gov/Pac_tab.php" target="_blank" rel="noopener">Ocean Prediction Center: Pacific surface analysis and 24–96 h forecasts</a>: the lows and highs as analysed by forecasters, with central pressures.</li>
+          <li><a href="https://cw3e.ucsd.edu/iwv-and-ivt-forecasts/" target="_blank" rel="noopener">CW3E atmospheric river forecasts</a>, and the <a href="https://cw3e.ucsd.edu/tools/forecasts/atmospheric-river-landfall-tool/" target="_blank" rel="noopener">AR landfall tool</a>: whether a low brings an atmospheric river (heavy rain, river rises) to Northern California.</li>
+          <li><a href="https://www.cnrfc.noaa.gov/qpf.php" target="_blank" rel="noopener">CNRFC precipitation forecasts</a> and <a href="https://www.wpc.ncep.noaa.gov/qpf/qpf2.shtml" target="_blank" rel="noopener">WPC 1–7 day rain forecasts</a>.</li>
+          <li>NWS forecast discussions: <a href="https://forecast.weather.gov/product.php?site=STO&amp;issuedby=STO&amp;product=AFD" target="_blank" rel="noopener">Sacramento</a> · <a href="https://forecast.weather.gov/product.php?site=MTR&amp;issuedby=MTR&amp;product=AFD" target="_blank" rel="noopener">San Francisco Bay Area</a>.</li>
+        </ul>
+        <p class="muted fc-attrib">Pressure forecasts: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (<a href="https://open-meteo.com/en/licence" target="_blank" rel="noopener">CC BY 4.0</a>), GFS and ECMWF models; lows located and classified by this app. Observed pressure: NOAA 9415144 Port Chicago.</p>
+      </section>
+
+      <section class="card" id="fc-rivers" aria-labelledby="fc-rivers-title">
+        <h2 id="fc-rivers-title">Reservoirs and rivers</h2>
+        <div id="fc-rivers-summary" aria-live="polite"><p class="muted">Loading…</p></div>
+        <div id="fc-res-table"></div>
+        <h3>Delta outflow, the past days and the next</h3>
+        <div id="fc-outlook-table"></div>
+        <h3>River forecast points</h3>
+        <div id="fc-river-table"></div>
+        <p class="muted fc-links">Sources: <a href="https://cdec.water.ca.gov/reportapp/javareports?name=RES" target="_blank" rel="noopener">CDEC daily reservoir storage summary</a> · <a href="https://www.cnrfc.noaa.gov/reservoir.php" target="_blank" rel="noopener">CNRFC reservoir inflow forecasts</a> · CDEC release gauges and DTO (net Delta outflow) · CNRFC forecasts via the NWS water prediction service.</p>
+      </section>
+    </div>
+  </main>
+
   <main id="page-docs" class="docs docs-layout" role="tabpanel" aria-labelledby="tab-docs" tabindex="-1" hidden>
     <nav class="docs-toc" aria-label="Documentation contents">
       <details class="docs-toc-box" open>
         <summary>Contents</summary>
         <ol>
           <li><a href="#docs/overview">What this app does</a></li>
+          <li><a href="#docs/use">Using the app</a>
+            <ol>
+              <li><a href="#docs/use-links">Links to a view</a></li>
+            </ol>
+          </li>
           <li><a href="#docs/data">Data in this app</a></li>
           <li><a href="#docs/verify">Check this view against the source</a></li>
           <li><a href="#docs/calc">How the values are calculated</a>
@@ -311,6 +392,7 @@
             </ol>
           </li>
           <li><a href="#docs/mech">Mechanisms tab</a></li>
+          <li><a href="#docs/forecast">Forecasting tab</a></li>
           <li><a href="#docs/sites">Sites and their sources</a></li>
           <li><a href="#docs/access">Data access and limitations</a></li>
           <li><a href="#docs/changes">Version and changes</a></li>
@@ -326,11 +408,62 @@
           <li><b>San Francisco Bay sites</b> (San Francisco, Richmond, Alameda, Redwood City): observed water level and predictions both from the same NOAA station, in feet MLLW. These need no CDEC data.</li>
           <li><b>Your own sites</b> (Site → Add a custom site…): any NOAA prediction station, with observed data from NOAA water level at that station, a CDEC sensor, or none.</li>
         </ul>
+        <p>Three tabs share the site and time zone:</p>
+        <ul>
+          <li><b>Explorer</b>: the comparison above, with a plot, a summary and tables.</li>
+          <li><b>Mechanisms</b>: observed − predicted over 3 to 30 days, split into the coastal sea level, the ocean signal through the Golden Gate, air pressure, Delta outflow and the rest (<a href="#docs/mech">details</a>).</li>
+          <li><b>Forecasting</b>: the coming days at Van Sickle Island, from river forecasts, Pacific lows and reservoir releases (<a href="#docs/forecast">details</a>).</li>
+        </ul>
+      </section>
+
+      <section class="card" id="doc-use" aria-labelledby="use-title">
+        <h2 id="use-title">Using the app</h2>
+        <h3>Time of interest</h3>
+        <p>By default the latest reading; it follows new readings every 5 minutes until you choose another time. Set it with the date and time field, <b>Latest reading</b> or <b>Now</b>, <b>Shift time of interest to…</b> the next, prior or closest HHW, LLW, LHW or HLW (each choice shows how far away it is, for example “LHW (+06:29)”), or the step buttons (±15 min, ±1 h, ±1 tidal cycle). A time in the future shows predictions only.</p>
+        <h3>Comparison point</h3>
+        <p>By default found by <b>Tide-phase match</b> (<a href="#docs/calc-cmp">how</a>). Its row has the same controls as the time of interest, so the two line up. <b>Preview…</b> opens a window with the predicted tide around the point and the tide around the time of interest laid over it (dashed): where the curves line up, the point is at the same point in the tide; click the preview to move the point there, or <b>Move by</b> any number of hours. A chosen point is kept as an interval before the time of interest (1 hour to 7 days), so it moves along when a new reading arrives. The note beside each date says how the moment was set, for example “Wednesday (yesterday) · 24 h 41 min before · tide-phase match”.</p>
+        <h3>Plot</h3>
+        <ul>
+          <li>Click a legend entry to show or hide its line; drag across the plot to zoom in, and double-click to reset. <b>Fit range</b>, <b>Current cycle</b>, <b>±6 h</b> and <b>Zoom out</b> sit above it. Changing the site keeps every setting except the zoom.</li>
+          <li><b>Touch screens</b>: tap the plot to see every line’s value at that time (under the plot, or at the bottom of the screen on a phone); swipe up or down to scroll past it; drag sideways to move in time. Nothing zooms by gesture, so use the buttons. The Mechanisms tab works the same way.</li>
+          <li><b>Plot range</b>: tidal cycles before and after the time of interest (<a href="#docs/calc-range">details</a>); tick <b>Measure from the comparison point</b> to count from there instead.</li>
+          <li><b>View</b> (<a href="#docs/calc-views">details</a>), <b>Align predictions</b> (<a href="#docs/calc-align">details</a>), the <b>covariates</b> (panels under the plot on the same time axis, the <a href="#docs/calc-anomaly">water level anomaly</a> first) and <b>Moon phase</b>.</li>
+        </ul>
+        <h3>Summary, tables and sharing</h3>
+        <ul>
+          <li>The <b>Summary</b> opens into bullet points, starting with the headline (the reading, the change since the comparison point, and the part the tide does not explain). The app remembers whether it is open.</li>
+          <li>Tables: the values at the time of interest, the comparison point and earlier cycles; the covariates; each cycle’s minimum and maximum; and predicted against observed high and low tides. <b>About the data</b> says where each series comes from and how it reached this page.</li>
+          <li><b>Copy link</b> (top right) copies a link to exactly this view; <b>Download plotted data (CSV)</b> saves the plotted values.</li>
+          <li>The <b>data status dot</b> (lower right) shows downloads while they run and any problem; open it for the list. <b>Settings</b> has the theme, a CORS proxy for live CDEC data, and a button to clear cached downloads.</li>
+        </ul>
+        <h3>Adding a site</h3>
+        <p><b>Site → Add a custom site…</b>: enter a NOAA prediction station and choose the observed data: NOAA water level at that station, a CDEC sensor, or none (predictions only). The site is saved in this browser only. To add a site for everyone, it goes into the app’s configuration (<code>js/config.js</code>; see the README).</p>
+
+        <h3 id="doc-use-links">Links to a view</h3>
+        <p><b>Copy link</b> writes these for you. Every part is optional.</p>
+        <div class="table-wrap">
+          <table class="data-table compact">
+            <thead><tr><th scope="col">Parameter</th><th scope="col">Values</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><code>site</code></th><td><code>MAL</code>, <code>ANH</code>, <code>MRZ</code>, <code>RVB</code>, <code>CSE</code>, <code>9414290</code>, <code>9414863</code>, <code>9414750</code>, <code>9414523</code>, or a custom site’s id (<code>X-…</code>, in the browser that saved it)</td></tr>
+              <tr><th scope="row"><code>t</code></th><td><code>latest</code>, or a time in UTC such as <code>2026-11-01T20:00Z</code></td></tr>
+              <tr><th scope="row"><code>range</code></th><td>tidal cycles before (0.25–14) and after (0–7), such as <code>range=3,1</code>; default <code>2,0.5</code></td></tr>
+              <tr><th scope="row"><code>rel</code></th><td><code>cmp</code>: measure the plot range from the comparison point</td></tr>
+              <tr><th scope="row"><code>cmp</code></th><td>a chosen comparison point, hours:minutes before the time of interest (<code>cmp=30:00</code>); leave out for tide-phase matching</td></tr>
+              <tr><th scope="row"><code>view</code></th><td><code>abs</code>, <code>diff</code>, <code>change</code></td></tr>
+              <tr><th scope="row"><code>align</code></th><td><code>auto</code>, <code>cmp</code>, <code>datum</code>, <code>none</code>, <code>custom</code> (with <code>offset=2.1</code>, ft)</td></tr>
+              <tr><th scope="row"><code>tz</code></th><td><code>pacific</code>, <code>pst</code>, <code>utc</code></td></tr>
+              <tr><th scope="row"><code>cov</code></th><td>comma-separated: <code>anomaly</code>, <code>pressure</code>, <code>wind</code>, <code>airtemp</code>, <code>outflow</code></td></tr>
+              <tr><th scope="row"><code>moon</code></th><td><code>1</code>: show the moon phases</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The tab goes after <code>#</code>: <code>#mechanisms</code>, <code>#forecast</code> or <code>#docs</code> (<code>#docs/forecast</code> opens a section). The Mechanisms tab takes its own options after a <code>?</code>: <code>#mechanisms?t=2019-02-17T08:00Z&amp;days=14&amp;coef=fit&amp;flood=7.9</code>, with <code>t</code> in UTC (left out: the latest reading), <code>days</code> 3, 7, 14 or 30, <code>coef</code> <code>fit</code> (left out: the report’s values) and <code>flood</code> in feet or <code>none</code>. The Forecasting tab’s flooding level is kept in the browser, not in the link. Links from earlier versions (<code>cycles=</code>, <code>after=</code>, <code>method=fixed</code>, <code>surge</code>) still work.</p>
       </section>
 
       <section class="card" id="doc-data" aria-labelledby="data-title">
         <h2 id="data-title">Data in this app</h2>
-        <p>Every series comes from one of two public services, <b>NOAA CO-OPS</b> (tides and weather at NOAA gauges) and <b>CDEC</b> (the California Department of Water Resources’ data exchange), or is calculated in your browser. Nothing is entered by hand, and nothing is stored on a server of this app.</p>
+        <p>On the Explorer and Mechanisms tabs, every series comes from one of two public services, <b>NOAA CO-OPS</b> (tides and weather at NOAA gauges) and <b>CDEC</b> (the California Department of Water Resources’ data exchange), or is calculated in your browser. The Forecasting tab also reads the NWS and Open-Meteo forecasts (last row). Nothing is entered by hand, and nothing is stored on a server of this app.</p>
         <div class="table-wrap">
           <table class="data-table compact data-summary">
             <thead>
@@ -346,6 +479,7 @@
               <tr><th scope="row">Air temperature (°F)</th><td>Mallard Island: CDEC MAL, sensor 4. Other sites: NOAA at the pressure station above (with the same switch)</td><td>15 min (CDEC), 6 min (NOAA)</td><td>CDEC or NOAA</td></tr>
               <tr><th scope="row">Net Delta outflow (cfs)</th><td>CDEC DTO, sensor 23 (DWR’s Delta outflow index)</td><td>daily</td><td>CDEC</td></tr>
               <tr><th scope="row">Moon phases</th><td>Calculated (Meeus, <i>Astronomical Algorithms</i>)</td><td>—</td><td>Calculated in the browser</td></tr>
+              <tr><th scope="row">Forecasting tab, in addition</th><td>CNRFC forecasts (NWS water prediction service): MLIC1 Mallard Island, FPOC1 Freeport, VNSC1 Vernalis, LSBC1 Lisbon. CDEC reservoir storage, flood-control storage and releases (see <a href="#docs/forecast">Forecasting tab</a>). Sea-level pressure forecasts from Open-Meteo (GFS, ECMWF). NWS alerts and forecast discussions</td><td>hourly to daily; pressure every 6 h</td><td>NOAA, Open-Meteo and NWS live; CDEC as above</td></tr>
               <tr><th scope="row">Mechanisms tab, in addition</th><td>NOAA 9414290 San Francisco (water level, predictions, pressure) and 9413450 Monterey (water level, predictions, pressure)</td><td>6 min</td><td>NOAA, live</td></tr>
             </tbody>
           </table>
@@ -435,7 +569,7 @@
           <li><b>Observed highs and lows</b>: the highest or lowest observed value within 2.5 hours of each predicted high or low. The table gives observed − predicted in height (ft) and in time (minutes; positive when the tide came later than predicted). An extreme next to a gap in the record is not used, since the real peak may fall in the gap; the table shows “gap in record”.</li>
           <li><b>Moon phases</b> (the <b>Moon phase</b> toggle): the times of new moon, first quarter, full moon and last quarter, computed in the browser with the method in Jean Meeus, <i>Astronomical Algorithms</i>, chapter 49 (accurate to about a minute). Around new and full moon the sun and moon pull in line and the tidal range tends to be larger (spring tides), usually a day or two later; around the quarters it tends to be smaller (neap tides). On this coast the moon’s declination also shapes the tides, so the pattern is a tendency, not a rule.</li>
           <li><b>High and low tides table</b>: the selected covariates at each predicted tide time. In the change view, each tide is compared with the same tide one tidal day earlier, whichever comparison point is chosen.</li>
-          <li><b>Times</b>: NOAA data are requested in UTC, and CDEC timestamps are Pacific clock time (PST or PDT). The app shows Pacific time, PST all year, or UTC.</li>
+          <li><b>Times</b>: NOAA data are requested in UTC, and CDEC timestamps are Pacific clock time (PST or PDT). The app shows Pacific time, PST all year, or UTC. Across a daylight-saving change, “earlier in the day” compares clock times, and the summary mentions the clock change.</li>
         </ul>
       </section>
 
@@ -454,6 +588,71 @@
         <p><b>Fit to this window</b> replaces the coefficients with a least-squares fit of observed − predicted on a constant, pressure, the Golden Gate signal and outflow above 600 m³/s. The fit uses hourly values of 25-hour running means, which remove what varies at tidal periods: the mechanisms act over hours to days, while errors in the predicted tide repeat every tide and would otherwise swamp the fit. It needs about 2½ days of data; 14 to 30 days give steadier values. A term whose driver does not vary, such as outflow that stays below 600 m³/s, is left out, and the constant is counted as unexplained. The coastal sea level is not fitted on its own: at San Francisco it keeps factor 1 and the fit is to observed − predicted minus the coastal sea level; elsewhere it takes the fitted factor of the Golden Gate signal. The notes warn when drivers move together (storms bring low pressure, wind and high river flow at once), and when the fitted pressure response is far from the inverse-barometer value of about 1 cm per mb.</p>
         <p><b>Time of interest.</b> The window runs from the chosen number of days before the time of interest to half a lunar day (12 h 25 min) after it, so the next predicted high tide shows. Move it with the date field, <b>Latest reading</b>, <b>Shift time of interest to…</b> the next, prior or closest HHW, LLW, LHW or HLW in NOAA’s predictions, ±1 cycle (the same point in the tide one tidal cycle away) and ±1 h. A time after the latest reading becomes the latest reading, and the page then updates every 5 minutes. The summary starts with the split at the time of interest, or at the high tide there, and the high-tide table marks that high tide or the latest one before it. Each panel has its own legend: click an entry to hide that line in its panel only, double-click to show only that line in its panel.</p>
         <p><b>At each high tide</b>, the observed peak within 2.5 hours of the predicted high water is compared with the prediction, and the mechanisms are read at the predicted time. <b>Flood level</b>: for Mallard Island, the observed water level at which Van Sickle Island flooded in January 2017 and February 2019 according to the report: 1.27 m above mean tide level at Port Chicago and Mallard Island, 2.39 m (7.84 ft) NAVD88. (For the modelled sum of mechanisms the report puts the threshold at 1.29 m, 2.41 m NAVD88.) Any level can be entered for other sites with a known datum.</p>
+      </section>
+
+      <section class="card" id="doc-forecast" aria-labelledby="forecast-docs-title">
+        <h2 id="forecast-docs-title">Forecasting tab: how the forecasts are put together</h2>
+        <p>The Forecasting tab looks ahead for <b>Van Sickle Island</b>, using the Mallard Island gauge (CDEC MAL), which is about 1.5 miles from the island’s Sacramento River levee. It brings together three independent views. Each has a colour, <span class="lvl lvl-low">Low</span>, <span class="lvl lvl-elevated">Elevated</span> or <span class="lvl lvl-high">High</span>, set by the simple rules below. They are rules of thumb for this app, not official forecasts or warnings. The data are downloaded when the tab opens and again after 30 minutes (or with <b>Refresh</b>).</p>
+        <p id="doc-forecast-background"><b>Background</b>, at the top of the tab, says what the tab is based on: the two floods of the island in the record, and the conditions then. From NOAA (Port Chicago 9415144 water level, San Francisco 9414290 air pressure) and CDEC (DTO, net Delta outflow, daily):</p>
+        <ul>
+          <li><b>January 8–13, 2017</b>: Port Chicago at or above 2.39 m (7.84 ft) NAVD88 on Jan 8 and Jan 10–13, highest 2.56 m (8.41 ft) on Jan 12 at 13:06 PST, 0.50 m above the predicted high water. Delta outflow rose from 68,000 cfs (Jan 8) to 283,000 cfs (Jan 12); pressure at high water was near normal, 1012–1014 mb (1005 mb at the lowest, the evening of Jan 10). By the Mechanisms tab’s coefficients, outflow added about 0.9 ft at Mallard Island on Jan 12 and pressure about 0.3 ft.</li>
+          <li><b>February 14, 2019</b>: Port Chicago 2.40 m (7.89 ft) at 08:24 PST, 0.56 m above the predicted high water, the only high water that month at the flooding level. A deep low: 994 mb at 04:30, 999 mb at high water; Delta outflow 74,000 cfs. Pressure added about 0.7 ft, outflow about 0.25 ft.</li>
+        </ul>
+        <p>The Jan 8, 2017 peak, 2.391 m, matches the report’s flooding level exactly, so it is likely where the flooding began; the record does not give the hour the levee failed. Pressure is read at the time of the peak, without the report’s lag of about 2 h 23 min from San Francisco, so the pressure effects are approximate.</p>
+
+        <h3 id="doc-forecast-level">1. Water level</h3>
+        <ul>
+          <li><b>Forecast.</b> The NWS California Nevada River Forecast Center (CNRFC) forecasts the water level at Mallard Island (forecast point MLIC1) hourly, about 5 days ahead, usually once a day. It is the same gauge as CDEC MAL, in ft NAVD88. The forecast includes the tide, the river flows CNRFC forecasts (including the reservoir releases it expects), and its own view of the weather. It is read from the NWS National Water Prediction Service (<code>api.water.noaa.gov/nwps</code>).</li>
+          <li><b>Predicted tide.</b> NOAA’s prediction for 9415112 Mallard Island, converted to NAVD88 as in the Explorer (+1.34 ft, estimated).</li>
+          <li><b>Non-tidal part</b> = CNRFC forecast − predicted tide. The tab compares its mean over the forecast with the observed non-tidal level over the past 25 hours.</li>
+          <li><b>High waters.</b> For each predicted high water in the forecast period, the highest forecast value within 1.5 hours of it.</li>
+          <li><b>Flooding level</b>: 7.84 ft (2.39 m) NAVD88, the observed level at which Van Sickle Island flooded in January 2017 and February 2019 (van der Kooij 2020, as in the Mechanisms tab). A different level can be entered under <b>Background</b> at the top of the tab; it is kept in this browser, and <b>Reset</b> goes back to 7.84 ft. The levees are assumed to be as they were in 2017 and 2019.</li>
+          <li><b>Colour</b>: <span class="lvl lvl-high">High</span> when the forecast peak reaches the flooding level; <span class="lvl lvl-elevated">Elevated</span> within 0.5 ft below it; otherwise <span class="lvl lvl-low">Low</span>.</li>
+          <li>NOAA’s San Francisco Bay Operational Forecast System (SFBOFS) is linked as a second, independent forecast; it is not read by the app.</li>
+        </ul>
+
+        <h3 id="doc-forecast-weather">2. Weather: lows over the North Pacific</h3>
+        <p>A deep low moving in from the Gulf of Alaska raises the water level directly (lower air pressure, about 1 cm per mb), drives wind and waves, and often brings an atmospheric river and with it high river flows. A ridge of high pressure between California and the low often steers it north or holds it off.</p>
+        <ul>
+          <li><b>Data.</b> Sea-level pressure forecasts every 6 hours for 7 days on a 5° grid, 30–60° N and 175–120° W (84 points), from two models: NOAA’s GFS and ECMWF’s IFS, through Open-Meteo. They are kept in the browser for an hour.</li>
+          <li><b>Lows.</b> Each grid point lower than all its neighbours is a low. Its centre and central pressure are refined with a parabola through the neighbouring points; lows less than 600 km apart count as one. A 5° grid (about 550 km) still makes a compact, deep low look shallower than it is, often by several mb: check the Ocean Prediction Center’s charts for the analysed central pressure. A low on the edge of the grid is marked *: it may lie outside the grid and be deeper.</li>
+          <li><b>Between the low and California.</b> The highest pressure along the straight line from Van Sickle Island two thirds of the way to the low’s centre (interpolated in the grid), including the pressure at San Francisco itself. “Near the coast” when it lies in the first fifth of the way.</li>
+          <li><b>Colour of a low</b>: <span class="lvl lvl-high">High</span> at 960 mb or deeper, <span class="lvl lvl-elevated">Elevated</span> at 980 mb or deeper; one step lower if the highest pressure in between is 1020 mb or more, and one step lower if the low is more than 3,000 km away. Each day shows the low with the highest colour (then the deepest) in either model; the tab’s colour is the highest over the 7 days.</li>
+          <li><b>Models agree</b> when their lows on that day are within 8 mb and 1,000 km of each other. Disagreement means the forecast is uncertain.</li>
+          <li><b>Air pressure at San Francisco</b>: the forecast from both models, with the observed pressure at NOAA 9415144 Port Chicago. The effect on the water level at Van Sickle Island is the Mechanisms tab’s: −0.009449 m per mb from 1023.9 mb, × 0.89 × 0.98, about 0.027 ft per mb.</li>
+          <li><b>NWS.</b> Active watches, warnings and advisories for the island’s location, and the key messages (or else the synopsis) of the latest forecast discussions from the NWS offices in Sacramento and the San Francisco Bay Area, from <code>api.weather.gov</code>.</li>
+        </ul>
+
+        <h3 id="doc-forecast-rivers">3. Reservoirs and rivers</h3>
+        <p>River flow raises the water level at Van Sickle Island through the net Delta outflow. The tab traces how much of that outflow comes from the releases of the main reservoirs upstream, and how much does not (“unexplained”).</p>
+        <div class="table-wrap">
+          <table class="data-table compact">
+            <thead><tr><th scope="col">Reservoir</th><th scope="col">Release read at (CDEC)</th><th scope="col">Travel time to the Delta</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Shasta (Sacramento)</th><td>KES, Keswick Reservoir outflow (sensor 23, daily)</td><td>3 days to Freeport</td></tr>
+              <tr><th scope="row">Oroville (Feather)</th><td>GRL, Feather River near Gridley (sensor 20, hourly)</td><td>1 day to Freeport</td></tr>
+              <tr><th scope="row">New Bullards Bar (Yuba)</th><td>MRY, Yuba River near Marysville (sensor 20); includes uncontrolled tributaries</td><td>1 day to Freeport</td></tr>
+              <tr><th scope="row">Folsom (American)</th><td>NAT, Lake Natoma (Nimbus Dam) outflow (sensor 23, daily)</td><td>½ day to Freeport</td></tr>
+              <tr><th scope="row">Camanche (Mokelumne)</th><td>CMN, Camanche Reservoir outflow (sensor 23, daily)</td><td>1 day to the eastern Delta</td></tr>
+              <tr><th scope="row">New Melones (Stanislaus)</th><td>OBB, Stanislaus River at Orange Blossom Bridge (sensor 20, hourly)</td><td>1 day to Vernalis</td></tr>
+              <tr><th scope="row">Don Pedro (Tuolumne)</th><td>MOD, Tuolumne River at Modesto (sensor 20, hourly); includes Dry Creek</td><td>1 day to Vernalis</td></tr>
+              <tr><th scope="row">McClure (Merced)</th><td>MST, Merced River near Stevinson (sensor 20, hourly)</td><td>2 days to Vernalis</td></tr>
+              <tr><th scope="row">Millerton (San Joaquin)</th><td>SJF, San Joaquin River below Friant (sensor 20)</td><td>7 days to Vernalis</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li><b>Releases</b> are read just below each dam complex, where the water goes down the river: Keswick rather than Shasta, the Feather River below the Thermalito complex rather than Oroville Dam, Nimbus rather than Folsom. A dam’s own outflow can go into a forebay or canals instead. Lawniczak (2020) used other series; for Oroville, CDEC’s dam outflow (1,600–7,300 cfs on 10–12 January 2017) is far below the figure in that report.</li>
+          <li><b>Travel times</b> are rounded flood-wave travel times from the release gauge to where the river enters the Delta, from the FloodSafe California travel-time map (DWR 2016) and Lawniczak (2020). They are uncertain by about a day, and shorter at high flows. Water then takes about another half day to reach Van Sickle Island.</li>
+          <li><b>Reaching the Delta</b> on a day = the daily mean release one travel time earlier (linear between days). Past the latest reported day, a release is held at its last value, and the table says so.</li>
+          <li><b>Storage and flood-control space</b>: CDEC storage (sensor 15) as a share of capacity, and as a share of the storage the flood-control rules allow now (“top of conservation”, sensor 94). <span class="lvl lvl-elevated">Elevated</span> from 95%, <span class="lvl lvl-high">High</span> at or above 100%, when the operator has to release more.</li>
+          <li><b>Release now</b>: the latest daily mean, with the change over 3 days (highlighted when up by more than half and more than 1,000 cfs).</li>
+          <li><b>Effect on the water level</b>: the Mechanisms tab’s Delta outflow relation, (3.42 × 10⁻⁵ · Q + 0.0081) m × 0.98 for a daily net Delta outflow Q (CDEC DTO) above 600 m³/s (21,200 cfs), else 0. About 0.11 ft per 1,000 m³/s (35,000 cfs). It is split among the sources in proportion to their share of Q.</li>
+          <li><b>Unexplained</b> = DTO − the releases reaching the Delta. It is everything the listed reservoirs do not account for: uncontrolled rivers and creeks (for example Cottonwood Creek, the Cosumnes, Cache and Putah Creeks), the Yolo Bypass, rain on the valley floor and the Delta, and smaller reservoirs; minus the state and federal export pumps, diversions and use in the Delta, which is why it can be negative in dry weather. It also absorbs errors in the travel times. In January 2017 the reservoirs supplied only about a fifth of the outflow; most was rain runoff.</li>
+          <li><b>The next days</b>: DTO is published a day or two late. After its latest day, the Delta outflow is estimated as that day’s DTO plus the change in CNRFC’s daily flows at Freeport (Sacramento River, FPOC1) and Vernalis (San Joaquin River, VNSC1), observed and forecast. The Yolo Bypass at Lisbon (LSBC1) is shown as a stage only: CNRFC publishes no flow for it, so a bypass that is rising is not in the estimate.</li>
+          <li><b>Colour</b>: <span class="lvl lvl-high">High</span> when the outflow effect today or in the forecast reaches +0.5 ft (about 150,000 cfs); <span class="lvl lvl-elevated">Elevated</span> from +0.2 ft (about 56,000 cfs), or when a reservoir is at or above its flood-control limit. (Some reservoirs, Camanche for example, are routinely held close to the limit, so 95% alone does not raise the section.)</li>
+        </ul>
+        <p><b>Data access.</b> CNRFC (through the NWS water prediction service), Open-Meteo and the NWS load directly in the browser. CDEC series come the same way as elsewhere in the app: on the published site from the snapshot (the last 45 days, refreshed about twice an hour; while CDEC is down, from the last refresh that reached it), locally through the server. <b>Sources</b>: Lawniczak, A.D. (2020), <i>Evaluatie van storm en rivier omstandigheden die dijkdoorbraak veroorzaken</i>, BSc thesis, TU Delft; van der Kooij (2020), see the Mechanisms tab. Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, licensed <a href="https://open-meteo.com/en/licence" target="_blank" rel="noopener">CC BY 4.0</a>; this app locates and classifies the lows in it.</p>
       </section>
 
       <section class="card" id="doc-sites" aria-labelledby="sites-title">
@@ -476,13 +675,13 @@
         <p>This is version <b data-version></b>. Version numbers follow <a href="https://semver.org/" target="_blank" rel="noopener">semantic versioning</a>: the last number goes up for fixes, the middle one for new features, and the first one if old links or saved sites would stop working. Every version and what changed in it is listed in the <a data-changelog-link href="CHANGELOG.md" target="_blank" rel="noopener">changelog</a>; each version also has a <a data-release-link href="#" target="_blank" rel="noopener">release page on GitHub</a>.</p>
         <h3>New in this version</h3>
         <ul>
-          <li>This table of contents, and <a href="#docs/data">Data in this app</a>: every series, its source, time step and period, and how it is retrieved.</li>
-          <li>Touch screens: tap a plot to see every line’s value at that time, swipe to scroll past the plot, and drag sideways to move in time.</li>
-          <li>The data status dot in the lower right explains itself, and the version shows at the foot of each page.</li>
-          <li>A more dependable half-hourly refresh of the CDEC data on the published site (optional setup).</li>
+          <li>The <b>Forecasting</b> tab: the coming days at Van Sickle Island, from CNRFC’s water level forecast, lows over the North Pacific, and reservoirs and rivers, each with a Low, Elevated or High status (<a href="#docs/forecast">how they are set</a>). Its <b>Background</b> gives the floods of 2017 and 2019 and the conditions then, and takes another flooding level if you know a better one.</li>
+          <li><a href="#docs/use">Using the app</a> and <a href="#docs/use-links">Links to a view</a> in this documentation.</li>
+          <li>On the published site, a CDEC outage during an update no longer removes CDEC data: those series stay as they were, and <b>About the data</b> says from when.</li>
         </ul>
         <h3>Earlier versions</h3>
         <ul>
+          <li><b>1.2.0</b> (December 11, 2026): touch screens, this table of contents and <a href="#docs/data">Data in this app</a>, the data status dot explained, the version number, and a more dependable refresh of the CDEC data on the published site.</li>
           <li><b>1.1.0</b> (December 11, 2026): the Mechanisms tab.</li>
           <li><b>1.0.0</b> (December 10, 2026): the first published version.</li>
         </ul>
