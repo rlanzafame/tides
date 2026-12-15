@@ -7,6 +7,13 @@
 #   7 days (under Artifacts on the run's page).
 # - Pushes to main, twice an hour, and "Run workflow" on the Actions tab: the same tests and
 #   build, then the deployment.
+# - Development preview: every deployment also builds the dev branch, if there is one, into
+#   dev/ of the same site (…github.io/tides/dev/), with "DEV" in the page title. Pages serves
+#   one site per repository, so main and dev go out together. A push to dev runs dev's unit
+#   tests and then starts "Run workflow" on main, which deploys both; this way only main ever
+#   deploys, as the github-pages environment requires by default. If dev fails to build, main
+#   still deploys, with a warning on the run, and dev/ is left out until dev builds again.
+#   Both sites share the browser's storage (same origin), so settings carry over between them.
 #
 # Each build attempt downloads the CDEC snapshot and uploads it as its own artifact, so
 # "Re-run all jobs" (or "Run workflow") always publishes newly downloaded CDEC data.
@@ -23,7 +30,7 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
     branches: [main]
   schedule:
@@ -37,7 +44,7 @@ jobs:
   check:
     name: Test and build (no deployment)
     # Pull requests, and "Run workflow" on a branch other than main.
-    if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
@@ -59,6 +66,29 @@ jobs:
           path: _site
           retention-days: 7
 
+  preview:
+    name: Test dev and deploy it with main
+    # Pushes to dev: the unit tests, then a deployment from main, which builds dev into dev/.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Unit tests
+        run: node --test 'tests/*.test.mjs'
+      - name: Start "Run workflow" on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+          echo "Deployment started on main; the preview will be at /dev/ when it finishes." >> "$GITHUB_STEP_SUMMARY"
+
   build:
     name: Test and build
     # Pushes to main, the schedule, and "Run workflow" on main.
@@ -78,6 +108,36 @@ jobs:
         run: node --test 'tests/*.test.mjs'
       - name: Build site and download a fresh CDEC snapshot
         run: node scripts/build-pages.mjs
+      # The development preview: the dev branch, built the same way, into _site/dev/.
+      - name: Look for a dev branch
+        id: dev
+        run: |
+          if git ls-remote --exit-code --heads origin dev > /dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No dev branch; deploying main only."
+          fi
+      - name: Check out dev
+        if: steps.dev.outputs.exists == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: dev
+          path: dev-src
+      - name: Test and build dev into dev/
+        id: devbuild
+        if: steps.dev.outputs.exists == 'true'
+        continue-on-error: true
+        working-directory: dev-src
+        run: |
+          node --test 'tests/*.test.mjs'
+          node scripts/build-pages.mjs
+          sed -i 's|<title>|<title>DEV · |; s|<head>|<head>\n  <meta name="robots" content="noindex">|' _site/index.html
+          rm -rf ../_site/dev
+          cp -r _site ../_site/dev
+          echo "Development preview: dev at $(git rev-parse --short HEAD), served at /dev/." >> "$GITHUB_STEP_SUMMARY"
+      - name: Warn that dev was left out
+        if: steps.devbuild.outcome == 'failure'
+        run: echo "::warning::The dev branch failed its tests or build, so this deployment has no /dev/ preview. See the step 'Test and build dev into dev/'."
       - uses: actions/configure-pages@v6
       # Named per attempt, so "Re-run all jobs" deploys the snapshot it has just downloaded.
       - id: name
