@@ -29,6 +29,15 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
     unexplained remainder, and a Delta outflow outlook from CNRFC's flow forecasts.
 - Documentation: **Forecasting tab**, how each status is worked out.
 - The GitHub Pages snapshot includes the reservoir storage, flood-control and release series.
+- A development preview: the `dev` branch is published at `/dev/` with the site (see
+  [README → Development preview](README.md#development-preview)). If `dev` fails to build,
+  the last good preview stays online.
+
+### Fixed
+
+- A CDEC outage while the published site is rebuilt no longer removes CDEC data from the site:
+  each series CDEC does not deliver keeps the data of the previous update, and **About the
+  data** and Settings say from when.
 
 ## [1.2.0] - 2026-12-11
 

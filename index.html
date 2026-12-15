@@ -440,7 +440,7 @@
           <li><b>NOAA</b>: your browser downloads each series from the NOAA CO-OPS Data API (<code>api.tidesandcurrents.noaa.gov</code>) when you open a view, in UTC, for just the period shown. Downloads are cached in the browser for a short time (Settings → Cache clears them).</li>
           <li><b>CDEC</b> does not let web pages read its data directly. Depending on how the app is opened:
             <ul>
-              <li>published site (GitHub Pages): a <b>snapshot</b> of the last 45 days of every CDEC series above, downloaded each time the site is rebuilt, about every 30 minutes, so the newest reading is usually 30 to 60 minutes old;</li>
+              <li>published site (GitHub Pages): a <b>snapshot</b> of the last 45 days of every CDEC series above, downloaded each time the site is rebuilt, about every 30 minutes, so the newest reading is usually 30 to 60 minutes old. If CDEC cannot be reached during a rebuild, each series it does not deliver keeps the data of the last rebuild that had it (at most 45 days old), and <b>About the data</b> says from when;</li>
               <li>the local server (<code>node server.mjs</code>): live from CDEC, any period;</li>
               <li>a CORS proxy set in Settings: live from CDEC, any period.</li>
             </ul>
@@ -537,6 +537,12 @@
       <section class="card" id="doc-forecast" aria-labelledby="forecast-docs-title">
         <h2 id="forecast-docs-title">Forecasting tab: how the forecasts are put together</h2>
         <p>The Forecasting tab looks ahead for <b>Van Sickle Island</b>, using the Mallard Island gauge (CDEC MAL), which is about 1.5 miles from the island’s Sacramento River levee. It brings together three independent views. Each has a colour, <span class="lvl lvl-low">Low</span>, <span class="lvl lvl-elevated">Elevated</span> or <span class="lvl lvl-high">High</span>, set by the simple rules below. They are rules of thumb for this app, not official forecasts or warnings. The data are downloaded when the tab opens and again after 30 minutes (or with <b>Refresh</b>).</p>
+        <p id="doc-forecast-background"><b>Background</b>, at the top of the tab, says what the tab is based on: the two floods of the island in the record, and the conditions then. From NOAA (Port Chicago 9415144 water level, San Francisco 9414290 air pressure) and CDEC (DTO, net Delta outflow, daily):</p>
+        <ul>
+          <li><b>January 8–13, 2017</b>: Port Chicago at or above 2.39 m (7.84 ft) NAVD88 on Jan 8 and Jan 10–13, highest 2.56 m (8.41 ft) on Jan 12 at 13:06 PST, 0.50 m above the predicted high water. Delta outflow rose from 68,000 cfs (Jan 8) to 283,000 cfs (Jan 12); pressure at high water was near normal, 1012–1014 mb (1005 mb at the lowest, the evening of Jan 10). By the Mechanisms tab’s coefficients, outflow added about 0.9 ft at Mallard Island on Jan 12 and pressure about 0.3 ft.</li>
+          <li><b>February 14, 2019</b>: Port Chicago 2.40 m (7.89 ft) at 08:24 PST, 0.56 m above the predicted high water, the only high water that month at the flooding level. A deep low: 994 mb at 04:30, 999 mb at high water; Delta outflow 74,000 cfs. Pressure added about 0.7 ft, outflow about 0.25 ft.</li>
+        </ul>
+        <p>The Jan 8, 2017 peak, 2.391 m, matches the report’s flooding level exactly, so it is likely where the flooding began; the record does not give the hour the levee failed. Pressure is read at the time of the peak, without the report’s lag of about 2 h 23 min from San Francisco, so the pressure effects are approximate.</p>
 
         <h3 id="doc-forecast-level">1. Water level</h3>
         <ul>
@@ -544,7 +550,7 @@
           <li><b>Predicted tide.</b> NOAA’s prediction for 9415112 Mallard Island, converted to NAVD88 as in the Explorer (+1.34 ft, estimated).</li>
           <li><b>Non-tidal part</b> = CNRFC forecast − predicted tide. The tab compares its mean over the forecast with the observed non-tidal level over the past 25 hours.</li>
           <li><b>High waters.</b> For each predicted high water in the forecast period, the highest forecast value within 1.5 hours of it.</li>
-          <li><b>Flooding level</b>: 7.84 ft (2.39 m) NAVD88, the observed level at which Van Sickle Island flooded in January 2017 and February 2019 (van der Kooij 2020, as in the Mechanisms tab). A different level can be entered under <b>Background</b> at the top of the tab; it is kept in this browser, and <b>Reset</b> goes back to 7.84 ft.</li>
+          <li><b>Flooding level</b>: 7.84 ft (2.39 m) NAVD88, the observed level at which Van Sickle Island flooded in January 2017 and February 2019 (van der Kooij 2020, as in the Mechanisms tab). A different level can be entered under <b>Background</b> at the top of the tab; it is kept in this browser, and <b>Reset</b> goes back to 7.84 ft. The levees are assumed to be as they were in 2017 and 2019.</li>
           <li><b>Colour</b>: <span class="lvl lvl-high">High</span> when the forecast peak reaches the flooding level; <span class="lvl lvl-elevated">Elevated</span> within 0.5 ft below it; otherwise <span class="lvl lvl-low">Low</span>.</li>
           <li>NOAA’s San Francisco Bay Operational Forecast System (SFBOFS) is linked as a second, independent forecast; it is not read by the app.</li>
         </ul>
@@ -590,7 +596,7 @@
           <li><b>The next days</b>: DTO is published a day or two late. After its latest day, the Delta outflow is estimated as that day’s DTO plus the change in CNRFC’s daily flows at Freeport (Sacramento River, FPOC1) and Vernalis (San Joaquin River, VNSC1), observed and forecast. The Yolo Bypass at Lisbon (LSBC1) is shown as a stage only: CNRFC publishes no flow for it, so a bypass that is rising is not in the estimate.</li>
           <li><b>Colour</b>: <span class="lvl lvl-high">High</span> when the outflow effect today or in the forecast reaches +0.5 ft (about 150,000 cfs); <span class="lvl lvl-elevated">Elevated</span> from +0.2 ft (about 56,000 cfs), or when a reservoir is at or above its flood-control limit. (Some reservoirs, Camanche for example, are routinely held close to the limit, so 95% alone does not raise the section.)</li>
         </ul>
-        <p><b>Data access.</b> CNRFC (through the NWS water prediction service), Open-Meteo and the NWS load directly in the browser. CDEC series come the same way as elsewhere in the app: on the published site from the snapshot (the last 45 days, refreshed about twice an hour), locally through the server. <b>Sources</b>: Lawniczak, A.D. (2020), <i>Evaluatie van storm en rivier omstandigheden die dijkdoorbraak veroorzaken</i>, BSc thesis, TU Delft; van der Kooij (2020), see the Mechanisms tab. Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, licensed <a href="https://open-meteo.com/en/licence" target="_blank" rel="noopener">CC BY 4.0</a>; this app locates and classifies the lows in it.</p>
+        <p><b>Data access.</b> CNRFC (through the NWS water prediction service), Open-Meteo and the NWS load directly in the browser. CDEC series come the same way as elsewhere in the app: on the published site from the snapshot (the last 45 days, refreshed about twice an hour; while CDEC is down, from the last refresh that reached it), locally through the server. <b>Sources</b>: Lawniczak, A.D. (2020), <i>Evaluatie van storm en rivier omstandigheden die dijkdoorbraak veroorzaken</i>, BSc thesis, TU Delft; van der Kooij (2020), see the Mechanisms tab. Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, licensed <a href="https://open-meteo.com/en/licence" target="_blank" rel="noopener">CC BY 4.0</a>; this app locates and classifies the lows in it.</p>
       </section>
 
       <section class="card" id="doc-sites" aria-labelledby="sites-title">
@@ -602,7 +608,7 @@
         <h2>Data access and limitations</h2>
         <ul>
           <li><b>NOAA CO-OPS</b> data load directly in the browser. Recent observations are preliminary. Predictions describe the astronomical tide only, without river flow, wind or air pressure.</li>
-          <li><b>CDEC</b> does not let other websites read its data from the browser. The local server (<code>node server.mjs</code>) includes a proxy; the GitHub Pages site uses a snapshot of the last 45 days, refreshed about twice an hour; a proxy can be set in Settings. CDEC data are provisional.</li>
+          <li><b>CDEC</b> does not let other websites read its data from the browser. The local server (<code>node server.mjs</code>) includes a proxy; the GitHub Pages site uses a snapshot of the last 45 days, refreshed about twice an hour (while CDEC is down, from the last refresh that reached it); a proxy can be set in Settings. CDEC data are provisional.</li>
           <li><b>Without CDEC</b>, everything else keeps working: predictions, the cycle analysis and NOAA covariates are shown, the summary explains what is missing, and Mallard Island’s wind and air temperature switch to NOAA Port Chicago.</li>
           <li><b>Collinsville</b> (NOAA 9415176) is a subordinate station that publishes only highs and lows; the curve between them is interpolated.</li>
         </ul>
