@@ -610,6 +610,8 @@ dialog.wide { width: min(920px, calc(100vw - 2rem)); }
 .fc-status-text { margin: 0.35rem 0 0; font-size: 0.86rem; color: var(--text-secondary); }
 .forecast .card > h2 { margin-bottom: 0.5rem; }
 .fc-bg p { margin: 0.4rem 0 0; font-size: 0.9rem; }
+.fc-events { margin: 0.25rem 0 0; padding-left: 1.2rem; font-size: 0.9rem; }
+.fc-events li { margin: 0.1rem 0; }
 .fc-bg .figure-head { align-items: center; flex-wrap: wrap; gap: 0.5rem; }
 .fc-flood-pick { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.82rem; color: var(--text-secondary); white-space: nowrap; }
 .fc-flood-pick input { width: 5.2rem; padding: 0.15rem 0.35rem; font: inherit; color: var(--text-primary); }
