@@ -373,6 +373,11 @@
         <summary>Contents</summary>
         <ol>
           <li><a href="#docs/overview">What this app does</a></li>
+          <li><a href="#docs/use">Using the app</a>
+            <ol>
+              <li><a href="#docs/use-links">Links to a view</a></li>
+            </ol>
+          </li>
           <li><a href="#docs/data">Data in this app</a></li>
           <li><a href="#docs/verify">Check this view against the source</a></li>
           <li><a href="#docs/calc">How the values are calculated</a>
@@ -403,11 +408,62 @@
           <li><b>San Francisco Bay sites</b> (San Francisco, Richmond, Alameda, Redwood City): observed water level and predictions both from the same NOAA station, in feet MLLW. These need no CDEC data.</li>
           <li><b>Your own sites</b> (Site → Add a custom site…): any NOAA prediction station, with observed data from NOAA water level at that station, a CDEC sensor, or none.</li>
         </ul>
+        <p>Three tabs share the site and time zone:</p>
+        <ul>
+          <li><b>Explorer</b>: the comparison above, with a plot, a summary and tables.</li>
+          <li><b>Mechanisms</b>: observed − predicted over 3 to 30 days, split into the coastal sea level, the ocean signal through the Golden Gate, air pressure, Delta outflow and the rest (<a href="#docs/mech">details</a>).</li>
+          <li><b>Forecasting</b>: the coming days at Van Sickle Island, from river forecasts, Pacific lows and reservoir releases (<a href="#docs/forecast">details</a>).</li>
+        </ul>
+      </section>
+
+      <section class="card" id="doc-use" aria-labelledby="use-title">
+        <h2 id="use-title">Using the app</h2>
+        <h3>Time of interest</h3>
+        <p>By default the latest reading; it follows new readings every 5 minutes until you choose another time. Set it with the date and time field, <b>Latest reading</b> or <b>Now</b>, <b>Shift time of interest to…</b> the next, prior or closest HHW, LLW, LHW or HLW (each choice shows how far away it is, for example “LHW (+06:29)”), or the step buttons (±15 min, ±1 h, ±1 tidal cycle). A time in the future shows predictions only.</p>
+        <h3>Comparison point</h3>
+        <p>By default found by <b>Tide-phase match</b> (<a href="#docs/calc-cmp">how</a>). Its row has the same controls as the time of interest, so the two line up. <b>Preview…</b> opens a window with the predicted tide around the point and the tide around the time of interest laid over it (dashed): where the curves line up, the point is at the same point in the tide; click the preview to move the point there, or <b>Move by</b> any number of hours. A chosen point is kept as an interval before the time of interest (1 hour to 7 days), so it moves along when a new reading arrives. The note beside each date says how the moment was set, for example “Wednesday (yesterday) · 24 h 41 min before · tide-phase match”.</p>
+        <h3>Plot</h3>
+        <ul>
+          <li>Click a legend entry to show or hide its line; drag across the plot to zoom in, and double-click to reset. <b>Fit range</b>, <b>Current cycle</b>, <b>±6 h</b> and <b>Zoom out</b> sit above it. Changing the site keeps every setting except the zoom.</li>
+          <li><b>Touch screens</b>: tap the plot to see every line’s value at that time (under the plot, or at the bottom of the screen on a phone); swipe up or down to scroll past it; drag sideways to move in time. Nothing zooms by gesture, so use the buttons. The Mechanisms tab works the same way.</li>
+          <li><b>Plot range</b>: tidal cycles before and after the time of interest (<a href="#docs/calc-range">details</a>); tick <b>Measure from the comparison point</b> to count from there instead.</li>
+          <li><b>View</b> (<a href="#docs/calc-views">details</a>), <b>Align predictions</b> (<a href="#docs/calc-align">details</a>), the <b>covariates</b> (panels under the plot on the same time axis, the <a href="#docs/calc-anomaly">water level anomaly</a> first) and <b>Moon phase</b>.</li>
+        </ul>
+        <h3>Summary, tables and sharing</h3>
+        <ul>
+          <li>The <b>Summary</b> opens into bullet points, starting with the headline (the reading, the change since the comparison point, and the part the tide does not explain). The app remembers whether it is open.</li>
+          <li>Tables: the values at the time of interest, the comparison point and earlier cycles; the covariates; each cycle’s minimum and maximum; and predicted against observed high and low tides. <b>About the data</b> says where each series comes from and how it reached this page.</li>
+          <li><b>Copy link</b> (top right) copies a link to exactly this view; <b>Download plotted data (CSV)</b> saves the plotted values.</li>
+          <li>The <b>data status dot</b> (lower right) shows downloads while they run and any problem; open it for the list. <b>Settings</b> has the theme, a CORS proxy for live CDEC data, and a button to clear cached downloads.</li>
+        </ul>
+        <h3>Adding a site</h3>
+        <p><b>Site → Add a custom site…</b>: enter a NOAA prediction station and choose the observed data: NOAA water level at that station, a CDEC sensor, or none (predictions only). The site is saved in this browser only. To add a site for everyone, it goes into the app’s configuration (<code>js/config.js</code>; see the README).</p>
+
+        <h3 id="doc-use-links">Links to a view</h3>
+        <p><b>Copy link</b> writes these for you. Every part is optional.</p>
+        <div class="table-wrap">
+          <table class="data-table compact">
+            <thead><tr><th scope="col">Parameter</th><th scope="col">Values</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><code>site</code></th><td><code>MAL</code>, <code>ANH</code>, <code>MRZ</code>, <code>RVB</code>, <code>CSE</code>, <code>9414290</code>, <code>9414863</code>, <code>9414750</code>, <code>9414523</code>, or a custom site’s id (<code>X-…</code>, in the browser that saved it)</td></tr>
+              <tr><th scope="row"><code>t</code></th><td><code>latest</code>, or a time in UTC such as <code>2026-11-01T20:00Z</code></td></tr>
+              <tr><th scope="row"><code>range</code></th><td>tidal cycles before (0.25–14) and after (0–7), such as <code>range=3,1</code>; default <code>2,0.5</code></td></tr>
+              <tr><th scope="row"><code>rel</code></th><td><code>cmp</code>: measure the plot range from the comparison point</td></tr>
+              <tr><th scope="row"><code>cmp</code></th><td>a chosen comparison point, hours:minutes before the time of interest (<code>cmp=30:00</code>); leave out for tide-phase matching</td></tr>
+              <tr><th scope="row"><code>view</code></th><td><code>abs</code>, <code>diff</code>, <code>change</code></td></tr>
+              <tr><th scope="row"><code>align</code></th><td><code>auto</code>, <code>cmp</code>, <code>datum</code>, <code>none</code>, <code>custom</code> (with <code>offset=2.1</code>, ft)</td></tr>
+              <tr><th scope="row"><code>tz</code></th><td><code>pacific</code>, <code>pst</code>, <code>utc</code></td></tr>
+              <tr><th scope="row"><code>cov</code></th><td>comma-separated: <code>anomaly</code>, <code>pressure</code>, <code>wind</code>, <code>airtemp</code>, <code>outflow</code></td></tr>
+              <tr><th scope="row"><code>moon</code></th><td><code>1</code>: show the moon phases</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The tab goes after <code>#</code>: <code>#mechanisms</code>, <code>#forecast</code> or <code>#docs</code> (<code>#docs/forecast</code> opens a section). The Mechanisms tab takes its own options after a <code>?</code>: <code>#mechanisms?t=2019-02-17T08:00Z&amp;days=14&amp;coef=fit&amp;flood=7.9</code>, with <code>t</code> in UTC (left out: the latest reading), <code>days</code> 3, 7, 14 or 30, <code>coef</code> <code>fit</code> (left out: the report’s values) and <code>flood</code> in feet or <code>none</code>. The Forecasting tab’s flooding level is kept in the browser, not in the link. Links from earlier versions (<code>cycles=</code>, <code>after=</code>, <code>method=fixed</code>, <code>surge</code>) still work.</p>
       </section>
 
       <section class="card" id="doc-data" aria-labelledby="data-title">
         <h2 id="data-title">Data in this app</h2>
-        <p>Every series comes from one of two public services, <b>NOAA CO-OPS</b> (tides and weather at NOAA gauges) and <b>CDEC</b> (the California Department of Water Resources’ data exchange), or is calculated in your browser. Nothing is entered by hand, and nothing is stored on a server of this app.</p>
+        <p>On the Explorer and Mechanisms tabs, every series comes from one of two public services, <b>NOAA CO-OPS</b> (tides and weather at NOAA gauges) and <b>CDEC</b> (the California Department of Water Resources’ data exchange), or is calculated in your browser. The Forecasting tab also reads the NWS and Open-Meteo forecasts (last row). Nothing is entered by hand, and nothing is stored on a server of this app.</p>
         <div class="table-wrap">
           <table class="data-table compact data-summary">
             <thead>
@@ -513,7 +569,7 @@
           <li><b>Observed highs and lows</b>: the highest or lowest observed value within 2.5 hours of each predicted high or low. The table gives observed − predicted in height (ft) and in time (minutes; positive when the tide came later than predicted). An extreme next to a gap in the record is not used, since the real peak may fall in the gap; the table shows “gap in record”.</li>
           <li><b>Moon phases</b> (the <b>Moon phase</b> toggle): the times of new moon, first quarter, full moon and last quarter, computed in the browser with the method in Jean Meeus, <i>Astronomical Algorithms</i>, chapter 49 (accurate to about a minute). Around new and full moon the sun and moon pull in line and the tidal range tends to be larger (spring tides), usually a day or two later; around the quarters it tends to be smaller (neap tides). On this coast the moon’s declination also shapes the tides, so the pattern is a tendency, not a rule.</li>
           <li><b>High and low tides table</b>: the selected covariates at each predicted tide time. In the change view, each tide is compared with the same tide one tidal day earlier, whichever comparison point is chosen.</li>
-          <li><b>Times</b>: NOAA data are requested in UTC, and CDEC timestamps are Pacific clock time (PST or PDT). The app shows Pacific time, PST all year, or UTC.</li>
+          <li><b>Times</b>: NOAA data are requested in UTC, and CDEC timestamps are Pacific clock time (PST or PDT). The app shows Pacific time, PST all year, or UTC. Across a daylight-saving change, “earlier in the day” compares clock times, and the summary mentions the clock change.</li>
         </ul>
       </section>
 
@@ -619,13 +675,13 @@
         <p>This is version <b data-version></b>. Version numbers follow <a href="https://semver.org/" target="_blank" rel="noopener">semantic versioning</a>: the last number goes up for fixes, the middle one for new features, and the first one if old links or saved sites would stop working. Every version and what changed in it is listed in the <a data-changelog-link href="CHANGELOG.md" target="_blank" rel="noopener">changelog</a>; each version also has a <a data-release-link href="#" target="_blank" rel="noopener">release page on GitHub</a>.</p>
         <h3>New in this version</h3>
         <ul>
-          <li>This table of contents, and <a href="#docs/data">Data in this app</a>: every series, its source, time step and period, and how it is retrieved.</li>
-          <li>Touch screens: tap a plot to see every line’s value at that time, swipe to scroll past the plot, and drag sideways to move in time.</li>
-          <li>The data status dot in the lower right explains itself, and the version shows at the foot of each page.</li>
-          <li>A more dependable half-hourly refresh of the CDEC data on the published site (optional setup).</li>
+          <li>The <b>Forecasting</b> tab: the coming days at Van Sickle Island, from CNRFC’s water level forecast, lows over the North Pacific, and reservoirs and rivers, each with a Low, Elevated or High status (<a href="#docs/forecast">how they are set</a>). Its <b>Background</b> gives the floods of 2017 and 2019 and the conditions then, and takes another flooding level if you know a better one.</li>
+          <li><a href="#docs/use">Using the app</a> and <a href="#docs/use-links">Links to a view</a> in this documentation.</li>
+          <li>On the published site, a CDEC outage during an update no longer removes CDEC data: those series stay as they were, and <b>About the data</b> says from when.</li>
         </ul>
         <h3>Earlier versions</h3>
         <ul>
+          <li><b>1.2.0</b> (December 11, 2026): touch screens, this table of contents and <a href="#docs/data">Data in this app</a>, the data status dot explained, the version number, and a more dependable refresh of the CDEC data on the published site.</li>
           <li><b>1.1.0</b> (December 11, 2026): the Mechanisms tab.</li>
           <li><b>1.0.0</b> (December 10, 2026): the first published version.</li>
         </ul>

@@ -13,6 +13,8 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-15
+
 ### Added
 
 - **Forecasting** tab, for Van Sickle Island (Mallard Island) for now, with a Low / Elevated /
@@ -27,11 +29,21 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
   - reservoirs and rivers: storage, flood-control space and releases of nine major reservoirs,
     their travel time and share of Delta outflow and its effect on the water level, an
     unexplained remainder, and a Delta outflow outlook from CNRFC's flow forecasts.
-- Documentation: **Forecasting tab**, how each status is worked out.
+- Forecasting tab, **Background**: what the tab is based on, the floods of January 2017 and
+  February 2019 and the conditions then (water level, air pressure, Delta outflow), and a
+  box to enter another flooding level, kept in the browser.
+- Documentation: **Forecasting tab**, how each status is worked out and the 2017 and 2019
+  conditions in detail; **Using the app**, the controls, sharing and adding a site; and
+  **Links to a view**, every link parameter (from the README).
 - The GitHub Pages snapshot includes the reservoir storage, flood-control and release series.
 - A development preview: the `dev` branch is published at `/dev/` with the site (see
   [README → Development preview](README.md#development-preview)). If `dev` fails to build,
   the last good preview stays online.
+
+### Changed
+
+- The README covers running, publishing and developing the app, and the release procedure
+  through the `dev` branch; how to use the app is in the Documentation tab.
 
 ### Fixed
 
@@ -108,7 +120,8 @@ First published version.
 - The workflow's unit tests ran on Node 24, which needs a file pattern rather than a folder.
 - Deployment runs in its own job, so the Pages deploy step finds the uploaded site.
 
-[Unreleased]: https://github.com/rlanzafame/tides/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/rlanzafame/tides/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/rlanzafame/tides/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/rlanzafame/tides/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/rlanzafame/tides/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/rlanzafame/tides/releases/tag/v1.0.0
