@@ -48,11 +48,11 @@ function higherLower(d) {
 
 const ftShort = (v) => `${v.toFixed(2)} ft`;
 
-/** Phase of t between predicted highs and lows: "56% of the way from the LHW (4:17 AM) to the HLW (8:40 AM)". */
+/** Phase of t between high and low tides: "56% of the way from the LHW (4:17 AM) to the HLW (8:40 AM)". */
 export function phasePhrase(p, tz, ref) {
   if (!p) return '';
   const when = (t) => (ref != null && relativeDayWord(t, ref, tz) !== 'today' ? fmtDateTime(t, tz) : fmtTime(t, tz));
-  if (p.fraction < 0.005) return `at the predicted ${p.from.type} (${when(p.from.t)})`;
+  if (p.fraction < 0.005) return `at the tide-only ${p.from.type} (${when(p.from.t)})`;
   return `${Math.round(p.fraction * 100)}% of the way from the ${p.from.type} (${when(p.from.t)}) to the ${p.to.type} (${fmtTime(p.to.t, tz)})`;
 }
 
@@ -77,8 +77,8 @@ export function buildHeadline(m, tz) {
       out.push(` · no reading at the comparison point, ${whenPhrase(C, T, tz)}`);
     }
   } else if (Number.isFinite(now.pred)) {
-    out.push('Predicted ', { b: ftShort(now.pred) }, ` at ${fmtDateTime(T, tz)} (${m.hasObsSource ? 'no observed reading' : 'predictions only'})`);
-    if (Number.isFinite(now.dPred)) out.push(' · ', { b: `${signed(now.dPred)} ft` }, ' predicted change', since);
+    out.push('Tide only ', { b: ftShort(now.pred) }, ` at ${fmtDateTime(T, tz)} (${m.hasObsSource ? 'no observed reading' : 'tide only'})`);
+    if (Number.isFinite(now.dPred)) out.push(' · ', { b: `${signed(now.dPred)} ft` }, ' tide-only change', since);
   } else {
     out.push(`No values at ${fmtDateTime(T, tz)}`);
   }
@@ -108,7 +108,7 @@ export function buildStatement(m, tz) {
   // Reading at the time of interest.
   const p1 = [];
   if (!m.hasObsSource) {
-    p1.push(`${site.name} has no observed data source, so the values shown for `, { b: fmtDateTime(T, tz) }, ' are ', { b: 'NOAA predictions only' }, '.');
+    p1.push(`${site.name} has no observed data source, so the values shown for `, { b: fmtDateTime(T, tz) }, ' are ', { b: 'NOAA tide only' }, '.');
   } else if (isLatest && Number.isFinite(m.obsAtT)) {
     p1.push(`The most recent reading at ${gauge} (${m.obsSource}) is `, { b: ft(m.obsAtT) }, `${datum}, at `, { b: fmtDateTime(T, tz) }, '.');
   } else if (Number.isFinite(m.obsAtT)) {
@@ -116,9 +116,9 @@ export function buildStatement(m, tz) {
   } else if (m.isFuture && Number.isFinite(latest)) {
     p1.push({ b: 'Observed values are not available' }, ` for ${fmtDateTime(T, tz)}: it is after the latest reading`);
     if (Number.isFinite(m.latestObsV)) p1.push(` (${ft(m.latestObsV)} at ${fmtDateTime(latest, tz)})`);
-    p1.push('. Values at the time of interest are predictions only.');
+    p1.push('. Values at the time of interest are tide only.');
   } else if (!m.obsError && !(m.obsWin && m.obsWin.length)) {
-    p1.push(`No observed reading is available at `, { b: fmtDateTime(T, tz) }, `: ${m.obsSource} has no readings for the plotted period, so the values shown are `, { b: 'predictions only' }, '.');
+    p1.push(`No observed reading is available at `, { b: fmtDateTime(T, tz) }, `: ${m.obsSource} has no readings for the plotted period, so the values shown are `, { b: 'tide only' }, '.');
   } else {
     p1.push(`No observed reading is available at `, { b: fmtDateTime(T, tz) }, ` ${missingReason(m.obsError, m.cdecSnapshot, site.obs.source)}.`);
   }
@@ -134,15 +134,15 @@ export function buildStatement(m, tz) {
   if (Number.isFinite(now.obs) && Number.isFinite(prev.obs)) {
     const p = [`The water level ${isLatest ? 'is now' : 'was'} `, { b: higherLower(now.dObs) }, ' at the comparison point'];
     if (Number.isFinite(now.dPred)) {
-      p.push('; the predicted tide changed by ', { b: `${signed(now.dPred)} feet` }, ' over the same interval, so ');
+      p.push('; the tide only changed by ', { b: `${signed(now.dPred)} feet` }, ' over the same interval, so ');
       const nt = now.dNonTidal;
       if (Math.abs(nt) < 0.005) p.push('the change matches the astronomical tide.');
       else p.push('about ', { b: `${signed(nt)} feet` }, ' of the change is not explained by the astronomical tide.');
     } else p.push('.');
     items.push(p);
   } else if (Number.isFinite(now.pred) && Number.isFinite(prev.pred)) {
-    const p = ['The predicted level at the time of interest is ', { b: `${now.pred.toFixed(2)} feet` }, ' — ', { b: higherLower(now.dPred) }, ' the prediction at the comparison point'];
-    if (m.offset.value !== 0) p.push(' (predictions ', { muted: m.offset.label }, ')');
+    const p = ['The tide-only level at the time of interest is ', { b: `${now.pred.toFixed(2)} feet` }, ' — ', { b: higherLower(now.dPred) }, ' the tide-only level at the comparison point'];
+    if (m.offset.value !== 0) p.push(' (tide-only curve ', { muted: m.offset.label }, ')');
     p.push('.');
     items.push(p);
   }
@@ -184,7 +184,7 @@ export function buildStatement(m, tz) {
   // What comes next.
   if (m.nextHigh) {
     const e = m.nextHigh;
-    const p = ['Next predicted high tide: ', { b: `${e.type} ${whenPhrase(e.t, T, tz)}` }, `, ${e.v.toFixed(2)} feet ${site.noaa.datum === 'NAVD' ? 'NAVD88' : site.noaa.datum} as published`];
+    const p = ['Next high tide: ', { b: `${e.type} ${whenPhrase(e.t, T, tz)}` }, `, ${e.v.toFixed(2)} feet ${site.noaa.datum === 'NAVD' ? 'NAVD88' : site.noaa.datum} as published`];
     if (m.offset.value !== 0) p.push(` (${e.aligned.toFixed(2)} feet with the ${signed(m.offset.value)} ft alignment)`);
     p.push(` — ${EVENT_NAMES[e.type].toLowerCase()} in ${fmtDuration(e.t - T)}.`);
     items.push(p);
@@ -201,10 +201,10 @@ export function buildStatement(m, tz) {
   } else if (x && x.prevFrom && x.prevTo) {
     how =
       x.fraction < 0.005
-        ? `Tide-phase matching: the time of interest is at the predicted ${x.from.type} (${fmtTime(x.from.t, tz)}), so the comparison point is the ${x.prevFrom.type} one tidal day earlier (${fmtDateTime(x.prevFrom.t, tz)}).`
+        ? `Tide-phase matching: the time of interest is at the tide-only ${x.from.type} (${fmtTime(x.from.t, tz)}), so the comparison point is the ${x.prevFrom.type} one tidal day earlier (${fmtDateTime(x.prevFrom.t, tz)}).`
         : `Tide-phase matching: the time of interest is ${Math.round(x.fraction * 100)}% of the way from the ${x.from.type} (${fmtTime(x.from.t, tz)}) to the ${x.to.type} (${fmtTime(x.to.t, tz)}); the comparison point lies the same fraction of the way between the ${x.prevFrom.type} (${fmtDateTime(x.prevFrom.t, tz)}) and the ${x.prevTo.type} (${fmtTime(x.prevTo.t, tz)}).`;
   } else {
-    how = `Tide-phase matching could not place the comparison point (not enough predicted highs and lows), so it is one mean tidal day (${fmtDuration(T - prevT)}) earlier.`;
+    how = `Tide-phase matching could not place the comparison point (not enough high and low tides), so it is one mean tidal day (${fmtDuration(T - prevT)}) earlier.`;
   }
   items.push([{ muted: how }]);
   return items;

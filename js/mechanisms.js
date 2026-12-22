@@ -1,4 +1,4 @@
-// Mechanisms behind observed − predicted water level: splits the anomaly at a site into
+// Mechanisms behind non-tidal water level (observed − tide): splits the anomaly at a site into
 // the coastal sea level (El Niño, coastal Kelvin waves), air pressure, the ocean signal
 // arriving through the Golden Gate, Delta outflow, and an unexplained remainder. Coefficients
 // follow van der Kooij (2020), "Fysische mechanismen die de waterstand bij Van Sickle Eiland
@@ -174,7 +174,7 @@ function siteConfig(site) {
 
 /**
  * Travel time of high water from San Francisco to the site: the median, over the site's
- * predicted highs, of the time since the latest San Francisco high at most 1 h after it and
+ * high tides, of the time since the latest San Francisco high at most 1 h after it and
  * at most 9 h before it. NaN when nothing matches.
  */
 export function highWaterLag(siteEvents, sfEvents) {
@@ -211,7 +211,7 @@ export function sfOceanSignal(sfAnomaly, sfPressure) {
 
 /**
  * Coastal sea level (ft) at each hour in [t0, t1]: the average over the past 25 hours of
- * Monterey's observed − predicted minus its pressure effect (the report's San Francisco fit).
+ * Monterey's non-tidal (observed − tide) minus its pressure effect (the report's San Francisco fit).
  * Averaging over 25 hours removes the tide and short-lived surge; what is left changes over
  * days to months: El Niño, coastal Kelvin waves, and sea-level rise since the tidal datum
  * epoch (NOAA's predictions use 1983–2001 mean sea level).
@@ -247,7 +247,7 @@ function drivers(inp, cfg, t) {
 
 /**
  * The anomaly at the site and the datum offset it uses. With no known datum conversion, the
- * level is set by the window mean of observed − predicted (mode 'relative').
+ * level is set by the window mean of non-tidal (observed − tide) (mode 'relative').
  */
 export function siteAnomaly({ obs, pred, t0, t1, datumOffset }) {
   const i0 = lowerBound(obs.t, t0);
@@ -377,7 +377,7 @@ export function leastSquares(X, y) {
 
 /**
  * The fit uses 25-hour running means (two semidiurnal tidal cycles): the mechanisms act over
- * hours to days, while what varies at tidal periods (errors in the predicted tide's timing or
+ * hours to days, while what varies at tidal periods (errors in the tide-only level's timing or
  * range) is not one of them and would otherwise swamp the fit.
  */
 export const FIT_AVERAGE = 25 * HOUR;
@@ -515,11 +515,11 @@ function typicalStep(t) {
 }
 
 /**
- * Each predicted high water in [t0, t1] with the observed peak within ±2.5 h and the
- * mechanisms at the predicted time. Peaks at the edge of the search window or next to a gap
+ * Each high tide in [t0, t1] with the observed peak within ±2.5 h and the
+ * mechanisms at the tide time. Peaks at the edge of the search window or next to a gap
  * in the record are not used (`gap: true`).
  * @param dec decompose() result
- * @param events predicted high/low events ({t, v (published), kind, type})
+ * @param events high/low tide events ({t, v (published), kind, type})
  * @param obs observed series
  */
 export function highTideBreakdown(dec, events, obs, t0, t1) {
@@ -541,7 +541,7 @@ export function highTideBreakdown(dec, events, obs, t0, t1) {
         row.anomaly = x.v - row.predicted;
       }
     } else if (obs.length && obs.t[0] <= e.t && obs.t[obs.length - 1] >= e.t) row.gap = true;
-    // Mechanisms at the predicted time (nearest decomposed sample within 30 min). Where one has
+    // Mechanisms at the tide time (nearest decomposed sample within 30 min). Where one has
     // no data, the remainder would hide it, so the row lists it as missing instead.
     const i = nearest(dec.t, e.t, 30 * MINUTE);
     const keys = dec.keys || ['pressure', 'ocean', 'outflow'];
@@ -623,4 +623,22 @@ export function windowMeans(dec) {
   out.unexplainedSd = Math.sqrt(ss / n);
   out.n = n;
   return out;
+}
+
+/**
+ * The mechanisms that contribute most to the anomaly in a split row (from valuesAt or
+ * highTideBreakdown): each one's share of the summed sizes of all of them, unexplained
+ * included, largest first. The first is always listed; later ones only with at least minShare.
+ * Empty when the split is incomplete.
+ * @returns {{key: string, name: string, value: number, share: number}[]}
+ */
+export function topContributions(row, list = MECHANISMS, { max = 2, minShare = 0.2 } = {}) {
+  if (!row || !Number.isFinite(row.unexplained)) return [];
+  const ms = Array.isArray(list) ? list : mechanismList(list);
+  const parts = ms.filter((m) => Number.isFinite(row[m.key])).map((m) => ({ key: m.key, name: m.label.split(' (')[0], value: row[m.key] }));
+  const total = parts.reduce((s, p) => s + Math.abs(p.value), 0);
+  if (!(total > 0)) return [];
+  for (const p of parts) p.share = Math.abs(p.value) / total;
+  parts.sort((a, b) => b.share - a.share);
+  return parts.filter((p, i) => i === 0 || (i < max && p.share >= minShare));
 }

@@ -287,10 +287,10 @@ export function parseNwps(json) {
 }
 
 /**
- * The forecast water level against the predicted tide and the flooding level.
+ * The forecast water level against the tide-only level and the flooding level.
  * @param fc rows [t, ft] of the forecast (same datum as the flood level)
- * @param pred series {t, v, length} of the predicted tide, in the same datum
- * @param highs predicted high waters [{t, v, kind}] in the same datum
+ * @param pred series {t, v, length} of the tide-only level, in the same datum
+ * @param highs high tides [{t, v, kind}] in the same datum
  */
 export function waterLevelOutlook({ fc, pred, highs, flood = VAN_SICKLE.floodFt, margin = FLOOD_MARGIN_FT, interpPred }) {
   let peak = null;
@@ -300,7 +300,7 @@ export function waterLevelOutlook({ fc, pred, highs, flood = VAN_SICKLE.floodFt,
   const rows = [];
   for (const h of highs) {
     if (!(h.t >= t0 - HOUR && h.t <= t1 + HOUR)) continue;
-    // The forecast is hourly: its highest value within 1.5 h of the predicted high water.
+    // The forecast is hourly: its highest value within 1.5 h of the high tide.
     let best = null;
     for (const [t, v] of fc) if (Math.abs(t - h.t) <= 1.5 * HOUR && (!best || v > best.v)) best = { t, v };
     if (!best) continue;

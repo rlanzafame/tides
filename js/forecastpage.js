@@ -50,11 +50,12 @@ export const FORECAST_HASH = '#forecast';
 const NWPS = 'https://api.water.noaa.gov/nwps/v1/gauges/';
 const OPEN_METEO = 'https://api.open-meteo.com/v1/forecast';
 const NWS_API = 'https://api.weather.gov/';
-const MODELS = [
+export const MODELS = [
   { key: 'gfs_seamless', name: 'GFS', long: 'NOAA GFS' },
   { key: 'ecmwf_ifs025', name: 'ECMWF', long: 'ECMWF IFS (0.25°)' },
 ];
 const SF_POINT = { lat: 37.8, lon: -122.4 };
+export const TRAVIS_POINT = { lat: 38.26, lon: -121.93 }; // Travis Air Force Base (KSUU), Fairfield
 const PORT_CHICAGO = '9415144';
 const RIVER_POINTS = [
   { lid: 'FPOC1', name: 'Sacramento River at Freeport', what: 'flow' },
@@ -77,6 +78,23 @@ export function isForecastHash(hash = location.hash) {
   return hash === FORECAST_HASH || hash.startsWith(FORECAST_HASH + '?');
 }
 
+/** Callbacks run whenever a part of the forecast loads or fails (used by the Home tab). */
+const listeners = new Set();
+export function onForecast(cb) {
+  listeners.add(cb);
+}
+/** What has loaded so far: the three statuses and the water level and weather data. */
+export function forecastSnapshot() {
+  return { status: { ...status }, level: last.level, weather: last.weather, loadedAt };
+}
+/** Load the forecasts without showing the tab (the Home tab); reloads only stale data. */
+export function loadForecastsFor(h) {
+  host = h;
+  wire();
+  if (!loadedAt || Date.now() - loadedAt > RELOAD_MS) return refresh({ background: true });
+  return Promise.resolve();
+}
+
 /** Show the tab (called by main.js whenever it becomes visible). */
 export function showForecast(h) {
   host = h;
@@ -95,14 +113,77 @@ function wire() {
   wired = true;
   $('fc-refresh').addEventListener('click', () => refresh({ force: true }));
   wireFlood();
+  wireFolds();
   for (const card of document.querySelectorAll('[data-fc-jump]')) {
-    card.addEventListener('click', () => $(card.dataset.fcJump).scrollIntoView({ block: 'start', behavior: 'smooth' }));
+    card.addEventListener('click', () => openForecastSection(card.dataset.fcJump, { smooth: true }));
   }
 }
 
+// ---------------------------------------------------------------------------
+// Folding boxes (phones only, map-dashboard-ui pattern): Background and the three sections fold
+// to their title. Phones start with only the water level open; the choice is kept in this browser.
+// ---------------------------------------------------------------------------
+
+const FOLD_KEY = 'tides.forecast.ui';
+const phone = () => matchMedia('(max-width: 700px)').matches;
+let foldUI = null;
+
+function keepFolds() {
+  try {
+    localStorage.setItem(FOLD_KEY, JSON.stringify(foldUI));
+  } catch {
+    /* private mode */
+  }
+}
+
+function setFold(card, folded) {
+  card.classList.toggle('folded', folded);
+  const b = card.querySelector('.fc-fold');
+  b.textContent = folded ? '▸' : '▾';
+  b.setAttribute('aria-expanded', String(!folded));
+}
+
+function wireFolds() {
+  let saved = {};
+  try {
+    saved = JSON.parse(localStorage.getItem(FOLD_KEY) || '{}');
+  } catch {
+    saved = {};
+  }
+  foldUI = { fold: { bg: true, weather: true, rivers: true, ...(saved.fold || {}) } };
+  for (const card of document.querySelectorAll('#page-forecast .card[data-fold]')) {
+    const k = card.dataset.fold;
+    setFold(card, !!foldUI.fold[k]);
+    const toggle = () => {
+      if (!phone()) return;
+      foldUI.fold[k] = !card.classList.contains('folded');
+      setFold(card, foldUI.fold[k]);
+      keepFolds();
+      if (!foldUI.fold[k]) redrawForecast(); // plots drawn while hidden have no width
+    };
+    card.querySelector('.fc-fold').addEventListener('click', toggle);
+    card.querySelector('.chead h2').addEventListener('click', toggle);
+  }
+}
+
+/** Open a section's box (if folded) and scroll to it: the status boxes and Home's links use this. */
+export function openForecastSection(id, { smooth = false } = {}) {
+  const card = $(id);
+  if (!card) return;
+  if (card.classList.contains('folded')) {
+    if (foldUI) {
+      foldUI.fold[card.dataset.fold] = false;
+      keepFolds();
+    }
+    setFold(card, false);
+    redrawForecast();
+  }
+  card.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' });
+}
+
 /** Reload everything and redraw, if the tab is visible. */
-export async function refresh({ force = false } = {}) {
-  if (!host || $('page-forecast').hidden) return;
+export async function refresh({ force = false, background = false } = {}) {
+  if (!host || (!background && $('page-forecast').hidden)) return;
   const token = ++busy;
   loadedAt = Date.now();
   await host.ready;
@@ -246,6 +327,7 @@ function table(columns, rows, { cls = '', empty = 'No data' } = {}) {
     cells.forEach((c, i) => {
       const cell = el(i === 0 ? 'th' : 'td', columns[i] && columns[i].num ? 'num' : '');
       if (i === 0) cell.scope = 'row';
+      else if (columns[i]) cell.dataset.label = columns[i].label; // phone card layout (css)
       if (c instanceof Node) cell.append(c);
       else if (Array.isArray(c)) cell.append(...c);
       else cell.textContent = c == null ? '—' : String(c);
@@ -284,7 +366,7 @@ const dayLabel = (dn, tz) => fmtDate(dayTime(dn, tz), tz);
 // Status cards at the top
 // ---------------------------------------------------------------------------
 
-const CHIP_TITLES = { level: 'Water level', weather: 'Pacific lows', rivers: 'Reservoirs and rivers' };
+export const CHIP_TITLES = { level: 'Water level', weather: 'Pacific lows', rivers: 'Reservoirs and rivers' };
 
 function renderChips() {
   for (const key of Object.keys(CHIP_TITLES)) {
@@ -296,6 +378,7 @@ function renderChips() {
     head.append(el('span', 'fc-status-title', CHIP_TITLES[key]), s ? chip(lvl) : el('span', 'muted', 'loading…'));
     card.replaceChildren(head, el('p', 'fc-status-text', s ? s.text : ''));
   }
+  for (const cb of listeners) cb();
 }
 
 // ---------------------------------------------------------------------------
@@ -316,7 +399,7 @@ async function loadLevel(site) {
   const highs = p.events.filter((e) => e.kind === 'H').map((e) => ({ t: e.t, v: e.v + offset, kind: e.type || 'HW' }));
   const obs = makeSeries(nw.observed.stage.filter((r) => r[0] >= t0));
   const ip = (s, t) => interp(s, t, 30 * MINUTE);
-  // Non-tidal level over the past 25 hours, observed − predicted, for comparison.
+  // Non-tidal level over the past 25 hours, non-tidal (observed − tide), for comparison.
   let sum = 0;
   let n = 0;
   for (let i = 0; i < obs.length; i++) {
@@ -353,25 +436,25 @@ function renderLevel(L, tz) {
   const p2 = el(
     'p',
     '',
-    `The non-tidal part of the forecast (forecast − predicted tide) averages ${sft(o.nonTidalMean)}; over the past 25 hours the observed water level was ${sft(L.recentNonTidal)} from the predicted tide. ` +
+    `The non-tidal part of the forecast (forecast − tide only) averages ${sft(o.nonTidalMean)}; over the past 25 hours the observed water level was ${sft(L.recentNonTidal)} from the tide only. ` +
       `The difference between the two is what CNRFC expects the weather and the rivers to add or take away.`
   );
   s.replaceChildren(p1, p2);
   $('fc-level-table').replaceChildren(
     table(
       [
-        { label: 'Predicted high water' },
+        { label: 'High water (tide only)' },
         { label: 'Tide' },
-        { label: 'Predicted (ft NAVD88)', num: true },
+        { label: 'Tide only (ft NAVD88)', num: true },
         { label: 'CNRFC forecast (ft NAVD88)', num: true },
-        { label: 'Non-tidal', num: true, title: 'CNRFC forecast − predicted tide' },
+        { label: 'Non-tidal', num: true, title: 'CNRFC forecast − tide only' },
         { label: 'Below the flooding level', num: true },
         { label: 'Status' },
       ],
       o.highs.map((h) => [fmtDateTime(h.t, tz), h.kind, h.pred.toFixed(2), h.fc.toFixed(2), sft(h.nonTidal), h.margin >= 0 ? ft(h.margin) : `${ft(-h.margin)} above`, chip(h.level)]),
-      { cls: 'compact', empty: 'No predicted high water in the forecast period' }
+      { cls: 'compact', empty: 'No high water in the forecast period' }
     ),
-    el('p', 'table-note', `Predicted tide: NOAA 9415112, ${L.offsetNote}. “Elevated” within ${FLOOD_MARGIN_FT} ft of the flooding level, “high” at or above it.`)
+    el('p', 'table-note', `Tide only: NOAA 9415112, ${L.offsetNote}. “Elevated” within ${FLOOD_MARGIN_FT} ft of the flooding level, “high” at or above it.`)
   );
   drawLevel(L, tz);
 }
@@ -414,7 +497,7 @@ function drawLevel(L, tz) {
   const obs = [];
   for (let i = 0; i < L.obs.length; i++) if (L.obs.t[i] >= t0) obs.push([L.obs.t[i], L.obs.v[i]]);
   const traces = [
-    { name: 'Predicted tide', x: x(pr), y: pr.map((r) => r[1]), mode: 'lines', line: { color: c.pred, width: 1.5 }, hovertemplate: '%{y:.2f} ft' },
+    { name: 'Tide only', x: x(pr), y: pr.map((r) => r[1]), mode: 'lines', line: { color: c.pred, width: 1.5 }, hovertemplate: '%{y:.2f} ft' },
     { name: 'Observed', x: x(obs), y: obs.map((r) => r[1]), mode: 'lines', line: { color: c.obs, width: 2 }, hovertemplate: '%{y:.2f} ft' },
     { name: 'CNRFC forecast', x: x(L.fc), y: L.fc.map((r) => r[1]), mode: 'lines', line: { color: c.obs, width: 2, dash: 'dash' }, hovertemplate: '%{y:.2f} ft' },
   ];
@@ -473,12 +556,11 @@ async function loadGrid(model, force) {
   return { ...run, fetched: Date.now() };
 }
 
-async function loadSfPressure(force) {
-  const key = 'tides.fc.sf';
+async function loadPointPressure(force, point, key, name) {
   const hit = !force && cacheGet(key);
   if (hit) return hit;
-  const url = `${OPEN_METEO}?latitude=${SF_POINT.lat}&longitude=${SF_POINT.lon}&hourly=pressure_msl&models=${MODELS.map((m) => m.key).join(',')}&past_days=1&forecast_days=7&timezone=GMT`;
-  const j = await fetchJson(url, { label: 'Open-Meteo sea-level pressure, San Francisco' });
+  const url = `${OPEN_METEO}?latitude=${point.lat}&longitude=${point.lon}&hourly=pressure_msl&models=${MODELS.map((m) => m.key).join(',')}&past_days=1&forecast_days=7&timezone=GMT`;
+  const j = await fetchJson(url, { label: `Open-Meteo sea-level pressure, ${name}` });
   const times = j.hourly.time.map((s) => Date.parse(s + 'Z'));
   const out = { times, series: {} };
   for (const m of MODELS) out.series[m.key] = (j.hourly[`pressure_msl_${m.key}`] || []).map(toNull);
@@ -503,8 +585,9 @@ async function loadNws() {
 
 async function loadWeather(force) {
   const now = Date.now();
-  const [sf, nws, obs, ...grids] = await Promise.all([
-    loadSfPressure(force).catch((e) => ({ error: e.message })),
+  const [sf, travis, nws, obs, ...grids] = await Promise.all([
+    loadPointPressure(force, SF_POINT, 'tides.fc.sf', 'San Francisco').catch((e) => ({ error: e.message })),
+    loadPointPressure(force, TRAVIS_POINT, 'tides.fc.travis', 'Travis Air Force Base').catch((e) => ({ error: e.message })),
     loadNws(),
     observationCache('air_pressure', PORT_CHICAGO)
       .rows(now - 2 * DAY, now)
@@ -525,7 +608,7 @@ async function loadWeather(force) {
     runs[m.key] = { steps, fetched: g.fetched };
   });
   if (MODELS.every((m) => runs[m.key].error)) throw new Error(runs[MODELS[0].key].error);
-  return { now, runs, sf, nws, obs };
+  return { now, runs, sf, travis, nws, obs };
 }
 
 function lowText(s) {
@@ -597,10 +680,11 @@ function renderWeather(W, tz) {
   renderNws(W.nws, tz);
 }
 
-function sfSeriesOf(W, m) {
-  if (!W.sf || W.sf.error) return null;
-  return makeSeries(W.sf.times.map((t, k) => [t, toNaN(W.sf.series[m.key][k])]));
+function pointSeries(P, m) {
+  if (!P || P.error) return null;
+  return makeSeries(P.times.map((t, k) => [t, toNaN(P.series[m.key][k])]));
 }
+const sfSeriesOf = (W, m) => pointSeries(W.sf, m);
 
 function renderPressureSummary(W, tz) {
   const box = $('fc-pressure-summary');
@@ -613,6 +697,15 @@ function renderPressureSummary(W, tz) {
     if (lo) lines.push(`${m.name}: lowest ${lo.v.toFixed(1)} mb on ${fmtDateTime(lo.t, tz)}, about ${sft(pressureEffectAtSite(lo.v))} at Van Sickle Island`);
   }
   box.replaceChildren(el('p', '', lines.length ? `San Francisco pressure. ${lines.join('; ')} (air pressure effect as in the Mechanisms tab: 0 at ${P_REF.toFixed(1)} mb, about 0.027 ft more per mb lower).` : 'San Francisco pressure forecast not available.'));
+  const tl = [];
+  for (const m of MODELS) {
+    const s = pointSeries(W.travis, m);
+    if (!s || !s.length) continue;
+    let lo = null;
+    for (let i = 0; i < s.length; i++) if (s.t[i] >= W.now && Number.isFinite(s.v[i]) && (!lo || s.v[i] < lo.v)) lo = { t: s.t[i], v: s.v[i] };
+    if (lo) tl.push(`${m.name}: lowest ${lo.v.toFixed(1)} mb on ${fmtDateTime(lo.t, tz)}`);
+  }
+  box.append(el('p', '', tl.length ? `Travis Air Force Base pressure. ${tl.join('; ')}.` : 'Travis Air Force Base pressure forecast not available.'));
 }
 
 function drawPressure(W, tz) {
@@ -624,6 +717,11 @@ function drawPressure(W, tz) {
     const s = sfSeriesOf(W, m);
     if (!s || !s.length) return;
     traces.push({ name: `${m.name}, San Francisco`, x: Array.from(s.t, (t) => wallString(t, tz)), y: Array.from(s.v), mode: 'lines', line: { color: i ? c.text2 : c.pressure, width: 1.6, dash: dashes[i] }, hovertemplate: '%{y:.1f} mb' });
+  });
+  MODELS.forEach((m, i) => {
+    const s = pointSeries(W.travis, m);
+    if (!s || !s.length) return;
+    traces.push({ name: `${m.name}, Travis AFB`, x: Array.from(s.t, (t) => wallString(t, tz)), y: Array.from(s.v), mode: 'lines', line: { color: c.wind, width: 1.4, dash: dashes[i] }, hovertemplate: '%{y:.1f} mb' });
   });
   const layout = baseLayout(c, 230);
   layout.yaxis.title.text = 'mb';

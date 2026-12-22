@@ -464,6 +464,15 @@ dialog {
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
 }
 dialog::backdrop { background: rgba(0, 0, 0, 0.35); }
+/* The one close button of every popup: circled ✕, top right, stays put while the popup scrolls. */
+.dialog-x {
+  position: sticky; top: 0.6rem; float: right; z-index: 5; margin: 0.6rem 0.6rem -2.6rem 0;
+  width: 2.2rem; height: 2.2rem; padding: 0; border-radius: 50%; display: grid; place-items: center;
+  border: 2px solid var(--text-primary); background: var(--surface-1); color: var(--text-primary);
+  font-size: 1.05rem; font-weight: 700; line-height: 1;
+}
+.dialog-x + * h2:first-child, .dialog-x + * h3:first-child { padding-right: 2.6rem; }
+.dialog-actions[hidden], .dialog-actions button[hidden] { display: none; }
 .dialog-body { padding: 1.2rem 1.3rem; display: flex; flex-direction: column; gap: 1rem; }
 .dialog-body section { display: flex; flex-direction: column; gap: 0.5rem; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
@@ -573,7 +582,24 @@ dialog.wide { width: min(920px, calc(100vw - 2rem)); }
   .shift-group button { flex: 1 1 100%; }
   .shift-group select { flex: 1 1 40%; }
   .plot { min-height: 360px; }
+  /* Explorer and Mechanisms on phones: touch-sized controls (≥ 40 px), step buttons in tidy
+     rows of three, and the settings box folds (js/phonefold.js) so the result comes first. */
+  :is(#page-explorer, #page-mech) :is(.controls, .figure-head, .notes) :is(button, select, input:not([type=checkbox]):not([type=radio])) { min-height: 42px; }
+  :is(#page-explorer, #page-mech) .step-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  #page-mech .step-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :is(#page-explorer, #page-mech) .moment-actions button { flex: 1 1 0; }
+  :is(#page-explorer, #page-mech) .zoom-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  :is(#page-explorer, #page-mech) .zoom-buttons button { min-height: 40px; }
+  :is(#page-explorer, #page-mech) .cov-toggles .chip { min-height: 40px; }
+  .range-check { min-height: 40px; }
+  .range-check input, .mech-coef-options input { width: 1.2rem; height: 1.2rem; }
+  .mech-coef-options label { min-height: 40px; display: inline-flex; align-items: center; gap: 0.4rem; }
+  .controls .phone-fold { display: flex; width: 100%; justify-content: space-between; align-items: center; min-height: 44px; font-weight: 600; }
+  .controls.folded > :not(.phone-fold):not(.phone-keep) { display: none; }
+  .controls.folded .phone-keep .moment-shift, .controls.folded .phone-keep .moment-note,
+  .controls.folded .moments-grid > .moment-block + .moment-block { display: none; }
 }
+.phone-fold { display: none; }
 
 @media print {
   .controls, .status-box, .header-actions, .zoom-buttons, .cov-toggles, .hint, .notes-actions, .tabs { display: none !important; }
@@ -584,6 +610,26 @@ dialog.wide { width: min(920px, calc(100vw - 2rem)); }
 #mech-shift-type { min-width: 11.5em; font-variant-numeric: tabular-nums; }
 .moment-note.is-message { color: var(--text-primary); }
 /* The high tide at (or else before) the time of interest, marked like its line in the figure. */
+/* Phones: Explorer and Mechanisms tables become one labelled card per row, as on Forecasting
+   (each cell carries its column name in data-label). */
+@media (max-width: 700px) {
+  :is(#page-explorer, #page-mech) .data-table,
+  :is(#page-explorer, #page-mech) .tables-grid .wide .data-table { min-width: 0; width: 100%; }
+  :is(#page-explorer, #page-mech) .data-table thead { display: none; }
+  :is(#page-explorer, #page-mech) :is(.data-table, .data-table tbody, .data-table tr, .data-table th, .data-table td) { display: block; }
+  :is(#page-explorer, #page-mech) .data-table tbody tr { border: 1px solid var(--border); border-radius: 10px; margin-bottom: 0.6rem; padding: 0.3rem 0; background: var(--surface-1); }
+  :is(#page-explorer, #page-mech) .data-table tbody th,
+  #page-mech .data-table tbody td:first-child { white-space: normal; border-bottom: 1px solid var(--grid); font-weight: 600; text-align: left; }
+  #page-mech .data-table tbody td:first-child::before { content: none; }
+  :is(#page-explorer, #page-mech) .data-table tbody th .sub { max-width: none; }
+  :is(#page-explorer, #page-mech) .data-table td { display: flex; justify-content: space-between; gap: 0.8rem; border-bottom: 0; padding-block: 0.25rem; text-align: right; white-space: normal; }
+  :is(#page-explorer, #page-mech) .data-table td .sub { display: inline; margin-left: 0.3rem; }
+  :is(#page-explorer, #page-mech) .data-table td::before { content: attr(data-label); color: var(--text-secondary); font-size: 0.8rem; text-align: left; flex: 0 1 45%; }
+  :is(#page-explorer, #page-mech) .data-table td.empty { display: block; text-align: center; }
+  :is(#page-explorer, #page-mech) .data-table td.empty::before { content: none; }
+  :is(#page-explorer, #page-mech) .data-table tbody tr:hover { background: var(--surface-1); }
+  :is(#page-explorer, #page-mech) .data-table td:empty { display: none; }
+}
 .data-table tr.is-toi td { background: var(--surface-2); }
 .data-table tr.is-toi td:first-child { box-shadow: inset 3px 0 0 var(--text-primary); font-weight: 600; }
 .mech-coef-options { display: inline-flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; min-height: 34px; }
@@ -622,6 +668,21 @@ dialog.wide { width: min(920px, calc(100vw - 2rem)); }
 .forecast .fc-plot-small { height: 230px; }
 .forecast .data-table.fc-res { min-width: 900px; }
 .forecast .data-table .sub .lvl { font-size: 0.72rem; }
+/* Phone: each table row becomes a card, one labelled line per value (labels from data-label). */
+@media (max-width: 700px) {
+  .forecast .data-table, .forecast .data-table.fc-res, .forecast .data-table.compact { min-width: 0; width: 100%; }
+  .forecast .data-table thead { display: none; }
+  .forecast .data-table, .forecast .data-table tbody, .forecast .data-table tr,
+  .forecast .data-table th, .forecast .data-table td { display: block; }
+  .forecast .data-table tbody tr { border: 1px solid var(--border); border-radius: 10px; margin-bottom: 0.6rem; padding: 0.3rem 0; background: var(--surface-1); }
+  .forecast .data-table tbody th { white-space: normal; border-bottom: 1px solid var(--grid); }
+  .forecast .data-table tbody th .sub { max-width: none; }
+  .forecast .data-table td { display: flex; justify-content: space-between; gap: 0.8rem; border-bottom: 0; padding-block: 0.25rem; text-align: right; }
+  .forecast .data-table td::before { content: attr(data-label); color: var(--text-secondary); font-size: 0.8rem; text-align: left; flex: 0 1 45%; }
+  .forecast .data-table td.empty { display: block; text-align: center; }
+  .forecast .data-table td.empty::before { content: none; }
+  .forecast .data-table tbody tr:hover { background: var(--surface-1); }
+}
 .forecast .sub.fc-up { color: var(--text-primary); font-weight: 600; }
 .forecast .sub.fc-up::before { content: '▲ '; color: var(--warning); }
 .forecast .fc-links, .forecast .fc-attrib { font-size: 0.82rem; margin-top: 0.75rem; }
@@ -629,7 +690,385 @@ dialog.wide { width: min(920px, calc(100vw - 2rem)); }
 .fc-linklist li { margin: 0.2rem 0; }
 .fc-alerts { list-style: none; padding: 0; }
 .fc-alerts li { margin: 0.3rem 0; }
+/* Folding boxes (phones only): the title row stays, the rest hides. */
+.forecast .chead { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.forecast .chead h2 { margin: 0; }
+.forecast .card > .chead { margin-bottom: 0.5rem; }
+.fc-fold { display: none; padding: 0.15rem 0.6rem; font-size: 1.3rem; line-height: 1; }
+@media (max-width: 700px) {
+  /* Headline first: the status boxes above the Background box. */
+  #page-forecast:not([hidden]) { display: flex; flex-direction: column; }
+  #page-forecast > .back-home { order: -2; align-self: flex-start; }
+  #page-forecast > .fc-head { order: -1; }
+  .fc-fold { display: inline-block; margin-left: auto; }
+  .forecast .card.folded > :not(.chead) { display: none; }
+  .forecast .card.folded > .chead { margin-bottom: 0; }
+  .forecast .card.folded .fc-flood-pick { display: none; }
+  .forecast .chead h2 { cursor: pointer; }
+  /* Water level big; the other two as one-line rows. */
+  #page-forecast .fc-status-grid { grid-template-columns: minmax(0, 1fr); gap: 0.45rem; }
+  #page-forecast .fc-status { min-height: 0; }
+  #page-forecast .fc-status-head::after { content: '›'; color: var(--text-secondary); font-size: 1.2rem; line-height: 1; }
+  #page-forecast .fc-status-head .lvl { margin-left: auto; }
+  #fc-card-level { padding: 0.75rem 0.85rem; border-left-width: 8px; }
+  #fc-card-level .fc-status-title { font-size: 1.1rem; }
+  #fc-card-level .fc-status-text { font-size: 1.15rem; line-height: 1.35; color: var(--text-primary); font-weight: 500; }
+  #fc-card-weather, #fc-card-rivers { padding: 0.45rem 0.75rem; }
+  #fc-card-weather .fc-status-text, #fc-card-rivers .fc-status-text { display: none; }
+}
 .fc-afd { margin: 0.4rem 0; font-size: 0.9rem; }
 .fc-afd summary { cursor: pointer; font-weight: 600; }
 .fc-afd ul { margin: 0.4rem 0; }
 .fc-afd p { margin: 0.2rem 0 0.4rem; }
+
+/* Home tab: one plot made for a phone first, a readout box that stays in view, then the
+   forecast boxes and a line from each other tab. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.home { max-width: 1100px; }
+.home-header { display: block; width: 100%; text-align: center; padding: 0.55rem 0.75rem; cursor: pointer; font: inherit; color: inherit; }
+.home-header:hover { background: var(--surface-2); }
+.home-header h2 { margin: 0; font-size: 1.15rem; }
+.home-sub { display: block; font-size: 0.82rem; color: var(--text-secondary); margin-top: 0.1rem; }
+.home > * { min-width: 0; max-width: 100%; }
+.home-sticky > * { min-width: 0; }
+.home-sticky { position: sticky; top: 0; z-index: 20; display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 0.4rem; }
+.home-controls {
+  display: flex; align-items: center; gap: 0.35rem; flex-wrap: nowrap;
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 0.3rem 0.4rem;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
+.home-btn { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 32px; padding: 0.15rem 0.5rem; font-size: 0.85rem; border-radius: 8px; white-space: nowrap; }
+.home-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; flex: none; }
+.home-btn-k { color: var(--text-secondary); font-size: 0.72rem; }
+.home-cov-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; max-width: 7.5rem; }
+.home-icon { padding: 0.15rem 0.45rem; }
+.home-icon.is-set { background: var(--accent); color: var(--accent-ink); }
+/* "I'm Old": glasses then the words, as large as the row allows (the button is wider for now). */
+.home-old { margin-left: auto; flex-direction: row; align-items: center; gap: 0.3rem; padding: 0.15rem 0.45rem; line-height: 1; white-space: nowrap; }
+.home-old svg { width: 34px; height: 17px; stroke-width: 2.2; flex: none; }
+.home-old span { font-size: 1.05rem; font-weight: 800; letter-spacing: 0.01em; text-transform: uppercase; }
+.home-cal-wrap { position: relative; }
+.home-pop {
+  position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 30;
+  display: flex; flex-direction: column; gap: 0.5rem; min-width: 13rem;
+  background: var(--surface-1); border: 1px solid var(--border-strong); border-radius: 10px; padding: 0.6rem; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+.home-pop[hidden] { display: none; }
+.home-pop label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.82rem; color: var(--text-secondary); }
+.home-pop input { font: inherit; color: var(--text-primary); background: var(--surface-0); border: 1px solid var(--border-strong); border-radius: 6px; padding: 0.25rem 0.4rem; }
+/* Sliding plot (js/slideplot.js): the fixed dashed line and rings, and the limit box. */
+.slide-wrap { position: relative; }
+.slide-wrap > .plot { touch-action: pan-y; cursor: grab; outline: none; }
+.slide-wrap > .plot.is-dragging { cursor: grabbing; }
+.slide-overlay { position: absolute; inset: 0; pointer-events: none; }
+.slide-vline { position: absolute; width: 0; border-left: 1.5px dashed var(--text-primary); transform: translateX(-0.75px); }
+.slide-ring { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border: 2px solid var(--ring); border-radius: 50%; }
+/* A thin white line the full height of the plot, through the bullseyes and into the time axis. */
+.slide-axisline { position: absolute; width: 1px; transform: translateX(-0.5px); background: #fff; box-shadow: 0 0 1px rgba(0, 0, 0, 0.8); }
+.slide-ring::after { content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--ring); }
+.slide-note {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 5; max-width: 90%;
+  background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border-strong); border-radius: 8px;
+  padding: 0.3rem 0.6rem; font-size: 0.82rem; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18); white-space: nowrap;
+}
+.slide-note[hidden] { display: none; }
+.home-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.2rem 0.8rem; font-size: 0.8rem; color: var(--text-secondary); margin: 0.2rem 0 0.4rem; }
+.home-leg { display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
+.home-leg-line { width: 22px; height: 0; border-top: 3px solid var(--c); }
+.home-leg-line.is-dash { border-top-style: dashed; }
+.home-leg-box { width: 11px; height: 11px; border-radius: 2px; background: var(--c); }
+.home-leg-diamond { width: 8px; height: 8px; background: var(--text-primary); transform: rotate(45deg); }
+.home-leg-sep { width: 1px; height: 1em; background: var(--border-strong); }
+.home-split-box { border-top: 1px solid var(--border); margin-top: 0.4rem; padding-top: 0.4rem; }
+.home-split-box.is-empty .home-split, .home-split-box.is-empty #home-split-legend { visibility: hidden; height: 0; overflow: hidden; }
+.home-split.plot { width: 100%; min-height: 0; }
+.home-split-title { font-size: 0.9rem; margin: 0 0 0.25rem; }
+.home-split-readout { display: flex; flex-wrap: wrap; gap: 0.25rem; align-items: center; font-size: 0.78rem; min-height: 1.6rem; }
+.home-split-time { color: var(--text-secondary); margin-right: 0.2rem; }
+.home-chip { border-left: 3px solid var(--c); background: var(--surface-2); border-radius: 4px; padding: 0.05rem 0.35rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.home-cov-list { display: flex; flex-direction: column; gap: 0.35rem; max-height: 15rem; overflow-y: auto; scroll-snap-type: y mandatory; padding: 2.5rem 0; margin: 0.5rem 0; mask-image: linear-gradient(transparent, #000 25%, #000 75%, transparent); }
+.home-cov-item { scroll-snap-align: center; display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; text-align: left; padding: 0.5rem 0.7rem; border-radius: 10px; min-height: 3rem; }
+.home-cov-item span { font-size: 0.8rem; color: var(--text-secondary); }
+.home-cov-item[aria-checked="true"] { background: var(--accent); color: var(--accent-ink); }
+.home-cov-item[aria-checked="true"] span { color: inherit; }
+.home-cov-item:disabled { opacity: 0.55; }
+.home-details-list { padding-left: 1.1rem; font-size: 0.9rem; }
+.home-details-list li { margin-bottom: 0.3rem; }
+.home-stat.is-outflow { border-left-color: var(--series-outflow); }
+.home-stat.is-wind { border-left-color: var(--series-wind); }
+.home-stat.is-coastal { border-left-color: var(--series-coastal, var(--series-wind)); }
+.seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; }
+.seg button { border: none; border-radius: 0; min-height: 30px; padding: 0.2rem 0.65rem; font-size: 0.85rem; background: transparent; color: var(--text-secondary); }
+.seg button + button { border-left: 1px solid var(--border-strong); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.home-readout {
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px;
+  padding: 0.5rem 0.7rem; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
+.home-readout-time { font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 0.25rem; }
+.home-readout-time b { color: var(--text-primary); }
+.home-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.home-stat { min-width: 0; border-left: 3px solid var(--axis); padding-left: 0.45rem; }
+.home-stat.is-level { border-left-color: var(--series-obs); }
+.home-stat.is-anomaly { border-left-color: var(--series-anomaly); }
+.home-stat.is-pressure { border-left-color: var(--series-pressure); }
+.home-stat-label { font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.03em; }
+.home-stat-value { font-size: 1.45rem; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.15; white-space: nowrap; }
+.home-stat-unit { font-size: 0.8rem; font-weight: 500; color: var(--text-secondary); }
+/* Values change while the plot slides: keep every line one line high and every box its size,
+   so nothing shifts (sub-lines cut with … instead of wrapping; the Anomaly line keeps its height). */
+.home-stat-sub { font-size: 0.74rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-stat-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-readout-time { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-contrib { min-height: 1.35em; }
+.home-contrib { margin: 0.35rem 0 0; font-size: 0.86rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-contrib-link { color: inherit; text-decoration: none; }
+.home-contrib-link b { color: var(--text-primary); }
+.home-contrib-link:hover b, .home-contrib-link:focus b { text-decoration: underline; }
+.home-plot { min-height: 380px; }
+.home-plot.is-loading { opacity: 0.55; }
+.home-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 0.6rem; }
+.home-tile { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.6rem 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); color: inherit; text-decoration: none; min-width: 0; }
+.home-tile:hover { background: var(--surface-2); }
+.home-tile span { font-size: 0.86rem; color: var(--text-secondary); }
+@media (max-width: 700px) {
+  .home-hero { padding: 0.75rem 0.6rem; }
+  .home-stat-value { font-size: 1.3rem; }
+  .home-stats { gap: 0.35rem; }
+  .home-readout { padding: 0.45rem 0.5rem; }
+}
+@media (max-width: 700px) {
+  /* Five tabs: tighter, and the row scrolls sideways if it still does not fit. */
+  .tabs { overflow-x: auto; scrollbar-width: none; gap: 0; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { padding: 0.45rem 0.55rem; flex: none; }
+}
+@media (max-width: 700px) {
+  /* Phone: the header is one line (the subtitle wraps to 3 lines, so it is hidden on
+     every tab); on Home it is also smaller because the plot comes first. */
+  .subtitle { display: none; }
+  body:has(#page-home:not([hidden])) .app-header { padding-block: 0.5rem; }
+  body:has(#page-home:not([hidden])) .brand h1 { font-size: 1.05rem; }
+  body:has(#page-home:not([hidden])) .brand-mark { width: 28px; height: 28px; }
+  .home-header { padding: 0.4rem 0.5rem; margin-bottom: 0.4rem; }
+  .home-header h2 { font-size: 1.02rem; }
+  .home-stat-sub { font-size: 0.7rem; }
+  .home-controls { gap: 0.25rem; padding: 0.25rem 0.3rem; }
+  .home-controls .seg button { padding: 0.2rem 0.45rem; }
+  .home-btn { padding: 0.15rem 0.35rem; }
+  .home-btn-k { display: none; }
+  .home-cov-name { max-width: 5.6rem; }
+  .home-contrib { font-size: 0.8rem; }
+}
+/* A phone held sideways: the control box and the readout squeeze into one line (numbers
+   only), so the plot and its time axis fit under it. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .home-header { display: none; }
+  /* Sideways phone: the app header and tabs would push the plot's time axis off
+     screen; on Home they go (Share/Settings are back in portrait). */
+  body:has(#page-home:not([hidden])) .app-header,
+  body:has(#page-home:not([hidden])) .tabs { display: none; }
+  .home-sticky { flex-direction: row; align-items: stretch; gap: 0.3rem; }
+  .home-controls { flex: none; padding: 0.15rem 0.3rem; }
+  .home-btn-k, .home-old span { display: none; }
+  .home-readout { flex: 1; min-width: 0; padding: 0.15rem 0.5rem; display: flex; align-items: center; gap: 0.6rem; }
+  .home-readout-time { margin: 0; white-space: nowrap; font-size: 0.78rem; }
+  .home-stats { display: flex; gap: 0.6rem; }
+  .home-stat { padding-left: 0.3rem; min-width: 7.5ch; } /* fixed widths: no shifting as values change */
+  .home-readout-time { min-width: 13ch; }
+  .home-stat-label, .home-stat-sub, .home-contrib { display: none; }
+  .home-stat-value { font-size: 1.05rem; }
+  .home-hero { padding: 0.3rem; }
+}
+@media (max-width: 700px) {
+  body:has(#page-home:not([hidden])) .app-header { flex-wrap: nowrap; gap: 0.4rem; }
+  body:has(#page-home:not([hidden])) .header-actions button { padding: 0.2rem 0.45rem; min-height: 30px; font-size: 0.85rem; }
+}
+
+/* Layouts. Phone = up to 700 px wide, tablet = 701-1180 px, desktop = wider. Settings →
+   Layout forces one on any screen through js/layout.js (a frame of the forced width, or a
+   wider viewport), so these width rules are the only switch. */
+
+/* Header buttons: an icon, plus its word on tablet and desktop. */
+.icon-btn { display: inline-flex; align-items: center; gap: 0.35rem; }
+.icon-btn svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.icon-btn svg .fill { fill: currentColor; }
+
+/* Phone-only navigation: buttons at the end of Home, "← Home" at the top of the other tabs. */
+.home-nav, .back-home { display: none; }
+@media (max-width: 700px) {
+  .tabs { display: none; }
+  .header-actions { gap: 0.1rem; margin-left: auto; }
+  .icon-btn .btn-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .icon-btn, body:has(#page-home:not([hidden])) .header-actions .icon-btn { min-width: 40px; min-height: 40px; padding: 0.3rem; justify-content: center; }
+  .icon-btn svg { width: 22px; height: 22px; }
+  .app-header { flex-wrap: nowrap; gap: 0.4rem; }
+  .app-header .brand { min-width: 0; flex: 1 1 auto; }
+  .app-header .brand > div { min-width: 0; }
+  .app-header .brand h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .header-actions { flex: none; }
+  .home-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.6rem; }
+  .home-nav-btn {
+    display: flex; align-items: center; justify-content: center; min-height: 56px; padding: 0.5rem;
+    border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface-1);
+    color: var(--text-primary); font: inherit; font-size: 1.05rem; font-weight: 600; text-decoration: none; text-align: center;
+  }
+  .home-nav-btn:hover, .home-nav-btn:active { background: var(--surface-2); }
+  .home-nav-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .home-more { display: none; } /* the small tiles duplicate the buttons above */
+  .back-home {
+    display: inline-flex; align-items: center; align-self: flex-start; min-height: 40px; padding: 0.3rem 0.8rem;
+    border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface-1);
+    color: var(--text-primary); font-weight: 600; text-decoration: none;
+  }
+}
+
+/* Tablet: the tabs look like buttons, with more contrast. */
+@media (min-width: 701px) and (max-width: 1180px) {
+  .tabs { gap: 0.4rem; border-bottom: none; padding-bottom: 0.2rem; flex-wrap: wrap; }
+  .tab {
+    border: 1px solid var(--border-strong); border-radius: 999px; margin: 0;
+    padding: 0.5rem 1rem; min-height: 42px; color: var(--text-primary); background: var(--surface-1);
+  }
+  .tab:hover { background: var(--surface-2); }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+}
+
+/* The outer page of a forced layout narrower than the window: just the app's frame. */
+html.layout-framed, html.layout-framed body { height: 100%; }
+html.layout-framed body { background: var(--surface-2); display: flex; justify-content: center; }
+.layout-frame { height: 100%; border: none; border-inline: 1px solid var(--border-strong); background: var(--surface-0); max-width: 100%; }
+
+/* ---------------------------------------------------------------------------
+   "I'm Old" mode (js/oldmode.js): full screen, very large type, phones upright.
+   Fixed header / bar / footer; the view fills the rest; nothing scrolls but the lists.
+   --------------------------------------------------------------------------- */
+@media (min-width: 701px) { .home-old { display: none; } }
+html.old-open, html.old-open body { overflow: hidden; overscroll-behavior: none; }
+.old {
+  position: fixed; inset: 0; z-index: 1000; height: 100vh; height: 100svh;
+  display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);
+  background: var(--surface-1); color: var(--text-primary); font-size: 22px; line-height: 1.3;
+  overflow: hidden; touch-action: pan-x pan-y; overscroll-behavior: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+@supports (height: 100dvh) { .old { height: 100dvh; } }
+.old[hidden] { display: none; }
+.old button { font: inherit; color: inherit; }
+.old-head { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem 0.4rem 1rem; border-bottom: 3px solid var(--text-primary); }
+.old-head h2 { flex: 1; margin: 0; font-size: 1.6rem; font-weight: 800; }
+.old-x {
+  flex: none; width: 3.2rem; height: 3.2rem; border-radius: 50%; border: 4px solid var(--text-primary);
+  background: var(--surface-1); font-size: 1.6rem !important; font-weight: 900; line-height: 1; padding: 0; cursor: pointer;
+}
+.old-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.4rem; padding: 0.4rem 0.6rem; }
+.old-pill {
+  display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 0.25rem 0.6rem;
+  border: 3px solid var(--text-primary); border-radius: 12px; background: var(--surface-2); cursor: pointer; text-align: left;
+}
+.old-pill { justify-content: center; min-height: 3.2rem; }
+.old-bar { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.old-pill b { font-size: 1.3rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.old-pill-k { font-size: 0.8rem; font-weight: 700; color: var(--text-secondary); }
+.old-main { display: block; width: 100%; box-sizing: border-box; position: relative; min-height: 0; overflow: hidden; padding: 0.3rem 0.8rem; }
+.old-view { height: 100%; display: flex; flex-direction: column; gap: 0.6rem; min-height: 0; }
+.old-center { justify-content: center; }
+.old-text { font-size: 1.65rem; line-height: 1.35; margin: 0; }
+.old-lead { font-size: 1.3rem; margin: 0; }
+.old-big { font-size: 1.7rem; font-weight: 700; margin: 1rem 0; }
+.old-note { font-size: 1.05rem; margin: 0; color: var(--text-secondary); }
+.old-nowrap { white-space: nowrap; }
+/* Values the user can change, as buttons inside the sentence (same look as the bar's buttons). */
+.old-inline {
+  display: inline; padding: 0 0.35rem; margin: 0 0.1rem; border: 3px solid var(--text-primary); border-radius: 10px;
+  background: var(--surface-2); color: var(--text-primary); font: inherit; font-weight: 800 !important; cursor: pointer;
+  box-decoration-break: clone; -webkit-box-decoration-break: clone; line-height: 1.5;
+}
+.old-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.4rem 0.6rem; border-top: 3px solid var(--text-primary); }
+.old-arrow {
+  width: 6.5rem; height: 4.2rem; border-radius: 16px; border: none; cursor: pointer;
+  background: var(--text-primary); color: var(--surface-1) !important; font-size: 2.8rem !important; font-weight: 900; line-height: 1;
+}
+/* Never dimmed: full contrast whatever the state (hover, press, focus, disabled). */
+.old-arrow, .old-arrow:hover, .old-arrow:active, .old-arrow:focus, .old-arrow:disabled {
+  opacity: 1 !important; filter: none !important; background: var(--text-primary) !important; color: var(--surface-1) !important;
+}
+.old-count { font-size: 1rem; font-weight: 700; color: var(--text-secondary); }
+.old-turn { display: none; }
+@media (orientation: landscape) {
+  .old > :not(.old-turn) { display: none !important; }
+  .old { grid-template-rows: 1fr; }
+  .old-turn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; font-size: 2.4rem; font-weight: 800; text-align: center; padding: 1rem; }
+  .old-turn-icon { font-size: 4rem; transform: rotate(90deg); }
+}
+/* Sheets: the time box and the covariate list */
+.old-sheet { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; background: var(--surface-1); padding: 0.6rem; gap: 0.6rem; }
+.old-sheet[hidden] { display: none; }
+.old-sheet-head { display: flex; align-items: center; }
+.old-sheet-head h3 { flex: 1; margin: 0; font-size: 1.8rem; }
+.old-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0.6rem; overscroll-behavior: contain; }
+.old-item { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 0.8rem 1rem; border: 3px solid var(--border-strong); border-radius: 14px; background: var(--surface-2); cursor: pointer; }
+.old-item b { font-size: 1.7rem; }
+.old-item span { font-size: 1.05rem; color: var(--text-secondary); }
+.old-item[aria-pressed="true"] { border: 5px solid var(--accent); }
+.old-item:disabled { opacity: 0.5; }
+.old-timebox { display: flex; flex-direction: column; gap: 1rem; }
+.old-label { display: flex; flex-direction: column; gap: 0.5rem; font-size: 1.3rem; font-weight: 700; }
+.old-date { font: inherit; font-size: 1.8rem; padding: 0.5rem; border: 3px solid var(--text-primary); border-radius: 12px; background: var(--surface-1); color: var(--text-primary); }
+.old-go { font-size: 1.5rem !important; font-weight: 800; padding: 0.7rem 1rem; border-radius: 14px; border: none; background: var(--accent); color: var(--accent-ink) !important; cursor: pointer; }
+.old-go.is-alt { background: var(--surface-2); color: var(--text-primary) !important; border: 3px solid var(--text-primary); font-size: 1.2rem !important; padding: 0.5rem 0.6rem; }
+.old-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.old-row > * { flex: 1; }
+/* High tides table */
+.old-table { width: 100%; border-collapse: collapse; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.old-table th { font-size: 0.95rem; text-align: right; padding: 0.2rem 0.25rem; border-bottom: 3px solid var(--text-primary); }
+.old-table td { text-align: right; padding: 0.35rem 0.25rem; border-bottom: 1px solid var(--border-strong); font-weight: 700; }
+.old-table th:first-child, .old-table td.is-time { text-align: left; white-space: nowrap; }
+.old-table td.is-fc, .old-key .is-fc { color: var(--critical); font-style: italic; }
+.old-now td { text-align: center !important; font-size: 1rem; color: var(--accent); padding: 0.15rem; }
+.old-key { margin: 0; font-size: 0.95rem; }
+.old-key-obs { font-weight: 700; }
+/* Forecast boxes */
+.old-fc { gap: 0.5rem; }
+.old-fc-box { flex: 1; min-height: 0; overflow: hidden; border: 3px solid var(--border-strong); border-left-width: 12px; border-radius: 14px; padding: 0.4rem 0.7rem; }
+.old-fc-box.lvl-edge-low { border-left-color: var(--good); }
+.old-fc-box.lvl-edge-elevated { border-left-color: var(--warning); }
+.old-fc-box.lvl-edge-high { border-left-color: var(--critical); }
+.old-fc-head { display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; font-size: 1.35rem; }
+.old-fc-head .lvl { font-size: 1.1rem; }
+.old-fc-box p { margin: 0.2rem 0 0; font-size: 1.1rem; line-height: 1.25; }
+/* Anomaly bars */
+.old-huge-inline { font-size: 1.9rem; white-space: nowrap; }
+.old-bars { display: flex; flex-direction: column; gap: 0.8rem; }
+.old-bar-lab { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 1.35rem; }
+.old-bar-lab span { font-variant-numeric: tabular-nums; }
+.old-track { height: 1.6rem; background: var(--surface-2); border-radius: 8px; overflow: hidden; }
+.old-fill { height: 100%; border-radius: 8px; }
+/* Plot views */
+.old-plotview { gap: 0.3rem; }
+.old-plotview .slide-wrap { flex: 1; min-height: 0; min-width: 0; }
+.old-plot { min-height: 0; }
+.old .slide-ring { width: 30px; height: 30px; margin: -15px 0 0 -15px; border-width: 3px; }
+.old .slide-note { font-size: 1.2rem; }
+.old-vals { display: flex; gap: 0.4rem; }
+.old-val { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 0.3rem; border: 3px solid var(--c); border-radius: 12px; background: var(--surface-2); cursor: pointer; }
+.old-val b { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.old-val-k, .old-val-u { font-size: 0.85rem; font-weight: 700; color: var(--text-secondary); }
+.old-pop {
+  position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border: 10px solid var(--c); background: var(--surface-1); cursor: pointer;
+}
+.old-pop-k { font-size: 2.6rem; font-weight: 800; }
+.old-pop-v { font-size: 7rem; font-weight: 900; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.old-pop-u { font-size: 2.6rem; font-weight: 700; color: var(--text-secondary); }
+/* The pinch prompt on the Home tab */
+.old-prompt {
+  position: fixed; left: 0.6rem; right: 0.6rem; bottom: 1rem; z-index: 999; display: flex; flex-direction: column; align-items: center; gap: 0.8rem;
+  padding: 1.2rem; border: 4px solid var(--text-primary); border-radius: 18px; background: var(--surface-1); box-shadow: 0 6px 30px rgba(0, 0, 0, 0.35);
+}
+.old-prompt[hidden] { display: none; }
+.old-prompt p { margin: 0; font-size: 2rem; font-weight: 800; text-align: center; line-height: 1.2; }
+.old-prompt-btn.home-old { margin: 0; padding: 0.6rem 1.4rem; display: inline-flex; }
+.old-prompt-btn.home-old svg { width: 90px; height: 42px; }
+.old-prompt-btn.home-old span { font-size: 1.6rem; display: inline; }
+.old-prompt-no { background: none; border: none; color: var(--text-secondary); font-size: 0.9rem; text-decoration: underline; cursor: pointer; }

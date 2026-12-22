@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tide Cycle Explorer</title>
   <meta name="description" content="Compare observed water level (CDEC or NOAA) with NOAA tide predictions over complete tidal cycles.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23257de0'/%3E%3Cpath d='M3 19c3.2 0 3.2-5 6.5-5s3.3 5 6.5 5 3.2-5 6.5-5 3.3 5 6.5 5' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="css/app.css">
+  <script src="js/layout.js"></script>
   <script>
     // Apply the saved theme before first paint.
     try {
@@ -19,20 +21,22 @@
   <a class="skip-link" href="#results">Skip to results</a>
   <header class="app-header">
     <div class="brand">
-      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7"/><path d="M3 19c3.2 0 3.2-5 6.5-5s3.3 5 6.5 5 3.2-5 6.5-5 3.3 5 6.5 5"/></svg>
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7"/><path d="M2.0 9.5L2.9 11.9L3.9 14.6L4.8 17.3L5.7 19.5L6.7 20.9L7.6 21.3L8.5 20.8L9.5 19.4L10.4 17.5L11.3 15.5L12.3 13.9L13.2 12.9L14.1 12.7L15.1 13.5L16.0 15.0L16.9 17.1L17.9 19.4L18.8 21.3L19.7 22.6L20.7 23.0L21.6 22.2L22.5 20.5L23.5 18.0L24.4 15.0L25.3 12.0L26.3 9.6L27.2 7.9L28.1 7.3L29.1 7.9L30.0 9.5"/></svg>
       <div>
         <h1>Tide Cycle Explorer</h1>
-        <p class="subtitle" id="site-subtitle">Observed water level vs predicted tide, cycle by cycle</p>
+        <p class="subtitle" id="site-subtitle">Observed water level vs tide only, cycle by cycle</p>
       </div>
     </div>
     <div class="header-actions">
-      <button type="button" class="ghost" id="btn-copy-link" title="Copy a link to this exact view">Copy link</button>
-      <button type="button" class="ghost" id="btn-settings" title="Data access, theme and cache">Settings</button>
+      <button type="button" class="ghost icon-btn" id="btn-copy-link" title="Copy a link to this exact view" aria-label="Share: copy a link to this view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span class="btn-word">Share</span></button>
+      <button type="button" class="ghost icon-btn" id="btn-help" title="How the app works (Documentation tab)" aria-label="Help: open the Documentation tab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.9v.5"/><circle class="fill" cx="12" cy="17" r="0.6"/></svg><span class="btn-word">Help</span></button>
+      <button type="button" class="ghost icon-btn" id="btn-settings" title="Layout, data access, theme and cache" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="btn-word">Settings</span></button>
     </div>
   </header>
 
   <nav class="tabs" role="tablist" aria-label="Pages">
-    <button type="button" class="tab" role="tab" id="tab-explorer" aria-controls="page-explorer" aria-selected="true">Explorer</button>
+    <button type="button" class="tab" role="tab" id="tab-home" aria-controls="page-home" aria-selected="true">Home</button>
+    <button type="button" class="tab" role="tab" id="tab-explorer" aria-controls="page-explorer" aria-selected="false">Explorer</button>
     <button type="button" class="tab" role="tab" id="tab-mech" aria-controls="page-mech" aria-selected="false">Mechanisms</button>
     <button type="button" class="tab" role="tab" id="tab-forecast" aria-controls="page-forecast" aria-selected="false">Forecasting</button>
     <button type="button" class="tab" role="tab" id="tab-docs" aria-controls="page-docs" aria-selected="false">Documentation</button>
@@ -44,7 +48,88 @@
     <a href="http://localhost:8080/">http://localhost:8080/</a>.
   </div>
 
-  <main id="page-explorer" role="tabpanel" aria-labelledby="tab-explorer">
+  <main id="page-home" class="home" role="tabpanel" aria-labelledby="tab-home" tabindex="-1">
+    <button type="button" class="card home-header" id="home-header" aria-haspopup="dialog" title="Details about the data">
+      <h2 id="home-title">Van Sickle Island Overview</h2>
+      <span class="home-sub" id="home-sub">Mallard gauge · loading…</span>
+    </button>
+
+    <div class="home-sticky">
+      <div class="home-controls" role="toolbar" aria-label="Home plot controls">
+        <div class="seg" role="group" aria-label="Water level shown as">
+          <button type="button" data-home-view="level" aria-pressed="true" title="Water level, ft NAVD88">Level</button>
+          <button type="button" data-home-view="anomaly" aria-pressed="false" title="Observed (or forecast) minus tide only">Anomaly</button>
+        </div>
+        <button type="button" class="home-btn" id="home-cov" aria-haspopup="dialog" title="Choose the lower panel"><span class="home-btn-k">Covariate</span><span class="home-cov-name" id="home-cov-name">Barometer</span></button>
+        <div class="home-cal-wrap">
+          <button type="button" class="home-btn home-icon" id="home-cal" aria-haspopup="true" aria-expanded="false" title="Choose a day" aria-label="Choose a day">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="12" rx="2"/><path d="M1.5 6.5h13M5 1v3M11 1v3"/></svg>
+          </button>
+          <div class="home-pop" id="home-cal-pop" hidden>
+            <label>Show a day (from 12:00)<input type="date" id="home-date"></label>
+            <button type="button" id="home-latest">Reset to most recent</button>
+          </div>
+        </div>
+        <button type="button" class="home-btn home-old" id="home-old" title="I'm Old: bigger and simpler">
+          <svg viewBox="0 0 42 20" aria-hidden="true"><circle cx="10" cy="11" r="7.5"/><circle cx="32" cy="11" r="7.5"/><path d="M17.5 10q3.5-3 7 0M2.5 9.5 0.8 5M39.5 9.5l1.7-4.5"/></svg>
+          <span>I’m Old</span>
+        </button>
+      </div>
+      <div class="home-readout" id="home-readout" aria-live="polite"><p class="muted">Loading…</p></div>
+    </div>
+
+    <section class="card home-hero" aria-label="Water level plot">
+      <div id="home-plot" class="plot home-plot" role="img" aria-label="Water level at Mallard Island and a covariate, sliding behind a fixed time marker"></div>
+      <div class="home-legend" id="home-legend"></div>
+      <div class="home-split-box" id="home-split-box">
+        <h3 class="home-split-title">Anomaly split at each high tide</h3>
+        <div class="home-split-readout" id="home-split-readout"></div>
+        <div id="home-split" class="plot home-split" role="img" aria-label="The anomaly at each high tide split into its causes"></div>
+        <div class="home-legend" id="home-split-legend"></div>
+      </div>
+      <p class="hint" data-touch-hint="Swipe sideways to move in time · tap a time to bring it to the middle · tap the Anomaly line to open the Mechanisms tab">Drag, Shift + wheel or use ← → to move in time · click a time to bring it to the middle · click the Anomaly line to open the Mechanisms tab</p>
+    </section>
+
+    <dialog id="home-details" aria-labelledby="home-details-title">
+      <div class="dialog-body">
+        <h2 id="home-details-title">Van Sickle Island: the data</h2>
+        <ul class="home-details-list" id="home-details-list"></ul>
+        <div class="dialog-actions"><button type="button" id="home-details-close">Close</button></div>
+      </div>
+    </dialog>
+    <dialog id="home-cov-dialog" aria-labelledby="home-cov-title">
+      <div class="dialog-body">
+        <h2 id="home-cov-title">Lower panel (covariate)</h2>
+        <div class="home-cov-list" id="home-cov-list" role="radiogroup" aria-labelledby="home-cov-title"></div>
+        <div class="dialog-actions"><button type="button" id="home-cov-close">Close</button></div>
+      </div>
+    </dialog>
+
+    <section class="card" aria-labelledby="home-fc-title">
+      <h2 id="home-fc-title">Forecast</h2>
+      <p class="hint" id="home-fc-note" hidden>The forecasts are for the coming days, not the day shown above.</p>
+      <div class="fc-status-grid" id="home-fc"></div>
+    </section>
+
+    <section class="card home-more" aria-label="The other tabs">
+      <a href="?" class="home-tile" data-home-tab="explorer"><b>Explorer ›</b><span id="home-more-explorer">Compare the water level with one tidal cycle earlier.</span></a>
+      <a href="#mech" class="home-tile" data-home-tab="mech"><b>Mechanisms ›</b><span id="home-more-mech">What raises or lowers the water level.</span></a>
+      <a href="#forecast" class="home-tile" data-home-tab="forecast"><b>Forecasting ›</b><span>Water level, Pacific lows, reservoirs and rivers for the coming days.</span></a>
+      <a href="#docs" class="home-tile" data-home-tab="docs"><b>Documentation ›</b><span>How the app works and where the data come from.</span></a>
+    </section>
+
+    <!-- Phones have no tab bar: these buttons lead to the other tabs. -->
+    <nav class="home-nav" aria-label="Pages">
+      <a href="?" class="home-nav-btn" data-home-tab="explorer">Explorer</a>
+      <a href="#mech" class="home-nav-btn" data-home-tab="mech">Mechanisms</a>
+      <a href="#forecast" class="home-nav-btn" data-home-tab="forecast">Forecasting</a>
+      <a href="#docs" class="home-nav-btn" data-home-tab="docs">Documentation</a>
+      <button type="button" class="home-nav-btn" data-open-settings>Settings</button>
+    </nav>
+  </main>
+
+  <main id="page-explorer" role="tabpanel" aria-labelledby="tab-explorer" hidden>
+    <a href="#home" class="back-home" data-home-tab="home">← Home</a>
     <section class="card controls" aria-label="Analysis controls">
       <div class="control-row">
         <label class="field site-field">
@@ -92,7 +177,7 @@
           <input type="datetime-local" id="cmp-main-input" class="moment-input" step="60">
           <div class="button-group moment-actions">
             <button type="button" id="btn-cmp-auto" aria-pressed="true">Tide-phase match</button>
-            <button type="button" id="btn-cmp" aria-haspopup="dialog" title="Choose the comparison point in a window with a preview of the predicted tide">Preview…</button>
+            <button type="button" id="btn-cmp" aria-haspopup="dialog" title="Choose the comparison point in a window with a preview of the tide-only level">Preview…</button>
           </div>
           <span class="moment-note" id="cmp-note"></span>
           <div class="moment-shift">
@@ -136,7 +221,7 @@
           <select id="view-select"></select>
         </label>
         <label class="field">
-          <span class="field-label">Align predictions</span>
+          <span class="field-label">Align tide-only curve</span>
           <select id="align-select"></select>
         </label>
         <label class="field" id="offset-field" hidden>
@@ -187,7 +272,7 @@
           <p class="table-note">* the extreme falls at a cycle boundary, so the true high or low may lie just outside the cycle.</p>
         </div>
         <div class="card wide">
-          <h2>High and low tides: predicted vs observed</h2>
+          <h2>High and low tides: tide only vs observed</h2>
           <div id="table-events"></div>
         </div>
       </section>
@@ -203,6 +288,7 @@
   </main>
 
   <main id="page-mech" class="mech" role="tabpanel" aria-labelledby="tab-mech" tabindex="-1" hidden>
+    <a href="#home" class="back-home" data-home-tab="home">← Home</a>
     <section class="card controls" aria-label="Mechanism controls">
       <div class="control-row">
         <label class="field site-field">
@@ -264,17 +350,17 @@
       <section class="card figure-card" aria-labelledby="mech-title">
         <div class="figure-head">
           <div>
-            <h2 id="mech-title">What makes the water level differ from the predicted tide</h2>
+            <h2 id="mech-title">What makes the water level differ from the tide-only level</h2>
             <p class="figure-sub" id="mech-sub"></p>
           </div>
         </div>
-        <div id="mech-plot" class="plot" role="img" aria-label="Water level, observed minus predicted split into mechanisms, the split at each high tide, and the drivers, with the time of interest marked"></div>
-        <p class="hint">Observed − predicted is split into the coastal sea level (El Niño, Kelvin waves), the ocean signal arriving through the Golden Gate, air pressure, Delta outflow, and what is left (unexplained). Each panel has its own legend: click an entry to show or hide that line · <span data-touch-hint="tap the plot to see the values at that time · drag sideways to move in time">drag to zoom · double-click to reset</span></p>
+        <div id="mech-plot" class="plot" role="img" aria-label="Water level, non-tidal (observed minus tide) split into mechanisms, the split at each high tide, and the drivers, with the time of interest marked"></div>
+        <p class="hint">Non-tidal (observed − tide) is split into the coastal sea level (El Niño, Kelvin waves), the ocean signal arriving through the Golden Gate, air pressure, Delta outflow, and what is left (unexplained). Each panel has its own legend: click an entry to show or hide that line · <span data-touch-hint="tap the plot to see the values at that time · drag sideways to move in time">drag to zoom · double-click to reset</span></p>
       </section>
 
       <section class="tables-grid">
         <div class="card wide">
-          <h2>High tides: observed − predicted, by mechanism</h2>
+          <h2>High tides: non-tidal (observed − tide), by mechanism</h2>
           <div id="mech-tides"></div>
         </div>
         <div class="card wide">
@@ -293,12 +379,14 @@
   </main>
 
   <main id="page-forecast" class="forecast" role="tabpanel" aria-labelledby="tab-forecast" tabindex="-1" hidden>
-    <section class="card fc-bg" aria-labelledby="fc-bg-title">
-      <div class="figure-head">
+    <a href="#home" class="back-home" data-home-tab="home">← Home</a>
+    <section class="card fc-bg" id="fc-bg" data-fold="bg" aria-labelledby="fc-bg-title">
+      <div class="figure-head chead">
         <h2 id="fc-bg-title">Background</h2>
+        <button type="button" class="ghost fc-fold" aria-controls="fc-bg" aria-expanded="true" title="Show or hide this box">▾</button>
         <label class="fc-flood-pick" title="Water level at the Mallard Island gauge that the forecasts are compared with. Saved in this browser.">
           Flooding level
-          <input type="number" id="fc-flood" inputmode="decimal" step="0.05" min="0" max="20" value="7.84" aria-describedby="fc-flood-note">
+          <input type="number" id="fc-flood" inputmode="decimal" step="0.01" min="0" max="20" value="7.84" aria-describedby="fc-flood-note">
           ft NAVD88
           <button type="button" class="ghost" id="fc-flood-reset" title="Back to 7.84 ft, the 2017 and 2019 level" hidden>Reset</button>
         </label>
@@ -328,19 +416,19 @@
     </section>
 
     <div class="results">
-      <section class="card" id="fc-level" aria-labelledby="fc-level-title">
-        <h2 id="fc-level-title">Water level: the river forecast center’s forecast</h2>
+      <section class="card" id="fc-level" data-fold="level" aria-labelledby="fc-level-title">
+        <div class="chead"><h2 id="fc-level-title">Water Level Forecast</h2><button type="button" class="ghost fc-fold" aria-controls="fc-level" aria-expanded="true" title="Show or hide this box">▾</button></div>
         <div id="fc-level-summary" aria-live="polite"><p class="muted">Loading…</p></div>
-        <div id="fc-level-plot" class="plot fc-plot" role="img" aria-label="Observed water level, CNRFC forecast, predicted tide and the flooding level"></div>
+        <div id="fc-level-plot" class="plot fc-plot" role="img" aria-label="Observed water level, CNRFC forecast, tide only and the flooding level"></div>
         <div id="fc-level-table"></div>
         <p class="muted fc-links">Sources: <a href="https://www.cnrfc.noaa.gov/graphicalRVF.php?id=MLIC1" target="_blank" rel="noopener">CNRFC forecast for Mallard Island (MLIC1)</a> · <a href="https://water.noaa.gov/gauges/MLIC1" target="_blank" rel="noopener">NWS water prediction service</a> · <a href="https://tidesandcurrents.noaa.gov/ofs/sfbofs/sfbofs.html" target="_blank" rel="noopener">NOAA San Francisco Bay forecast model (SFBOFS)</a>, a second, independent water level forecast.</p>
       </section>
 
-      <section class="card" id="fc-weather" aria-labelledby="fc-weather-title">
-        <h2 id="fc-weather-title">Weather: lows over the North Pacific</h2>
+      <section class="card" id="fc-weather" data-fold="weather" aria-labelledby="fc-weather-title">
+        <div class="chead"><h2 id="fc-weather-title">Weather: lows over the North Pacific</h2><button type="button" class="ghost fc-fold" aria-controls="fc-weather" aria-expanded="true" title="Show or hide this box">▾</button></div>
         <div id="fc-weather-summary" aria-live="polite"><p class="muted">Loading…</p></div>
         <div id="fc-weather-table"></div>
-        <h3>Air pressure at San Francisco</h3>
+        <h3>Air Pressure Forecast</h3>
         <div id="fc-pressure-summary"></div>
         <div id="fc-pressure-plot" class="plot fc-plot fc-plot-small" role="img" aria-label="Observed and forecast air pressure"></div>
         <div id="fc-nws"></div>
@@ -354,8 +442,8 @@
         <p class="muted fc-attrib">Pressure forecasts: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (<a href="https://open-meteo.com/en/licence" target="_blank" rel="noopener">CC BY 4.0</a>), GFS and ECMWF models; lows located and classified by this app. Observed pressure: NOAA 9415144 Port Chicago.</p>
       </section>
 
-      <section class="card" id="fc-rivers" aria-labelledby="fc-rivers-title">
-        <h2 id="fc-rivers-title">Reservoirs and rivers</h2>
+      <section class="card" id="fc-rivers" data-fold="rivers" aria-labelledby="fc-rivers-title">
+        <div class="chead"><h2 id="fc-rivers-title">Reservoirs and rivers</h2><button type="button" class="ghost fc-fold" aria-controls="fc-rivers" aria-expanded="true" title="Show or hide this box">▾</button></div>
         <div id="fc-rivers-summary" aria-live="polite"><p class="muted">Loading…</p></div>
         <div id="fc-res-table"></div>
         <h3>Delta outflow, the past days and the next</h3>
@@ -368,6 +456,7 @@
   </main>
 
   <main id="page-docs" class="docs docs-layout" role="tabpanel" aria-labelledby="tab-docs" tabindex="-1" hidden>
+    <a href="#home" class="back-home" data-home-tab="home">← Home</a>
     <nav class="docs-toc" aria-label="Documentation contents">
       <details class="docs-toc-box" open>
         <summary>Contents</summary>
@@ -385,12 +474,13 @@
               <li><a href="#docs/calc-cmp">The comparison point</a></li>
               <li><a href="#docs/calc-range">The plot range</a></li>
               <li><a href="#docs/calc-shift">Is anything moved up or down?</a></li>
-              <li><a href="#docs/calc-align">Aligning predictions</a></li>
+              <li><a href="#docs/calc-align">Aligning the tide-only curve</a></li>
               <li><a href="#docs/calc-views">Difference and change views</a></li>
               <li><a href="#docs/calc-anomaly">Water level anomaly</a></li>
               <li><a href="#docs/calc-other">Other quantities</a></li>
             </ol>
           </li>
+          <li><a href="#docs/home">Home tab</a></li>
           <li><a href="#docs/mech">Mechanisms tab</a></li>
           <li><a href="#docs/forecast">Forecasting tab</a></li>
           <li><a href="#docs/sites">Sites and their sources</a></li>
@@ -408,39 +498,42 @@
           <li><b>San Francisco Bay sites</b> (San Francisco, Richmond, Alameda, Redwood City): observed water level and predictions both from the same NOAA station, in feet MLLW. These need no CDEC data.</li>
           <li><b>Your own sites</b> (Site → Add a custom site…): any NOAA prediction station, with observed data from NOAA water level at that station, a CDEC sensor, or none.</li>
         </ul>
-        <p>Three tabs share the site and time zone:</p>
+        <p>Four tabs share the site and time zone, after the Home tab:</p>
         <ul>
+          <li><b>Home</b>, the start page: Van Sickle Island at a glance (<a href="#docs/home">details</a>).</li>
           <li><b>Explorer</b>: the comparison above, with a plot, a summary and tables.</li>
-          <li><b>Mechanisms</b>: observed − predicted over 3 to 30 days, split into the coastal sea level, the ocean signal through the Golden Gate, air pressure, Delta outflow and the rest (<a href="#docs/mech">details</a>).</li>
+          <li><b>Mechanisms</b>: non-tidal (observed − tide) over 3 to 30 days, split into the coastal sea level, the ocean signal through the Golden Gate, air pressure, Delta outflow and the rest (<a href="#docs/mech">details</a>).</li>
           <li><b>Forecasting</b>: the coming days at Van Sickle Island, from river forecasts, Pacific lows and reservoir releases (<a href="#docs/forecast">details</a>).</li>
         </ul>
+        <p>On a phone there is no row of tabs: the buttons at the end of the Home tab open the others, and <b>← Home</b> at the top of each leads back. Top right are <b>Share</b> (opens the phone's share sheet, or copies a link to this view on a computer), <b>Help</b> (this tab) and <b>Settings</b>; on a phone they show as icons only.</p>
       </section>
 
       <section class="card" id="doc-use" aria-labelledby="use-title">
         <h2 id="use-title">Using the app</h2>
         <h3>Time of interest</h3>
-        <p>By default the latest reading; it follows new readings every 5 minutes until you choose another time. Set it with the date and time field, <b>Latest reading</b> or <b>Now</b>, <b>Shift time of interest to…</b> the next, prior or closest HHW, LLW, LHW or HLW (each choice shows how far away it is, for example “LHW (+06:29)”), or the step buttons (±15 min, ±1 h, ±1 tidal cycle). A time in the future shows predictions only.</p>
+        <p>By default the latest reading; it follows new readings every 5 minutes until you choose another time. Set it with the date and time field, <b>Latest reading</b> or <b>Now</b>, <b>Shift time of interest to…</b> the next, prior or closest HHW, LLW, LHW or HLW (each choice shows how far away it is, for example “LHW (+06:29)”), or the step buttons (±15 min, ±1 h, ±1 tidal cycle). A time in the future shows tide only.</p>
         <h3>Comparison point</h3>
-        <p>By default found by <b>Tide-phase match</b> (<a href="#docs/calc-cmp">how</a>). Its row has the same controls as the time of interest, so the two line up. <b>Preview…</b> opens a window with the predicted tide around the point and the tide around the time of interest laid over it (dashed): where the curves line up, the point is at the same point in the tide; click the preview to move the point there, or <b>Move by</b> any number of hours. A chosen point is kept as an interval before the time of interest (1 hour to 7 days), so it moves along when a new reading arrives. The note beside each date says how the moment was set, for example “Wednesday (yesterday) · 24 h 41 min before · tide-phase match”.</p>
+        <p>By default found by <b>Tide-phase match</b> (<a href="#docs/calc-cmp">how</a>). Its row has the same controls as the time of interest, so the two line up. <b>Preview…</b> opens a window with the tide-only level around the point and the tide around the time of interest laid over it (dashed): where the curves line up, the point is at the same point in the tide; click the preview to move the point there, or <b>Move by</b> any number of hours. A chosen point is kept as an interval before the time of interest (1 hour to 7 days), so it moves along when a new reading arrives. The note beside each date says how the moment was set, for example “Wednesday (yesterday) · 24 h 41 min before · tide-phase match”.</p>
         <h3>Plot</h3>
         <ul>
           <li>Click a legend entry to show or hide its line; drag across the plot to zoom in, and double-click to reset. <b>Fit range</b>, <b>Current cycle</b>, <b>±6 h</b> and <b>Zoom out</b> sit above it. Changing the site keeps every setting except the zoom.</li>
           <li><b>Touch screens</b>: tap the plot to see every line’s value at that time (under the plot, or at the bottom of the screen on a phone); swipe up or down to scroll past it; drag sideways to move in time. Nothing zooms by gesture, so use the buttons. The Mechanisms tab works the same way.</li>
+          <li><b>On a phone</b> (Explorer and Mechanisms): the settings box shows only the site and the time of interest; <b>More settings ▸</b> opens the rest (the tab remembers your choice). Each table row is a card with one labelled line per value.</li>
           <li><b>Plot range</b>: tidal cycles before and after the time of interest (<a href="#docs/calc-range">details</a>); tick <b>Measure from the comparison point</b> to count from there instead.</li>
-          <li><b>View</b> (<a href="#docs/calc-views">details</a>), <b>Align predictions</b> (<a href="#docs/calc-align">details</a>), the <b>covariates</b> (panels under the plot on the same time axis, the <a href="#docs/calc-anomaly">water level anomaly</a> first) and <b>Moon phase</b>.</li>
+          <li><b>View</b> (<a href="#docs/calc-views">details</a>), <b>Align tide-only curve</b> (<a href="#docs/calc-align">details</a>), the <b>covariates</b> (panels under the plot on the same time axis, the <a href="#docs/calc-anomaly">water level anomaly</a> first) and <b>Moon phase</b>.</li>
         </ul>
         <h3>Summary, tables and sharing</h3>
         <ul>
           <li>The <b>Summary</b> opens into bullet points, starting with the headline (the reading, the change since the comparison point, and the part the tide does not explain). The app remembers whether it is open.</li>
-          <li>Tables: the values at the time of interest, the comparison point and earlier cycles; the covariates; each cycle’s minimum and maximum; and predicted against observed high and low tides. <b>About the data</b> says where each series comes from and how it reached this page.</li>
-          <li><b>Copy link</b> (top right) copies a link to exactly this view; <b>Download plotted data (CSV)</b> saves the plotted values.</li>
-          <li>The <b>data status dot</b> (lower right) shows downloads while they run and any problem; open it for the list. <b>Settings</b> has the theme, a CORS proxy for live CDEC data, and a button to clear cached downloads.</li>
+          <li>Tables: the values at the time of interest, the comparison point and earlier cycles; the covariates; each cycle’s minimum and maximum; and tide-only against observed high and low tides. <b>About the data</b> says where each series comes from and how it reached this page.</li>
+          <li><b>Share</b> (top right) copies a link to exactly this view; <b>Download plotted data (CSV)</b> saves the plotted values.</li>
+          <li>The <b>data status dot</b> (lower right) shows downloads while they run and any problem; open it for the list. <b>Settings</b> has the layout (Auto follows the screen; Mobile, Tablet or Desktop shows that layout on any screen), the theme, a CORS proxy for live CDEC data, and a button to clear cached downloads.</li>
         </ul>
         <h3>Adding a site</h3>
-        <p><b>Site → Add a custom site…</b>: enter a NOAA prediction station and choose the observed data: NOAA water level at that station, a CDEC sensor, or none (predictions only). The site is saved in this browser only. To add a site for everyone, it goes into the app’s configuration (<code>js/config.js</code>; see the README).</p>
+        <p><b>Site → Add a custom site…</b>: enter a NOAA prediction station and choose the observed data: NOAA water level at that station, a CDEC sensor, or none (tide only). The site is saved in this browser only. To add a site for everyone, it goes into the app’s configuration (<code>js/config.js</code>; see the README).</p>
 
         <h3 id="doc-use-links">Links to a view</h3>
-        <p><b>Copy link</b> writes these for you. Every part is optional.</p>
+        <p><b>Share</b> writes these for you. Every part is optional.</p>
         <div class="table-wrap">
           <table class="data-table compact">
             <thead><tr><th scope="col">Parameter</th><th scope="col">Values</th></tr></thead>
@@ -472,8 +565,8 @@
             <tbody>
               <tr><th scope="row">Observed water level, Delta sites (ft NAVD88)</th><td>CDEC river stage, sensor 1: MAL Mallard Island, ANH Antioch, MRZ Martinez, RVB Rio Vista, CSE Collinsville</td><td>15 min</td><td>CDEC (see below)</td></tr>
               <tr><th scope="row">Observed water level, bay sites (ft MLLW)</th><td>NOAA water level: 9414290 San Francisco, 9414863 Richmond, 9414750 Alameda, 9414523 Redwood City</td><td>6 min</td><td>NOAA, live</td></tr>
-              <tr><th scope="row">Predicted tide (ft, the station’s datum)</th><td>NOAA predictions at each site’s station: 9415112 Mallard Island, 9415064 Antioch, 9415102 Martinez, 9415316 Rio Vista, 9415176 Collinsville (highs and lows only), and the four bay stations</td><td>6 min, plus the predicted highs and lows</td><td>NOAA, live</td></tr>
-              <tr><th scope="row">Water level anomaly (ft)</th><td>Calculated: observed − predicted at the site. Where the site has none, NOAA observed − predicted at 9415144 Port Chicago (Delta sites) or 9414290 San Francisco (bay sites)</td><td>as the observed data</td><td>Calculated in the browser; the alternative site from NOAA, live</td></tr>
+              <tr><th scope="row">Tide only (ft, the station’s datum)</th><td>NOAA predictions at each site’s station: 9415112 Mallard Island, 9415064 Antioch, 9415102 Martinez, 9415316 Rio Vista, 9415176 Collinsville (highs and lows only), and the four bay stations</td><td>6 min, plus the high and low tides</td><td>NOAA, live</td></tr>
+              <tr><th scope="row">Water level anomaly (ft)</th><td>Calculated: non-tidal (observed − tide) at the site. Where the site has none, NOAA non-tidal (observed − tide) at 9415144 Port Chicago (Delta sites) or 9414290 San Francisco (bay sites)</td><td>as the observed data</td><td>Calculated in the browser; the alternative site from NOAA, live</td></tr>
               <tr><th scope="row">Barometric pressure (mb)</th><td>NOAA: 9415144 Port Chicago for the Delta sites (9415102 Martinez-Amorco Pier for Martinez); each bay site’s own station</td><td>6 min</td><td>NOAA, live</td></tr>
               <tr><th scope="row">Wind speed and direction</th><td>Mallard Island: CDEC MAL, sensors 9 and 10 (mph). Other sites: NOAA wind (knots) at the pressure station above. Mallard Island switches to Port Chicago when CDEC has no data</td><td>15 min (CDEC), 6 min (NOAA)</td><td>CDEC or NOAA</td></tr>
               <tr><th scope="row">Air temperature (°F)</th><td>Mallard Island: CDEC MAL, sensor 4. Other sites: NOAA at the pressure station above (with the same switch)</td><td>15 min (CDEC), 6 min (NOAA)</td><td>CDEC or NOAA</td></tr>
@@ -513,7 +606,7 @@
       <section class="card" id="doc-calc">
         <h2>How the values are calculated</h2>
         <h3 id="doc-calc-cmp">The comparison point</h3>
-        <p>A tidal cycle averages 24 h 50 min but varies from about 23 to 26 hours. By default the comparison point is found by <b>tide-phase matching</b>: find where the time of interest falls between the predicted high and low around it (for example 40% of the way from LLW to LHW), then take the same fraction between the matching tides one tidal day earlier.</p>
+        <p>A tidal cycle averages 24 h 50 min but varies from about 23 to 26 hours. By default the comparison point is found by <b>tide-phase matching</b>: find where the time of interest falls between the high and low tide around it (for example 40% of the way from LLW to LHW), then take the same fraction between the matching tides one tidal day earlier.</p>
         <p>To compare with another moment, use the <b>Comparison point</b> row, which has the same controls as the time of interest:</p>
         <ul>
           <li>a date and time field;</li>
@@ -521,13 +614,13 @@
           <li>steps of one tidal cycle, one hour or 15 minutes;</li>
           <li><b>Tide-phase match</b>, which returns to the default.</li>
         </ul>
-        <p><b>Preview…</b> opens a window with the same controls, a field for the number of hours before the time of interest, and a move by any number of hours. Its preview shows the predicted tide around the point, with the tide around the time of interest moved back on top of it (dashed). Where the two curves line up, the comparison point is at the same point in the tide. Clicking the preview moves the point to that time.</p>
+        <p><b>Preview…</b> opens a window with the same controls, a field for the number of hours before the time of interest, and a move by any number of hours. Its preview shows the tide-only level around the point, with the tide around the time of interest moved back on top of it (dashed). Where the two curves line up, the comparison point is at the same point in the tide. Clicking the preview moves the point to that time.</p>
         <p>A chosen point is kept as an interval before the time of interest, between 1 hour and 7 days, so it moves with the time of interest, for example when a new reading arrives. Intervals over 26 hours are shown in days, hours and minutes. Earlier moments in the plot and tables are further multiples of that interval.</p>
         <h3 id="doc-calc-range">The plot range</h3>
         <p>The plot shows a number of tidal cycles before and after the time of interest: by default 2 before and 0.5 after. One tidal cycle here is the mean tidal day, 24 h 50 min. With <b>Measure from the comparison point</b> (the small check box under the sentence), the same numbers are counted from the comparison point instead, for example to look closely at a comparison point several days back. A time of interest or comparison point outside the range is named at the edge of the plot.</p>
         <p>The plot marks the time of interest, the comparison point and earlier moments at the same interval that fall in the range, at most one per tidal cycle of the range.</p>
         <h3 id="doc-calc-shift">Is anything moved up or down?</h3>
-        <p>Only the predictions, and only by one offset for the whole plot. Neither the comparison point’s reading nor its prediction is adjusted to match the time of interest: the tide’s own change between the two moments is subtracted instead.</p>
+        <p>Only the predictions, and only by one offset for the whole plot. Neither the comparison point’s reading nor its tide-only level is adjusted to match the time of interest: the tide’s own change between the two moments is subtracted instead.</p>
         <div class="table-wrap">
           <table class="data-table compact shift-table">
             <thead>
@@ -535,30 +628,30 @@
             </thead>
             <tbody>
               <tr><th scope="row">Observed readings, at every time including the time of interest and the comparison point</th><td>No</td><td>No</td><td>—</td></tr>
-              <tr><th scope="row">Predictions (the whole curve, highs and lows)</th><td>Yes: one offset, the same at every time (<b>Align predictions</b>)</td><td>No</td><td>Choose how the offset is found, or <b>None (as published)</b> to remove it</td></tr>
+              <tr><th scope="row">Predictions (the whole curve, highs and lows)</th><td>Yes: one offset, the same at every time (<b>Align tide-only curve</b>)</td><td>No</td><td>Choose how the offset is found, or <b>None (as published)</b> to remove it</td></tr>
               <tr><th scope="row">“Previous cycle” overlay lines (dotted)</th><td>No (beyond the offset of the line they copy)</td><td>Yes: forward by the comparison interval, so each sits under the moment it is compared with</td><td>Hide them in the legend</td></tr>
-              <tr><th scope="row">Observed change and predicted change</th><td>No: the offset cancels</td><td>No</td><td>—</td></tr>
-              <tr><th scope="row">Non-tidal change = observed change − predicted change</th><td>No: the offset cancels</td><td>No</td><td>—</td></tr>
+              <tr><th scope="row">Observed change and tide-only change</th><td>No: the offset cancels</td><td>No</td><td>—</td></tr>
+              <tr><th scope="row">Non-tidal change = observed change − tide-only change</th><td>No: the offset cancels</td><td>No</td><td>—</td></tr>
             </tbody>
           </table>
         </div>
-        <h3 id="doc-calc-align">Aligning predictions with the observed datum</h3>
-        <p>The predictions are referred to NOAA’s datum and the observed data to the gauge’s, so before they are drawn on one axis the predictions are shifted by an offset. The choices under <b>Align predictions</b>:</p>
+        <h3 id="doc-calc-align">Aligning the tide-only curve with the observed datum</h3>
+        <p>The predictions are referred to NOAA’s datum and the observed data to the gauge’s, so before they are drawn on one axis the tide-only curve is shifted by an offset. The choices under <b>Align tide-only curve</b>:</p>
         <ul>
-          <li><b>Match observed mean (plotted range)</b>: the average of observed − predicted over the plotted range, up to the time of interest. The default for the Delta sites.</li>
-          <li><b>Match at the comparison point</b>: observed − predicted at the comparison point, so the two agree there. Observed − predicted at the time of interest is then the non-tidal change since the comparison point. Without a reading at the comparison point, the observed mean is used.</li>
+          <li><b>Match observed mean (plotted range)</b>: the average of non-tidal (observed − tide) over the plotted range, up to the time of interest. The default for the Delta sites.</li>
+          <li><b>Match at the comparison point</b>: non-tidal (observed − tide) at the comparison point, so the two agree there. Non-tidal (observed − tide) at the time of interest is then the non-tidal change since the comparison point. Without a reading at the comparison point, the observed mean is used.</li>
           <li><b>Datum conversion</b>: a fixed offset where one is known or estimated. The default for the NOAA bay sites, where it is zero, so values match NOAA’s published numbers.</li>
           <li><b>None (as published)</b> and <b>Custom offset</b>.</li>
         </ul>
         <p>Whichever is chosen, the change views and the non-tidal change are the same; only the absolute and difference views move.</p>
         <h3 id="doc-calc-views">Difference and change views</h3>
-        <p><span class="formula">observed − predicted = obs(t) − (pred(t) + offset)</span></p>
-        <p><span class="formula">observed change = obs(T) − obs(T′)</span>, where T′ is the comparison point. The predicted change is pred(T) − pred(T′), and the <b>non-tidal change</b> is the observed change minus the predicted change. It does not depend on the offset.</p>
+        <p><span class="formula">non-tidal (observed − tide) = obs(t) − (pred(t) + offset)</span></p>
+        <p><span class="formula">observed change = obs(T) − obs(T′)</span>, where T′ is the comparison point. The tide-only change is pred(T) − pred(T′), and the <b>non-tidal change</b> is the observed change minus the tide-only change. It does not depend on the offset.</p>
         <h3 id="doc-calc-anomaly">Water level anomaly</h3>
-        <p>Observed minus predicted water level: the part of the water level the astronomical tide does not explain. The <b>Water level anomaly</b> toggle adds it in the first panel under the water level, labelled in the panel’s top left corner. Hovering over the label (ⓘ) says which series is shown and why; the summary says the same.</p>
+        <p>Non-tidal water level (observed minus tide): the part of the water level the astronomical tide does not explain. The <b>Water level anomaly</b> toggle adds it in the first panel under the water level, labelled in the panel’s top left corner. Hovering over the label (ⓘ) says which series is shown and why; the summary says the same.</p>
         <ul>
           <li><b>Water level anomaly</b>: at the site itself, whenever the site has observed data in the plotted range. It uses the datum conversion rather than the plotted mean, so it keeps its level. At the NOAA bay sites the conversion is zero and the anomaly is exact. Where no conversion is known, it is relative to the plotted range. Its change since the comparison point always equals the summary’s “not explained by the astronomical tide”.</li>
-          <li><b>Water level anomaly (alternative site)</b>: only when the site has none of its own for the plotted range, because it shows predictions only or has no observed data for the period (for example CDEC data this page cannot read). It is NOAA observed minus NOAA predicted at another station: Port Chicago (9415144) for the Delta sites and your own sites, San Francisco (9414290) for the other bay sites. San Francisco has no alternative site. Both series come from NOAA in the same datum, so the difference is exact, but it shows conditions across the area (wind, air pressure, river flow) rather than at the site. It is drawn in its own colour.</li>
+          <li><b>Water level anomaly (alternative site)</b>: only when the site has none of its own for the plotted range, because it shows tide only or has no observed data for the period (for example CDEC data this page cannot read). It is NOAA observed minus NOAA tide only at another station: Port Chicago (9415144) for the Delta sites and your own sites, San Francisco (9414290) for the other bay sites. San Francisco has no alternative site. Both series come from NOAA in the same datum, so the difference is exact, but it shows conditions across the area (wind, air pressure, river flow) rather than at the site. It is drawn in its own colour.</li>
           <li>At <b>Mallard Island</b>, NOAA no longer records water level at 9415112 and publishes no NAVD88 value for it. The observed series is therefore CDEC MAL (NAVD88), and the conversion is the estimated +1.34 ft. The anomaly’s level carries that estimate’s uncertainty; its change over a cycle does not.</li>
         </ul>
         <h3 id="doc-calc-other">Other quantities</h3>
@@ -566,46 +659,77 @@
           <li><b>Covariates at a moment</b>: interpolated between readings. Each source publishes on its own schedule, so when the newest reading is at most 12 minutes before the time of interest, that reading is used.</li>
           <li><b>Inverse-barometer effect</b>: about −0.0328 ft for every 1 mb rise in air pressure (1 cm per mb).</li>
           <li><b>Tidal cycle summary</b>: the highest and lowest value within each cycle; * marks an extreme at a cycle boundary, where the true high or low may lie just outside the cycle.</li>
-          <li><b>Observed highs and lows</b>: the highest or lowest observed value within 2.5 hours of each predicted high or low. The table gives observed − predicted in height (ft) and in time (minutes; positive when the tide came later than predicted). An extreme next to a gap in the record is not used, since the real peak may fall in the gap; the table shows “gap in record”.</li>
+          <li><b>Observed highs and lows</b>: the highest or lowest observed value within 2.5 hours of each high or low tide. The table gives non-tidal (observed − tide) in height (ft) and in time (minutes; positive when the observed high tide came later than expected). An extreme next to a gap in the record is not used, since the real peak may fall in the gap; the table shows “gap in record”.</li>
           <li><b>Moon phases</b> (the <b>Moon phase</b> toggle): the times of new moon, first quarter, full moon and last quarter, computed in the browser with the method in Jean Meeus, <i>Astronomical Algorithms</i>, chapter 49 (accurate to about a minute). Around new and full moon the sun and moon pull in line and the tidal range tends to be larger (spring tides), usually a day or two later; around the quarters it tends to be smaller (neap tides). On this coast the moon’s declination also shapes the tides, so the pattern is a tendency, not a rule.</li>
-          <li><b>High and low tides table</b>: the selected covariates at each predicted tide time. In the change view, each tide is compared with the same tide one tidal day earlier, whichever comparison point is chosen.</li>
+          <li><b>High and low tides table</b>: the selected covariates at each tide only time. In the change view, each tide is compared with the same tide one tidal day earlier, whichever comparison point is chosen.</li>
           <li><b>Times</b>: NOAA data are requested in UTC, and CDEC timestamps are Pacific clock time (PST or PDT). The app shows Pacific time, PST all year, or UTC. Across a daylight-saving change, “earlier in the day” compares clock times, and the summary mentions the clock change.</li>
         </ul>
       </section>
 
+      <section class="card" id="doc-home" aria-labelledby="home-docs-title">
+        <h2 id="home-docs-title">Home tab</h2>
+        <p>The start page, made for a phone first. The header box (“Van Sickle Island Overview”) gives the gauge and the time of the latest reading (24 h clock); tap it for details on the data. One plot shows the water level at the Mallard Island gauge (CDEC MAL, ft NAVD88: observed, tide only and the CNRFC forecast) above a covariate (by default the air pressure at Travis Air Force Base, mb). The time after the latest reading is shaded. Colours mark the series; solid lines are observed, dashed lines forecast.</p>
+        <ul>
+          <li><b>Time of interest</b>: the dashed line and rings stay fixed in the middle of the plot. Swipe sideways (or drag with the mouse, Shift + wheel or a sideways trackpad swipe, or press ← → on a computer; Shift + arrow moves 6 h; a plain wheel scrolls the page) to slide the data behind it; tap or click a time to bring it to the middle. It starts at the latest reading.</li>
+          <li><b>Going back</b>: three days are loaded at a time; when you reach the start of the loaded data, “Loading data…” shows while the next three days load.</li>
+          <li><b>Going forward</b>: the slide pauses at the end of each forecast (for example “Limit of water level forecast (CNRFC) · 10:00 Sat”); swipe again to go on, until “Limit of forecast data”. Tap the box, or anywhere else, to close it.</li>
+          <li><b>The box above the plot</b> stays in view while you scroll, with the controls: the time, the water level (observed, or the forecast after the latest reading), the anomaly (observed or forecast − tide only) and the covariate. On a phone held sideways it is one line of numbers.</li>
+          <li><b>Anomaly</b> (the line under the numbers): the one or two causes with the largest share of the anomaly at that time, as the Mechanisms tab splits it (report coefficients): Coast (coastal sea level), Ocean, Barometer (air pressure), Outflow (Delta outflow), Unexplained. A share is that part’s size divided by the summed sizes of all parts, the unexplained part included; a second part is listed only with at least 20%. Tap the line to open the Mechanisms tab at that time. Only for observed readings.</li>
+          <li><b>Level / Anomaly</b> switches the upper panel between the water level and the anomaly.</li>
+          <li><b>Covariate</b> chooses the lower panel: Barometer (Travis AFB, with the GFS/ECMWF forecast), Delta outflow (CDEC DTO, daily, with the Forecasting tab’s outlook: latest DTO plus the change in CNRFC’s flows at Freeport and Vernalis), Wind (Mallard Island, with Open-Meteo’s hourly 10 m wind forecast at Van Sickle Island, in the same units) or Coastal anomaly (Monterey, pressure removed, 25 h mean, from the split; observed only). Forecasts are dashed, start at the latest observation, and the box marks a forecast value “fc”; going forward pauses at the end of the selected covariate’s forecast (for example “Limit of wind forecast (Open-Meteo) · 10:00 Sat”). One that cannot be loaded is shown greyed out with the reason.</li>
+          <li><b>Calendar</b> (icon): choose an earlier day to show it from noon. Earlier days have no forecast; <b>Reset to most recent</b> goes back.</li>
+          <li><b>I’m Old</b> (glasses, phones only): opens a full-screen, larger and simpler mode, described below.</li>
+          <li><b>Anomaly split at each high tide</b>: under the plot, the Mechanisms tab’s bars for each high tide, sliding with the main plot; the boxes above it give the values at the high tide nearest the bullseye.</li>
+          <li><b>Forecast</b>: the Forecasting tab’s three boxes; each opens its section there.</li>
+        </ul>
+        <p>Air pressure at Travis: NWS observations at KSUU (sea-level pressure, hourly) for the past 7 days; for earlier days, Open-Meteo’s model analysis (labelled “model”). The forecast is the mean of the GFS and ECMWF forecasts at Travis (38.26° N 121.93° W). The link <code>#home?t=2026-12-10T20:00Z&amp;view=anomaly&amp;cov=wind</code> opens a day in the anomaly view with wind in the lower panel. Addresses with the Explorer’s settings but no <code>#</code> still open the Explorer.</p>
+        <h3 id="doc-old">I’m Old mode</h3>
+        <p>On a phone held upright, the glasses button opens a full-screen mode with very large type and nothing to scroll (held sideways it asks you to turn the phone upright). The header gives the view’s name and a circled ✕ to leave; the big ← → arrows at the bottom, or a sideways swipe, move between six views. On every view the same two buttons sit under the header: <b>Time</b> (the time of interest; tap to jump to a day from noon, or back to the most recent) and <b>Covariate</b> (tap for the list). The time is shared with every view and with the Home tab.</p>
+        <ol>
+          <li><b>Overview</b>: what is shown and when the latest reading was.</li>
+          <li><b>Water Levels</b>: the Home plot with big axes; slide it sideways to move in time. Tap a value box to show it as large as possible; tap again to close.</li>
+          <li><b>High Tides</b>: the two high tides before and the two after the time: tide book level, the observed (or, in red italics, forecast) level, their difference and the covariate. “N/A” where there is no value. Earlier / Later move by one high tide; Reset goes back to the latest reading.</li>
+          <li><b>Forecast</b>: the three forecast boxes.</li>
+          <li><b>Anomaly</b>: the parts the anomaly is split into at the time, as bars with their size and share (observed readings only).</li>
+          <li><b>Covariates</b>: the chosen covariate alone, sliding like the plot.</li>
+        </ol>
+        <p>On the Home tab on a phone, trying to zoom in (two fingers) shows “Are you having trouble reading this?” with the same button; “No thanks” hides it until the browser is closed.</p>
+      </section>
+
       <section class="card" id="doc-mech" aria-labelledby="mech-docs-title">
-        <h2 id="mech-docs-title">Mechanisms tab: how observed − predicted is split</h2>
-        <p>The Mechanisms tab splits the water level anomaly (observed minus predicted, with the datum conversion, as in the Explorer) into four mechanisms and a remainder. Three follow van der Kooij, B. (2020), <i>Fysische mechanismen die de waterstand bij Van Sickle Eiland beïnvloeden</i>, BSc thesis, TU Delft. That study worked on high waters at San Francisco (Golden Gate) and Port Chicago in water years 2016–17 and 2018–19. The fourth, the coastal sea level, is added here: it splits the report’s ocean signal into a slow part and a short-term part.</p>
+        <h2 id="mech-docs-title">Mechanisms tab: how non-tidal (observed − tide) is split</h2>
+        <p>The Mechanisms tab splits the water level anomaly (non-tidal (observed minus tide), with the datum conversion, as in the Explorer) into four mechanisms and a remainder. Three follow van der Kooij, B. (2020), <i>Fysische mechanismen die de waterstand bij Van Sickle Eiland beïnvloeden</i>, BSc thesis, TU Delft. That study worked on high waters at San Francisco (Golden Gate) and Port Chicago in water years 2016–17 and 2018–19. The fourth, the coastal sea level, is added here: it splits the report’s ocean signal into a slow part and a short-term part.</p>
         <ul>
           <li><b>Coastal sea level (El Niño, Kelvin waves)</b>: the anomaly at Monterey (NOAA 9413450) minus its air-pressure effect, averaged over the past 25 hours, which removes the tide. It changes over days to months. El Niño raises it, through the coastal Kelvin waves that carry its signal north along the coast; upwelling lowers it; and it includes the rise in sea level since the 1983–2001 mean sea level that NOAA’s predictions are based on (about 2 mm a year at San Francisco, so about 0.2 ft by now). On 25-hour averages San Francisco follows Monterey closely (r = 0.96–0.98, slope 1.06–1.08, in July 2015 – June 2016 and in 2026), so at San Francisco it is applied with factor 1. At the other sites it arrives as part of the Golden Gate signal, so it takes that signal’s factor and travel time.</li>
           <li><b>Ocean signal, short-term (Golden Gate)</b>: the anomaly at San Francisco (NOAA 9414290) minus its air-pressure effect and minus the coastal sea level, read earlier by the travel time of high water from San Francisco to the site and multiplied by a factor. With the coastal sea level it makes up the report’s ocean signal, so the sum is as in the report and only the split is new. The travel time is the median time, in NOAA’s predictions for the window, from a San Francisco high tide to the next high tide at the site; the report found 2 h 23 min to Port Chicago. The factor is 0.89 to Port Chicago (used at Martinez), × 0.98 to Mallard Island (also used, uncalibrated, at Antioch, Rio Vista and Collinsville), and 1 at the other bay sites (uncalibrated). At San Francisco itself this signal is measured, so it is part of the unexplained remainder there.</li>
           <li><b>Air pressure</b>: −0.009449 m per mb (about 0.031 ft per mb, close to the inverse-barometer 1 cm per mb) times the pressure minus 1023.9 mb, the report’s fit at San Francisco. At the Delta sites, as in the report, this uses San Francisco pressure at the same earlier time and the same factor as the ocean signal; at the bay sites it uses the site’s own pressure.</li>
           <li><b>Delta outflow</b>: (3.42 × 10⁻⁵ · Q + 0.0081) m when the daily net Delta outflow Q (CDEC DTO) exceeds 600 m³/s, else 0; × 0.98 at Mallard Island and above. It is not applied at the bay sites (the report found no effect at San Francisco).</li>
-          <li><b>Unexplained</b>: what is left. It includes wind, local effects, errors in the predicted tide’s timing or range (these show as a wiggle at tidal periods), differences between the coastal sea level at Monterey and at the site, and any error in the datum conversion. At San Francisco it also contains the short-term ocean signal (storm surge, for example), which is measured there.</li>
+          <li><b>Unexplained</b>: what is left. It includes wind, local effects, errors in the tide-only level’s timing or range (these show as a wiggle at tidal periods), differences between the coastal sea level at Monterey and at the site, and any error in the datum conversion. At San Francisco it also contains the short-term ocean signal (storm surge, for example), which is measured there.</li>
         </ul>
         <p><b>Why Monterey, and not an El Niño index?</b> Monthly mean sea level at San Francisco rises about 4 cm (0.14 ft) for each °C of NOAA’s Oceanic Niño Index a month earlier, and by much the same along the whole California coast. But the index is a three-month average over the equatorial Pacific, it misses part of what arrives at this coast, and the sites that publish it do not let other websites read it from the browser. In October 2026, for example, monthly sea level at San Francisco was 32 cm (1.06 ft) above normal: about 6 cm from the long-term rise, 11 cm in line with the index, and 15 cm from neither. Monterey measures the coastal sea level itself, every 6 minutes, outside the bay. If Monterey has no data for the window, the coastal sea level is left out and the Golden Gate signal is applied whole, as in the report.</p>
-        <p><b>Missing data.</b> Where a mechanism’s driver has no data, observed − predicted is not split at that time: the lines break and the high-tide table says “no data”. If San Francisco’s pressure or the site’s own pressure is missing, the other stands in (the report found them within 2 mb of each other), and the notes say so. <b>Sites without a datum conversion</b> (Antioch, Rio Vista, Collinsville): the level of observed − predicted is unknown, so it is set so that the unexplained part averages zero over the window; observed levels are as measured.</p>
-        <p><b>Fit to this window</b> replaces the coefficients with a least-squares fit of observed − predicted on a constant, pressure, the Golden Gate signal and outflow above 600 m³/s. The fit uses hourly values of 25-hour running means, which remove what varies at tidal periods: the mechanisms act over hours to days, while errors in the predicted tide repeat every tide and would otherwise swamp the fit. It needs about 2½ days of data; 14 to 30 days give steadier values. A term whose driver does not vary, such as outflow that stays below 600 m³/s, is left out, and the constant is counted as unexplained. The coastal sea level is not fitted on its own: at San Francisco it keeps factor 1 and the fit is to observed − predicted minus the coastal sea level; elsewhere it takes the fitted factor of the Golden Gate signal. The notes warn when drivers move together (storms bring low pressure, wind and high river flow at once), and when the fitted pressure response is far from the inverse-barometer value of about 1 cm per mb.</p>
-        <p><b>Time of interest.</b> The window runs from the chosen number of days before the time of interest to half a lunar day (12 h 25 min) after it, so the next predicted high tide shows. Move it with the date field, <b>Latest reading</b>, <b>Shift time of interest to…</b> the next, prior or closest HHW, LLW, LHW or HLW in NOAA’s predictions, ±1 cycle (the same point in the tide one tidal cycle away) and ±1 h. A time after the latest reading becomes the latest reading, and the page then updates every 5 minutes. The summary starts with the split at the time of interest, or at the high tide there, and the high-tide table marks that high tide or the latest one before it. Each panel has its own legend: click an entry to hide that line in its panel only, double-click to show only that line in its panel.</p>
-        <p><b>At each high tide</b>, the observed peak within 2.5 hours of the predicted high water is compared with the prediction, and the mechanisms are read at the predicted time. <b>Flood level</b>: for Mallard Island, the observed water level at which Van Sickle Island flooded in January 2017 and February 2019 according to the report: 1.27 m above mean tide level at Port Chicago and Mallard Island, 2.39 m (7.84 ft) NAVD88. (For the modelled sum of mechanisms the report puts the threshold at 1.29 m, 2.41 m NAVD88.) Any level can be entered for other sites with a known datum.</p>
+        <p><b>Missing data.</b> Where a mechanism’s driver has no data, non-tidal (observed − tide) is not split at that time: the lines break and the high-tide table says “no data”. If San Francisco’s pressure or the site’s own pressure is missing, the other stands in (the report found them within 2 mb of each other), and the notes say so. <b>Sites without a datum conversion</b> (Antioch, Rio Vista, Collinsville): the level of non-tidal (observed − tide) is unknown, so it is set so that the unexplained part averages zero over the window; observed levels are as measured.</p>
+        <p><b>Fit to this window</b> replaces the coefficients with a least-squares fit of non-tidal (observed − tide) on a constant, pressure, the Golden Gate signal and outflow above 600 m³/s. The fit uses hourly values of 25-hour running means, which remove what varies at tidal periods: the mechanisms act over hours to days, while errors in the tide-only level repeat every tide and would otherwise swamp the fit. It needs about 2½ days of data; 14 to 30 days give steadier values. A term whose driver does not vary, such as outflow that stays below 600 m³/s, is left out, and the constant is counted as unexplained. The coastal sea level is not fitted on its own: at San Francisco it keeps factor 1 and the fit is to non-tidal (observed − tide) minus the coastal sea level; elsewhere it takes the fitted factor of the Golden Gate signal. The notes warn when drivers move together (storms bring low pressure, wind and high river flow at once), and when the fitted pressure response is far from the inverse-barometer value of about 1 cm per mb.</p>
+        <p><b>Time of interest.</b> The window runs from the chosen number of days before the time of interest to half a lunar day (12 h 25 min) after it, so the next high tide tide shows. Move it with the date field, <b>Latest reading</b>, <b>Shift time of interest to…</b> the next, prior or closest HHW, LLW, LHW or HLW in NOAA’s predictions, ±1 cycle (the same point in the tide one tidal cycle away) and ±1 h. A time after the latest reading becomes the latest reading, and the page then updates every 5 minutes. The summary starts with the split at the time of interest, or at the high tide there, and the high-tide table marks that high tide or the latest one before it. Each panel has its own legend: click an entry to hide that line in its panel only, double-click to show only that line in its panel.</p>
+        <p><b>At each high tide</b>, the observed peak within 2.5 hours of the high tide is compared with the prediction, and the mechanisms are read at the tide time. <b>Flood level</b>: for Mallard Island, the observed water level at which Van Sickle Island flooded in January 2017 and February 2019 according to the report: 1.27 m above mean tide level at Port Chicago and Mallard Island, 2.39 m (7.84 ft) NAVD88. (For the modelled sum of mechanisms the report puts the threshold at 1.29 m, 2.41 m NAVD88.) Any level can be entered for other sites with a known datum.</p>
       </section>
 
       <section class="card" id="doc-forecast" aria-labelledby="forecast-docs-title">
         <h2 id="forecast-docs-title">Forecasting tab: how the forecasts are put together</h2>
         <p>The Forecasting tab looks ahead for <b>Van Sickle Island</b>, using the Mallard Island gauge (CDEC MAL), which is about 1.5 miles from the island’s Sacramento River levee. It brings together three independent views. Each has a colour, <span class="lvl lvl-low">Low</span>, <span class="lvl lvl-elevated">Elevated</span> or <span class="lvl lvl-high">High</span>, set by the simple rules below. They are rules of thumb for this app, not official forecasts or warnings. The data are downloaded when the tab opens and again after 30 minutes (or with <b>Refresh</b>).</p>
-        <p id="doc-forecast-background"><b>Background</b>, at the top of the tab, says what the tab is based on: the two floods of the island in the record, and the conditions then. From NOAA (Port Chicago 9415144 water level, San Francisco 9414290 air pressure) and CDEC (DTO, net Delta outflow, daily):</p>
+        <p><b>On a phone</b> the tab starts with the three statuses: the water level large, with its forecast peak, time and margin to the flooding level, then Pacific lows and reservoirs and rivers as one line each. Tap one to open its section below. Background and the three sections fold to their title (▾ / ▸, or tap the title); only the water level is open at first, and the tab remembers your choice.</p>
+        <p id="doc-forecast-background"><b>Background</b>, at the top of the tab (below the statuses on a phone), says what the tab is based on: the two floods of the island in the record, and the conditions then. From NOAA (Port Chicago 9415144 water level, San Francisco 9414290 air pressure) and CDEC (DTO, net Delta outflow, daily):</p>
         <ul>
-          <li><b>January 8–13, 2017</b>: Port Chicago at or above 2.39 m (7.84 ft) NAVD88 on Jan 8 and Jan 10–13, highest 2.56 m (8.41 ft) on Jan 12 at 13:06 PST, 0.50 m above the predicted high water. Delta outflow rose from 68,000 cfs (Jan 8) to 283,000 cfs (Jan 12); pressure at high water was near normal, 1012–1014 mb (1005 mb at the lowest, the evening of Jan 10). By the Mechanisms tab’s coefficients, outflow added about 0.9 ft at Mallard Island on Jan 12 and pressure about 0.3 ft.</li>
-          <li><b>February 14, 2019</b>: Port Chicago 2.40 m (7.89 ft) at 08:24 PST, 0.56 m above the predicted high water, the only high water that month at the flooding level. A deep low: 994 mb at 04:30, 999 mb at high water; Delta outflow 74,000 cfs. Pressure added about 0.7 ft, outflow about 0.25 ft.</li>
+          <li><b>January 8–13, 2017</b>: Port Chicago at or above 2.39 m (7.84 ft) NAVD88 on Jan 8 and Jan 10–13, highest 2.56 m (8.41 ft) on Jan 12 at 13:06 PST, 0.50 m above the high tide. Delta outflow rose from 68,000 cfs (Jan 8) to 283,000 cfs (Jan 12); pressure at high water was near normal, 1012–1014 mb (1005 mb at the lowest, the evening of Jan 10). By the Mechanisms tab’s coefficients, outflow added about 0.9 ft at Mallard Island on Jan 12 and pressure about 0.3 ft.</li>
+          <li><b>February 14, 2019</b>: Port Chicago 2.40 m (7.89 ft) at 08:24 PST, 0.56 m above the high tide, the only high water that month at the flooding level. A deep low: 994 mb at 04:30, 999 mb at high water; Delta outflow 74,000 cfs. Pressure added about 0.7 ft, outflow about 0.25 ft.</li>
         </ul>
         <p>The Jan 8, 2017 peak, 2.391 m, matches the report’s flooding level exactly, so it is likely where the flooding began; the record does not give the hour the levee failed. Pressure is read at the time of the peak, without the report’s lag of about 2 h 23 min from San Francisco, so the pressure effects are approximate.</p>
 
         <h3 id="doc-forecast-level">1. Water level</h3>
         <ul>
           <li><b>Forecast.</b> The NWS California Nevada River Forecast Center (CNRFC) forecasts the water level at Mallard Island (forecast point MLIC1) hourly, about 5 days ahead, usually once a day. It is the same gauge as CDEC MAL, in ft NAVD88. The forecast includes the tide, the river flows CNRFC forecasts (including the reservoir releases it expects), and its own view of the weather. It is read from the NWS National Water Prediction Service (<code>api.water.noaa.gov/nwps</code>).</li>
-          <li><b>Predicted tide.</b> NOAA’s prediction for 9415112 Mallard Island, converted to NAVD88 as in the Explorer (+1.34 ft, estimated).</li>
-          <li><b>Non-tidal part</b> = CNRFC forecast − predicted tide. The tab compares its mean over the forecast with the observed non-tidal level over the past 25 hours.</li>
-          <li><b>High waters.</b> For each predicted high water in the forecast period, the highest forecast value within 1.5 hours of it.</li>
+          <li><b>Tide only.</b> NOAA’s astronomical tide for 9415112 Mallard Island, converted to NAVD88 as in the Explorer (+1.34 ft, estimated).</li>
+          <li><b>Non-tidal part</b> = CNRFC forecast − tide only. The tab compares its mean over the forecast with the observed non-tidal level over the past 25 hours.</li>
+          <li><b>High waters.</b> For each high water of the tide only in the forecast period, the highest forecast value within 1.5 hours of it.</li>
           <li><b>Flooding level</b>: 7.84 ft (2.39 m) NAVD88, the observed level at which Van Sickle Island flooded in January 2017 and February 2019 (van der Kooij 2020, as in the Mechanisms tab). A different level can be entered under <b>Background</b> at the top of the tab; it is kept in this browser, and <b>Reset</b> goes back to 7.84 ft. The levees are assumed to be as they were in 2017 and 2019.</li>
           <li><b>Colour</b>: <span class="lvl lvl-high">High</span> when the forecast peak reaches the flooding level; <span class="lvl lvl-elevated">Elevated</span> within 0.5 ft below it; otherwise <span class="lvl lvl-low">Low</span>.</li>
           <li>NOAA’s San Francisco Bay Operational Forecast System (SFBOFS) is linked as a second, independent forecast; it is not read by the app.</li>
@@ -619,7 +743,7 @@
           <li><b>Between the low and California.</b> The highest pressure along the straight line from Van Sickle Island two thirds of the way to the low’s centre (interpolated in the grid), including the pressure at San Francisco itself. “Near the coast” when it lies in the first fifth of the way.</li>
           <li><b>Colour of a low</b>: <span class="lvl lvl-high">High</span> at 960 mb or deeper, <span class="lvl lvl-elevated">Elevated</span> at 980 mb or deeper; one step lower if the highest pressure in between is 1020 mb or more, and one step lower if the low is more than 3,000 km away. Each day shows the low with the highest colour (then the deepest) in either model; the tab’s colour is the highest over the 7 days.</li>
           <li><b>Models agree</b> when their lows on that day are within 8 mb and 1,000 km of each other. Disagreement means the forecast is uncertain.</li>
-          <li><b>Air pressure at San Francisco</b>: the forecast from both models, with the observed pressure at NOAA 9415144 Port Chicago. The effect on the water level at Van Sickle Island is the Mechanisms tab’s: −0.009449 m per mb from 1023.9 mb, × 0.89 × 0.98, about 0.027 ft per mb.</li>
+          <li><b>Air Pressure Forecast</b>: the forecast from both models at San Francisco and at Travis Air Force Base (Fairfield, 38.26° N 121.93° W), with the observed pressure at NOAA 9415144 Port Chicago. The effect on the water level at Van Sickle Island is the Mechanisms tab’s: −0.009449 m per mb from 1023.9 mb, × 0.89 × 0.98, about 0.027 ft per mb.</li>
           <li><b>NWS.</b> Active watches, warnings and advisories for the island’s location, and the key messages (or else the synopsis) of the latest forecast discussions from the NWS offices in Sacramento and the San Francisco Bay Area, from <code>api.weather.gov</code>.</li>
         </ul>
 
@@ -665,7 +789,7 @@
         <ul>
           <li><b>NOAA CO-OPS</b> data load directly in the browser. Recent observations are preliminary. Predictions describe the astronomical tide only, without river flow, wind or air pressure.</li>
           <li><b>CDEC</b> does not let other websites read its data from the browser. The local server (<code>node server.mjs</code>) includes a proxy; the GitHub Pages site uses a snapshot of the last 45 days, refreshed about twice an hour (while CDEC is down, from the last refresh that reached it); a proxy can be set in Settings. CDEC data are provisional.</li>
-          <li><b>Without CDEC</b>, everything else keeps working: predictions, the cycle analysis and NOAA covariates are shown, the summary explains what is missing, and Mallard Island’s wind and air temperature switch to NOAA Port Chicago.</li>
+          <li><b>Without CDEC</b>, everything else keeps working: tide only, the cycle analysis and NOAA covariates are shown, the summary explains what is missing, and Mallard Island’s wind and air temperature switch to NOAA Port Chicago.</li>
           <li><b>Collinsville</b> (NOAA 9415176) is a subordinate station that publishes only highs and lows; the curve between them is interpolated.</li>
         </ul>
       </section>
@@ -675,12 +799,14 @@
         <p>This is version <b data-version></b>. Version numbers follow <a href="https://semver.org/" target="_blank" rel="noopener">semantic versioning</a>: the last number goes up for fixes, the middle one for new features, and the first one if old links or saved sites would stop working. Every version and what changed in it is listed in the <a data-changelog-link href="CHANGELOG.md" target="_blank" rel="noopener">changelog</a>; each version also has a <a data-release-link href="#" target="_blank" rel="noopener">release page on GitHub</a>.</p>
         <h3>New in this version</h3>
         <ul>
-          <li>The <b>Forecasting</b> tab: the coming days at Van Sickle Island, from CNRFC’s water level forecast, lows over the North Pacific, and reservoirs and rivers, each with a Low, Elevated or High status (<a href="#docs/forecast">how they are set</a>). Its <b>Background</b> gives the floods of 2017 and 2019 and the conditions then, and takes another flooding level if you know a better one.</li>
-          <li><a href="#docs/use">Using the app</a> and <a href="#docs/use-links">Links to a view</a> in this documentation.</li>
-          <li>On the published site, a CDEC outage during an update no longer removes CDEC data: those series stay as they were, and <b>About the data</b> says from when.</li>
+          <li>The <b>Home</b> tab, the new start page, made for a phone first: the water level with a covariate (barometer, wind, Delta outflow or coastal anomaly) in one plot that slides behind a fixed bullseye, with forecasts, a box with the values there, what makes up the anomaly, and the three forecast boxes.</li>
+          <li><b>“I’m Old” mode</b> on phones: very large, simple views one at a time, with big arrows.</li>
+          <li>Phones: no row of tabs (Home links to the others); Forecasting leads with its headline and folds its sections; tables become cards; Explorer and Mechanisms fit the screen.</li>
+          <li>Share (the phone’s share sheet), Help and Settings icons; Settings → Layout to show the phone, tablet or desktop layout on any screen; one ✕ to close every popup; a tide-shaped icon.</li>
         </ul>
         <h3>Earlier versions</h3>
         <ul>
+          <li><b>1.3.0</b> (December 15, 2026): the Forecasting tab, and Using the app and Links to a view in this documentation.</li>
           <li><b>1.2.0</b> (December 11, 2026): touch screens, this table of contents and <a href="#docs/data">Data in this app</a>, the data status dot explained, the version number, and a more dependable refresh of the CDEC data on the published site.</li>
           <li><b>1.1.0</b> (December 11, 2026): the Mechanisms tab.</li>
           <li><b>1.0.0</b> (December 10, 2026): the first published version.</li>
@@ -698,6 +824,16 @@
   <dialog id="settings-dialog" aria-labelledby="settings-title">
     <form method="dialog" class="dialog-body">
       <h2 id="settings-title">Settings</h2>
+      <section>
+        <h3>Layout</h3>
+        <div class="seg layout-seg" role="group" aria-label="Layout">
+          <button type="button" data-layout="auto" aria-pressed="true">Auto</button>
+          <button type="button" data-layout="mobile" aria-pressed="false">Mobile</button>
+          <button type="button" data-layout="tablet" aria-pressed="false">Tablet</button>
+          <button type="button" data-layout="desktop" aria-pressed="false">Desktop</button>
+        </div>
+        <p class="muted small">Auto follows the screen. The others show the phone, tablet or desktop layout on any screen (saved in this browser); the page reloads.</p>
+      </section>
       <section>
         <h3>CDEC data access</h3>
         <p id="access-status" class="muted"></p>
@@ -743,7 +879,7 @@
           <input type="datetime-local" id="cmp-input" step="60">
         </label>
         <div class="button-group" role="group" aria-label="Set the comparison point">
-          <button type="button" id="cmp-auto" title="The same point in the tide one tidal day earlier, found from the predicted highs and lows">Tide-phase match</button>
+          <button type="button" id="cmp-auto" title="The same point in the tide one tidal day earlier, found from the high and low tides">Tide-phase match</button>
         </div>
         <label class="field">
           <span class="field-label">Hours before the time of interest</span>
@@ -780,7 +916,7 @@
           </span>
         </div>
       </div>
-      <div id="cmp-preview" class="cmp-preview" role="img" aria-label="Predicted tide around the comparison point, with the time of interest's tide shifted onto it"></div>
+      <div id="cmp-preview" class="cmp-preview" role="img" aria-label="Tide only around the comparison point, with the time of interest's tide shifted onto it"></div>
       <p class="cmp-info" id="cmp-point-line"></p>
       <p class="cmp-info muted" id="cmp-mode-line"></p>
       <p class="cmp-info cmp-message" id="cmp-message" role="status"></p>
@@ -794,7 +930,7 @@
   <dialog id="custom-dialog" aria-labelledby="custom-title">
     <form method="dialog" class="dialog-body" id="custom-form">
       <h2 id="custom-title">Custom site</h2>
-      <p class="muted small">Pick a NOAA tide-prediction station and where observed data comes from: NOAA water level at the same station, a CDEC sensor, or none (predictions only). Saved in this browser.</p>
+      <p class="muted small">Pick a NOAA tide-prediction station and where observed data comes from: NOAA water level at the same station, a CDEC sensor, or none (tide only). Saved in this browser.</p>
       <div class="form-grid">
         <label class="field block"><span class="field-label">Name</span><input id="cs-name" placeholder="e.g. Point Reyes"></label>
         <label class="field block"><span class="field-label">NOAA prediction station</span><input id="cs-noaa" required pattern="\d{7}" title="7-digit NOAA station number, e.g. 9414290" placeholder="9415020" inputmode="numeric" spellcheck="false"></label>
@@ -804,7 +940,7 @@
           <select id="cs-obs">
             <option value="noaa">NOAA water level at this station</option>
             <option value="cdec">CDEC sensor</option>
-            <option value="none">None (predictions only)</option>
+            <option value="none">None (tide only)</option>
           </select></label>
         <label class="field block" data-cdec-field><span class="field-label">CDEC station</span><input id="cs-cdec" pattern="[A-Za-z0-9]{2,5}" title="CDEC station code, e.g. MAL" placeholder="MAL" maxlength="5" spellcheck="false"></label>
         <label class="field block" data-cdec-field><span class="field-label">CDEC sensor number</span><input id="cs-sensor" type="number" value="1" min="1"></label>
@@ -829,5 +965,6 @@
   <script src="https://cdn.plot.ly/plotly-basic-2.35.2.min.js" charset="utf-8"
           onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/plotly.js-basic-dist-min@2.35.2/plotly-basic.min.js';document.head.appendChild(s);"></script>
   <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/oldmode.js"></script>
 </body>
 </html>

@@ -92,7 +92,7 @@ test('statement for a NOAA gauge names NOAA as the source', () => {
   assert.match(text, /reading at the Test gauge \(NOAA 1234567\) is 3\.74 feet \(MLLW\)/);
 });
 
-test('a site without observed data shows predictions only', () => {
+test('a site without observed data shows tide only', () => {
   const m = model({ obsSource: null, datumOffset: null, obs: emptySeries() });
   assert.equal(m.hasObsSource, false);
   assert.equal(m.anomalyOffset, null);
@@ -100,7 +100,7 @@ test('a site without observed data shows predictions only', () => {
   const first = buildStatement(m, 'America/Los_Angeles')[0]
     .map((s) => (typeof s === 'string' ? s : s.b))
     .join('');
-  assert.match(first, /^Test has no observed data source, so the values shown for .* are NOAA predictions only\.$/);
+  assert.match(first, /^Test has no observed data source, so the values shown for .* are NOAA tide only\.$/);
 });
 
 const NOAA_OBS = { source: 'noaa', station: '1234567', label: 'Water level', units: 'ft', datum: 'MLLW' };
@@ -111,7 +111,7 @@ const firstParagraph = (m) =>
 
 test('an observed source that returns nothing is reported as such', () => {
   const m = model({ obsSource: NOAA_OBS, datumOffset: { value: 0, label: 'Same datum' }, obs: emptySeries() });
-  assert.match(firstParagraph(m), /: NOAA 1234567 has no readings for the plotted period, so the values shown are predictions only\.$/);
+  assert.match(firstParagraph(m), /: NOAA 1234567 has no readings for the plotted period, so the values shown are tide only\.$/);
 });
 
 test('a covariate reading up to 12 minutes old stands in for the value at the time of interest', () => {
@@ -130,7 +130,7 @@ test('the headline gives the reading, the change since the comparison point and 
   const h = flat(buildHeadline(m, 'America/Los_Angeles'));
   assert.match(h, /^3\.74 ft at .* · \+0\.10 ft since the comparison point, yesterday at .* · \+0\.10 ft non-tidal$/);
   const p = flat(buildHeadline(model({ obsSource: null, datumOffset: null, obs: emptySeries() }), 'America/Los_Angeles'));
-  assert.match(p, /^Predicted 2\.00 ft at .* \(predictions only\)/);
+  assert.match(p, /^Tide only 2\.00 ft at .* \(tide only\)/);
 });
 
 test('the statement names a chosen comparison point and its tidal phase', () => {
@@ -222,7 +222,7 @@ test('earlier moments are at most one per tidal cycle of the range', () => {
   assert.equal(s.windowStart, T - 50 * HOUR);
 });
 
-test('matching at the comparison point makes observed − predicted the non-tidal change', () => {
+test('matching at the comparison point makes non-tidal (observed − tide) the non-tidal change', () => {
   const m = withEvents({ lag: NaN, alignMode: 'cmp' });
   assert.equal(m.offset.mode, 'cmp');
   const now = m.moments[0];
@@ -247,7 +247,7 @@ test('the site’s own anomaly is shown when the site has observed data, and say
   assert.equal(m.anomaly.reason, '');
   assert.equal(
     m.anomaly.why,
-    'Observed minus predicted water level at Test itself (CDEC TST − NOAA 1234567, predictions shifted +1.34 ft for the datum conversion). Shown because Test has observed data for this period.',
+    'Non-tidal water level (observed minus tide) at Test itself (CDEC TST − NOAA 1234567, tide-only curve shifted +1.34 ft for the datum conversion). Shown because Test has observed data for this period.',
   );
   assert.equal(model({ covariates: [] }).anomaly, null);
 });
@@ -268,7 +268,7 @@ test('without observed data the alternative site’s anomaly is shown, with why'
   assert.match(text, /\nWater level anomaly at Port Chicago \(alternative site\): \+0\.20 ft at the time of interest and \+0\.20 ft at the comparison point\. Test has no observed data/);
 });
 
-test('a site with predictions only uses the alternative site; with neither, the summary says why', () => {
+test('a site with tide only uses the alternative site; with neither, the summary says why', () => {
   const p = model({ obsSource: null, datumOffset: null, obs: emptySeries(), siteCovariates: { anomalyAlt: ALT }, covariates: [altLoaded(-0.1)] });
   assert.equal(p.anomaly.source, 'alternative');
   assert.match(p.anomaly.why, /^Test has no observed water level, so this is the anomaly at Port Chicago/);

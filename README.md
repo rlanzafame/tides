@@ -4,6 +4,9 @@ Compare the observed water level at a gauge in the Sacramento–San Joaquin Delt
 Francisco Bay with NOAA's tide predictions, see what makes them differ, and look ahead for
 Van Sickle Island:
 
+- **Home** (the start page, made for a phone): the water level at Mallard Island and the air
+  pressure at Travis Air Force Base, 1 day back and 2 ahead, with the values at the time of
+  interest, what contributes most to the anomaly, and the three forecast boxes.
 - **Explorer**: the water level at a time of interest against a comparison point (by default
   the same moment one tidal cycle earlier), and how much of the change the tide explains.
 - **Mechanisms**: observed − predicted split into the coastal sea level, the ocean signal
@@ -155,6 +158,8 @@ The calculations are in modules without page code, so they can be tested: `js/ti
 `js/analysis.js`, `js/mechanisms.js`, `js/forecast.js` and others. User-facing explanations
 go in the Documentation tab (in `index.html`), not here.
 
+Feedback: write it in `feedback.md`; it is processed into `INBOX.md` and then cleared.
+
 ### Branches
 
 - **`dev`**: work in progress. Push it to see it at `/dev/` on the published site (see
@@ -207,6 +212,7 @@ still goes out; correct the date in a later release if it matters.
 | `js/docs.js`, `js/links.js` | Documentation tab and the agency links it uses |
 | `js/moon.js` | times of the moon's phases (Meeus, ch. 49) |
 | `js/mechanisms.js` | the split of observed − predicted into mechanisms, and the fit |
+| `js/home.js`, `js/homepage.js` | the Home tab's calculations, and the tab |
 | `js/mechpage.js`, `js/mechplot.js` | the Mechanisms tab and its figure |
 | `js/forecast.js`, `js/forecastpage.js` | the Forecasting tab's calculations, and the tab |
 | `js/time.js`, `js/status.js` | time-zone helpers, the data status dot |

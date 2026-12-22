@@ -1,0 +1,549 @@
+// "I'm Old" mode: a full-screen, very large and simple version of the Home tab for phones held
+// upright. A fixed header (view title, a big circled X to leave), a fixed bar with the two
+// repeated buttons (time of interest, covariate), one view at a time, and a fixed footer with
+// big ← → arrows (a sideways swipe does the same, except on a plot, where the data slides).
+// All views share Home's time of interest and covariate (js/homepage.js homeApi).
+// Also: on the Home tab on a phone, a pinch or two-finger touch offers this mode.
+// The calculations are in js/old.js.
+
+import { homeApi as H } from './homepage.js';
+import { DAY, wallString, localDateString } from './time.js';
+import { themeColors } from './plot.js';
+import { mechColors } from './mechplot.js';
+import { mechanismList } from './mechanisms.js';
+import { forecastSnapshot, CHIP_TITLES } from './forecastpage.js';
+import { LEVELS } from './forecast.js';
+import { plotlyConfig } from './touch.js';
+import { createSlidePlot } from './slideplot.js';
+import { OLD_VIEWS, OLD_WORD, pickHighs, shiftHigh, oldNum, oldSigned, oldDayTime, oldStamp, oldShort, anomalyParts, swipeDir } from './old.js';
+
+const NO_PROMPT = 'tides.oldPrompt.off';
+let root = null;
+let view = 0;
+let open = false;
+const sp = {}; // slide plots by view key
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function btn(cls, text, fn) {
+  const b = el('button', cls, text);
+  b.type = 'button';
+  b.addEventListener('click', fn);
+  return b;
+}
+
+const tz = () => H.tz();
+const T = () => H.centre();
+const cov = () => H.state().cov;
+const covDef = (k = cov()) => H.covariates.find((c) => c.key === k);
+const covUnit = (k = cov()) => {
+  const D = H.data();
+  return k === 'wind' && D && D.windDef && D.windDef.units ? D.windDef.units : covDef(k).unit;
+};
+
+// ---------------------------------------------------------------------------
+// Frame
+// ---------------------------------------------------------------------------
+
+function build() {
+  root = el('div', 'old');
+  root.id = 'old-mode';
+  root.hidden = true;
+  root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-modal', 'true');
+  root.setAttribute('aria-labelledby', 'old-title');
+  root.innerHTML = `
+    <div class="old-turn" aria-live="polite"><span class="old-turn-icon" aria-hidden="true">📱</span>Turn your phone upright</div>
+    <header class="old-head">
+      <h2 id="old-title">I’m Old</h2>
+      <button type="button" class="old-x" id="old-x" aria-label="Leave I’m Old">✕</button>
+    </header>
+    <div class="old-bar">
+      <button type="button" class="old-pill" id="old-time" aria-haspopup="dialog"></button>
+      <button type="button" class="old-pill" id="old-cov" aria-haspopup="dialog"></button>
+    </div>
+    <div class="old-main" id="old-main"></div>
+    <footer class="old-foot">
+      <button type="button" class="old-arrow" id="old-prev" aria-label="Previous view">←</button>
+      <span class="old-count" id="old-count"></span>
+      <button type="button" class="old-arrow" id="old-next" aria-label="Next view">→</button>
+    </footer>
+    <div class="old-sheet" id="old-sheet" hidden></div>`;
+  document.body.append(root);
+  const $ = (id) => root.querySelector('#' + id);
+  $('old-x').addEventListener('click', close);
+  $('old-prev').addEventListener('click', () => go(view - 1));
+  $('old-next').addEventListener('click', () => go(view + 1));
+  $('old-time').addEventListener('click', openTimeSheet);
+  $('old-cov').addEventListener('click', openCovSheet);
+  // Sideways swipe between views (not on a plot: there the data slides).
+  let s = null;
+  const main = $('old-main');
+  main.addEventListener('touchstart', (e) => {
+    s = e.touches.length === 1 && !e.target.closest('.old-plot') ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  }, { passive: true });
+  main.addEventListener('touchend', (e) => {
+    if (!s) return;
+    const t = e.changedTouches[0];
+    const d = swipeDir(t.clientX - s.x, t.clientY - s.y);
+    s = null;
+    if (d) go(view - d);
+  });
+  // No page scrolling or pinch zoom while open.
+  root.addEventListener('touchmove', (e) => {
+    if (!e.target.closest('.old-scroll')) e.preventDefault();
+  }, { passive: false });
+  window.addEventListener('home:change', (e) => {
+    if (!open) return;
+    if (e.detail && e.detail.what === 'data') render();
+    else renderLight();
+  });
+  window.addEventListener('resize', () => {
+    if (open) render();
+  });
+}
+
+export function openOldMode() {
+  if (!root) build();
+  hidePrompt();
+  open = true;
+  root.hidden = false;
+  document.documentElement.classList.add('old-open');
+  render();
+  root.querySelector('#old-x').focus({ preventScroll: true });
+}
+
+function close() {
+  open = false;
+  root.hidden = true;
+  closeSheet();
+  document.documentElement.classList.remove('old-open');
+  document.getElementById('home-old')?.focus({ preventScroll: true });
+}
+
+function go(i) {
+  view = (i + OLD_VIEWS.length) % OLD_VIEWS.length;
+  render();
+}
+
+/** The two repeated buttons: identical text format on every view. */
+function renderBar() {
+  // Values only (no "Time"/"Covariate" words), so they can be as big as the button allows.
+  root.querySelector('#old-time').replaceChildren(el('b', '', oldStamp(T(), tz())));
+  root.querySelector('#old-cov').replaceChildren(el('b', '', covDef().name));
+  root.querySelector('#old-time').setAttribute('aria-label', `Time: ${oldStamp(T(), tz())}. Change`);
+  root.querySelector('#old-cov').setAttribute('aria-label', `Covariate: ${covDef().name}. Change`);
+}
+
+function render() {
+  if (!root) return;
+  const v = OLD_VIEWS[view];
+  root.querySelector('#old-title').textContent = v.title;
+  root.querySelector('#old-count').textContent = `${view + 1} of ${OLD_VIEWS.length}`;
+  root.dataset.view = v.key;
+  renderBar();
+  const main = root.querySelector('#old-main');
+  if (!H.data()) {
+    main.replaceChildren(el('p', 'old-big', 'Loading…'));
+    return;
+  }
+  // Plots are kept (their slide state lives on the node); other views are rebuilt.
+  if (v.key === 'plot' || v.key === 'covariates') renderPlotView(main, v.key);
+  else main.replaceChildren(VIEWS[v.key]());
+}
+
+/** The time moved (a slide here or on Home): update the numbers, not the plots. */
+function renderLight() {
+  renderBar();
+  const k = OLD_VIEWS[view].key;
+  if (k === 'plot' || k === 'covariates') {
+    const p = sp[k];
+    if (p && Math.abs(p.center - T()) > 1000) p.setCenter(T());
+    renderValues(k);
+  } else render();
+}
+
+// ---------------------------------------------------------------------------
+// Sheets: the time and the covariate list (big, the list scrolls)
+// ---------------------------------------------------------------------------
+
+function sheet(title, body) {
+  const sh = root.querySelector('#old-sheet');
+  const head = el('div', 'old-sheet-head');
+  head.append(el('h3', '', title), btn('old-x', '✕', closeSheet));
+  head.lastChild.setAttribute('aria-label', 'Close');
+  sh.replaceChildren(head, body);
+  sh.hidden = false;
+}
+function closeSheet() {
+  const sh = root && root.querySelector('#old-sheet');
+  if (sh) sh.hidden = true;
+}
+
+function openCovSheet() {
+  const list = el('div', 'old-list old-scroll');
+  for (const c of H.covariates) {
+    const av = H.covAvailability(c.key);
+    const b = btn('old-item', null, () => {
+      closeSheet();
+      H.setCov(c.key);
+    });
+    b.setAttribute('aria-pressed', String(c.key === cov()));
+    b.disabled = !av.ok;
+    b.append(el('b', '', c.name), el('span', '', av.ok ? c.sub : av.reason));
+    list.append(b);
+  }
+  sheet('Covariate', list);
+  list.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'center' });
+}
+
+function openTimeSheet() {
+  const box = el('div', 'old-timebox');
+  const label = el('label', 'old-label', 'Jump to a day (from noon)');
+  const input = el('input', 'old-date');
+  input.type = 'date';
+  input.max = localDateString(Date.now(), tz());
+  const s = H.state();
+  input.value = localDateString(s.t != null ? s.t : T(), tz());
+  label.append(input);
+  const goDay = btn('old-go', 'Show this day', () => {
+    if (!input.value) return;
+    closeSheet();
+    H.setDay(input.value);
+  });
+  const latest = btn('old-go is-alt', 'Most recent', () => {
+    closeSheet();
+    H.setDay(null);
+  });
+  box.append(label, goDay, latest);
+  sheet('Time', box);
+}
+
+// ---------------------------------------------------------------------------
+// Views
+// ---------------------------------------------------------------------------
+
+const VIEWS = { overview, highs, forecast, anomaly };
+
+function overview() {
+  const D = H.data();
+  const latest = Number.isFinite(D.latest) ? D.latest : D.lastObs;
+  const p = el('p', 'old-text');
+  // A button with the punctuation after it, kept on one line.
+  const link = (text, fn, after) => {
+    const s = el('span', 'old-nowrap');
+    s.append(btn('old-inline', text, fn), after);
+    return s;
+  };
+  p.append(
+    'Hey old man, you are viewing a comparison at ',
+    el('b', '', 'Mallard gauge'),
+    ' (observed and tide book water levels). The most recent observed water level data is from ',
+    link(oldDayTime(latest, tz()), openTimeSheet, '.'),
+    ' The plot also shows ',
+    link(covDef().name, openCovSheet, '.'),
+  );
+  const wrap = el('div', 'old-view old-center');
+  wrap.append(p);
+  if (!D.live) wrap.append(el('p', 'old-note', `Showing an earlier day: ${oldDayTime(D.T, tz())}.`));
+  return wrap;
+}
+
+function highs() {
+  const D = H.data();
+  const t = T();
+  const { before, after } = pickHighs(D.rawEvents, t, 2);
+  const wrap = el('div', 'old-view');
+  wrap.append(el('p', 'old-lead', 'Tide book predictions and observed or forecast water levels for recent and future high tides are:'));
+  const tbl = el('table', 'old-table');
+  const k = cov();
+  const showCov = window.innerWidth >= 380;
+  const head = el('tr');
+  for (const h of ['High', 'Book', 'Water', 'Diff', ...(showCov ? [OLD_WORD[k]] : [])]) head.append(el('th', '', h));
+  const thead = el('thead');
+  thead.append(head);
+  const tb = el('tbody');
+  const row = (e) => {
+    const tr = el('tr');
+    const book = e.v + D.offset;
+    const r = H.readout(e.t);
+    const fc = r.levelKind === 'forecast';
+    const cell = (text, cls = '') => tr.append(el('td', cls, text));
+    cell(oldShort(e.t, tz()), 'is-time');
+    cell(oldNum(book));
+    cell(oldNum(r.level), fc ? 'is-fc' : '');
+    cell(oldSigned(r.level - book), fc ? 'is-fc' : '');
+    if (showCov) {
+      const c = H.covAt(k, e.t);
+      cell(Number.isFinite(c.v) ? c.v.toFixed(covDef(k).decimals) : 'N/A', c.kind === 'forecast' ? 'is-fc' : '');
+    }
+    tb.append(tr);
+  };
+  before.forEach(row);
+  const now = el('tr', 'old-now');
+  const nc = el('td', '', `▼ ${oldShort(t, tz())} ▲`);
+  nc.colSpan = showCov ? 5 : 4;
+  now.append(nc);
+  tb.append(now);
+  after.forEach(row);
+  tbl.append(thead, tb);
+  wrap.append(tbl);
+  const key = el('p', 'old-key');
+  key.append(el('span', 'old-key-obs', 'observed'), ' ', el('span', 'is-fc', 'forecast'), ` · ft · ${covUnit(k)}`);
+  wrap.append(key);
+  const nav = el('div', 'old-row');
+  const move = (dir) => {
+    const nt = shiftHigh(D.rawEvents, T(), dir);
+    if (Number.isFinite(nt)) H.setCentre(nt);
+    render();
+  };
+  nav.append(btn('old-go is-alt', '▲ Earlier', () => move(-1)), btn('old-go is-alt', 'Later ▼', () => move(1)));
+  if (H.state().t == null) nav.append(btn('old-go is-alt', 'Reset', () => {
+    H.setCentre(Number.isFinite(D.lastObs) ? D.lastObs : D.T);
+    render();
+  }));
+  wrap.append(nav);
+  return wrap;
+}
+
+function forecast() {
+  const f = forecastSnapshot();
+  const wrap = el('div', 'old-view old-fc');
+  if (!H.data().live) wrap.append(el('p', 'old-note', 'For the coming days, not the day shown.'));
+  for (const k of Object.keys(CHIP_TITLES)) {
+    const s = f.status[k];
+    const lvl = s ? s.level : -1;
+    const b = el('div', `old-fc-box lvl-edge-${lvl >= 0 ? LEVELS[lvl].key : 'none'}`);
+    const head = el('div', 'old-fc-head');
+    head.append(el('b', '', CHIP_TITLES[k]), el('span', `lvl lvl-${lvl >= 0 ? LEVELS[lvl].key : 'none'}`, lvl >= 0 ? LEVELS[lvl].word : s ? 'No data' : 'Loading…'));
+    b.append(head, el('p', '', s ? s.text : ''));
+    wrap.append(b);
+  }
+  return wrap;
+}
+
+function anomaly() {
+  const t = T();
+  const wrap = el('div', 'old-view');
+  const r = H.readout(t);
+  const top = el('p', 'old-lead');
+  top.append('Anomaly ', el('b', 'old-huge-inline', `${oldSigned(r.anomaly)} ft`), ` at ${oldShort(t, tz())}, made up of:`);
+  wrap.append(top);
+  const s = H.splitAt(t);
+  if (!s.row) {
+    wrap.append(el('p', 'old-big', s.reason));
+    return wrap;
+  }
+  const c = mechColors();
+  const parts = anomalyParts(s.row, mechanismList(s.cfg));
+  const max = Math.max(...parts.map((p) => Math.abs(p.value)), 0.01);
+  const list = el('div', 'old-bars');
+  for (const p of parts) {
+    const row = el('div', 'old-bar-row');
+    const lab = el('div', 'old-bar-lab');
+    lab.append(el('b', '', H.short[p.key] || p.key), el('span', '', `${oldSigned(p.value)} ft · ${Math.round(p.share * 100)}%`));
+    const track = el('div', 'old-track');
+    const bar = el('div', 'old-fill');
+    bar.style.width = `${(Math.abs(p.value) / max) * 100}%`;
+    bar.style.background = c[p.key] || c.text2;
+    track.append(bar);
+    row.append(lab, track);
+    list.append(row);
+  }
+  wrap.append(list);
+  return wrap;
+}
+
+// ---------------------------------------------------------------------------
+// Plot views: Water levels (with the covariate below) and Covariates (the covariate alone)
+// ---------------------------------------------------------------------------
+
+function renderPlotView(main, key) {
+  let wrap = main.querySelector(`.old-plotview[data-k="${key}"]`);
+  if (!wrap) {
+    wrap = el('div', 'old-view old-plotview');
+    wrap.dataset.k = key;
+    const node = el('div', 'old-plot');
+    const vals = el('div', 'old-vals');
+    wrap.append(node, vals);
+    main.replaceChildren(wrap);
+    delete sp[key];
+  }
+  renderValues(key);
+  drawPlot(wrap.querySelector('.old-plot'), key, wrap);
+}
+
+function slideFor(node, key) {
+  if (sp[key] && sp[key].node === node) return sp[key];
+  const p = createSlidePlot(node, {
+    width: () => 1.25 * DAY,
+    toX: (t) => wallString(t, tz()),
+    fromAxis: H.fromAxis,
+    limits: H.limits,
+    loaded: () => {
+      const D = H.data();
+      return D ? [D.t0, D.live ? D.t1 : D.obsEnd] : [NaN, NaN];
+    },
+    onNeed: H.loadMore,
+    onMove: (t) => {
+      H.setCentre(t);
+      renderBar();
+      renderValues(key);
+    },
+    markers: (t) => markers(key, t),
+    stopText: (s) => `${s.label} · ${oldShort(s.t, tz())}`,
+    endText: () => 'Limit of data',
+  });
+  p.node = node;
+  sp[key] = p;
+  return p;
+}
+
+function markers(key, t) {
+  const r = H.readout(t);
+  const k = cov();
+  const v = H.covAt(k, t).v * (covDef(k).scale || 1);
+  const cm = { yaxis: key === 'plot' ? 'y2' : 'y', v, color: H.covColor(k) };
+  return key === 'plot' ? [{ yaxis: 'y', v: r ? r.level : NaN, color: themeColors().obs }, cm] : [cm];
+}
+
+function drawPlot(node, key, wrap) {
+  const D = H.data();
+  if (!window.Plotly || !D) return;
+  const p = slideFor(node, key);
+  p.center = T();
+  const c = themeColors();
+  const k = cov();
+  const cd = covDef(k);
+  const sc = cd.scale || 1;
+  const t0 = D.t0;
+  const t1 = D.live ? Math.max(D.t1, D.fc && D.fc.length ? D.fc.t[D.fc.length - 1] : 0) : D.t1;
+  const line = (xy, color, o = {}) => ({ type: 'scatter', mode: 'lines', x: xy.x, y: xy.y, line: { color, width: o.width || 3.5, dash: o.dash || 'solid', shape: o.shape || 'linear' }, yaxis: o.yaxis || 'y', hoverinfo: 'none', showlegend: false, connectgaps: false });
+  const tr = [];
+  const cs = H.covSeries(k);
+  const cy = key === 'plot' ? 'y2' : 'y';
+  if (key === 'plot') {
+    tr.push(line(H.xyOf(D.tide, tz(), t0, t1), c.pred, { width: 2.5 }));
+    tr.push(line(H.xyOf(D.obs, tz(), t0, t1), c.obs, { width: 4 }));
+    if (D.live && D.fc) tr.push(line(H.xyOf(D.fc, tz(), t0, t1), c.obs, { dash: 'dash' }));
+  }
+  const gap = k === 'outflow' ? 3 * DAY : 2 * 3600e3;
+  tr.push(line(H.xyOf(cs.obs, tz(), t0, t1, (v) => v * sc, gap), H.covColor(k), { yaxis: cy, shape: cs.step ? 'hv' : 'linear' }));
+  if (cs.fc) tr.push(line(H.xyOf(cs.fc, tz(), t0, t1, (v) => v * sc, gap), H.covColor(k), { yaxis: cy, dash: 'dash', shape: cs.step ? 'hv' : 'linear' }));
+  const big = { size: 20, color: c.text };
+  const vals = wrap.querySelector('.old-vals');
+  const height = Math.max(200, wrap.clientHeight - (vals ? vals.offsetHeight : 0) - 12);
+  const shapes = [];
+  if (D.live && Number.isFinite(D.lastObs)) shapes.push({ type: 'rect', xref: 'x', yref: 'paper', x0: wallString(D.lastObs, tz()), x1: wallString(t1, tz()), y0: 0, y1: 1, fillcolor: c.future, line: { width: 0 }, layer: 'below' });
+  const layout = {
+    height,
+    width: wrap.clientWidth,
+    margin: { l: 62, r: 10, t: 6, b: 40 },
+    paper_bgcolor: c.surface,
+    plot_bgcolor: c.surface,
+    font: { family: c.font, color: c.text, size: 20 },
+    showlegend: false,
+    hovermode: false,
+    dragmode: false,
+    xaxis: { type: 'date', range: p.xRange(), ...H.hourTicks(t0, t1, tz(), 12), tickfont: big, gridcolor: c.grid, linecolor: c.axis, fixedrange: true, anchor: key === 'plot' ? 'y2' : 'y' },
+    yaxis: { domain: key === 'plot' ? [0.4, 1] : [0, 1], gridcolor: c.grid, zeroline: false, fixedrange: true, nticks: 4, tickformat: key === 'plot' || k === 'coastal' ? '.1f' : '', tickfont: { size: 20, color: key === 'plot' ? c.obs : H.covColor(k) } },
+    shapes,
+  };
+  if (key === 'plot') layout.yaxis2 = { domain: [0, 0.3], gridcolor: c.grid, zeroline: false, fixedrange: true, nticks: 3, tickformat: k === 'coastal' ? '.1f' : '', tickfont: { size: 20, color: H.covColor(k) } };
+  window.Plotly.react(node, tr, layout, plotlyConfig({ responsive: true, displaylogo: false, displayModeBar: false, scrollZoom: false, doubleClick: false }));
+  p.afterDraw();
+}
+
+/** The value boxes under a plot; a tap shows the value in the largest type. */
+function renderValues(key) {
+  const box = root.querySelector(`.old-plotview[data-k="${key}"] .old-vals`);
+  if (!box) return;
+  const t = T();
+  const r = H.readout(t) || {};
+  const k = cov();
+  const ca = H.covAt(k, t);
+  const cv = Number.isFinite(ca.v) ? ca.v.toFixed(covDef(k).decimals) : 'N/A';
+  const items = key === 'plot'
+    ? [
+        { word: OLD_WORD.level, v: oldNum(r.level), unit: 'ft', color: themeColors().obs },
+        { word: OLD_WORD.anomaly, v: oldSigned(r.anomaly), unit: 'ft', color: themeColors().anomaly },
+        { word: OLD_WORD[k], v: cv, unit: covUnit(k), color: H.covColor(k) },
+      ]
+    : [{ word: OLD_WORD[k], v: cv, unit: covUnit(k), color: H.covColor(k) }];
+  box.replaceChildren(
+    ...items.map((it) => {
+      const b = btn('old-val', null, () => popValue(it));
+      b.style.setProperty('--c', it.color);
+      b.append(el('span', 'old-val-k', it.word), el('b', '', it.v), el('span', 'old-val-u', it.v === 'N/A' ? '' : it.unit));
+      return b;
+    }),
+  );
+}
+
+function popValue(it) {
+  const pop = el('button', 'old-pop');
+  pop.type = 'button';
+  pop.style.setProperty('--c', it.color);
+  pop.append(el('span', 'old-pop-k', it.word), el('b', 'old-pop-v', it.v), el('span', 'old-pop-u', it.v === 'N/A' ? '' : it.unit));
+  pop.addEventListener('click', () => pop.remove());
+  root.append(pop);
+  pop.focus();
+}
+
+// ---------------------------------------------------------------------------
+// The pinch prompt on the Home tab (phones)
+// ---------------------------------------------------------------------------
+
+let prompt = null;
+function promptOff() {
+  try {
+    return sessionStorage.getItem(NO_PROMPT) === '1';
+  } catch {
+    return false;
+  }
+}
+function showPrompt() {
+  if (open || promptOff() || window.innerWidth > 700) return;
+  const home = document.getElementById('page-home');
+  if (!home || home.hidden) return;
+  if (!prompt) {
+    prompt = el('div', 'old-prompt');
+    prompt.setAttribute('role', 'dialog');
+    prompt.setAttribute('aria-label', 'Larger view');
+    const b = btn('home-btn home-old old-prompt-btn', null, openOldMode);
+    b.innerHTML = document.getElementById('home-old').innerHTML;
+    const no = btn('old-prompt-no', 'No thanks', () => {
+      try {
+        sessionStorage.setItem(NO_PROMPT, '1');
+      } catch {}
+      hidePrompt();
+    });
+    prompt.append(el('p', '', 'Are you having trouble reading this? Click here:'), b, no);
+    document.body.append(prompt);
+  }
+  prompt.hidden = false;
+}
+function hidePrompt() {
+  if (prompt) prompt.hidden = true;
+}
+
+function watchPinch() {
+  const home = document.getElementById('page-home');
+  if (!home) return;
+  home.addEventListener('touchstart', (e) => {
+    if (e.touches.length >= 2) showPrompt();
+  }, { passive: true });
+  document.addEventListener('gesturestart', () => showPrompt());
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => {
+      if (window.visualViewport.scale > 1.05) showPrompt();
+    });
+  }
+}
+
+window.openOldMode = openOldMode;
+watchPinch();

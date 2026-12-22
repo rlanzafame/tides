@@ -34,8 +34,10 @@ import { detectEnvironment, cdecEnv, cdecLiveRoute, snapshotInfo, invalidateRece
 import { invalidateRecentNoaa } from './data/noaa.js';
 import { latestObserved, loadObserved, loadPredicted, loadCovariate } from './data/load.js';
 import { openCompareDialog, wireCompareDialog } from './compare.js';
+import { wirePhoneFolds } from './phonefold.js';
 import { showMechanisms, refresh as refreshMechanisms, redrawMechanisms, isMechHash, mechTabHash } from './mechpage.js';
-import { showForecast, refresh as refreshForecast, redrawForecast, forecastStale, isForecastHash, FORECAST_HASH } from './forecastpage.js';
+import { showHome, refresh as refreshHome, redrawHome, homeStale, isHomeHash, HOME_HASH } from './homepage.js';
+import { showForecast, refresh as refreshForecast, redrawForecast, forecastStale, isForecastHash, FORECAST_HASH, openForecastSection } from './forecastpage.js';
 
 const $ = (id) => document.getElementById(id);
 // The development preview (/dev/ on GitHub Pages) is built with "DEV · " before the title; keep it.
@@ -261,7 +263,7 @@ function anomalyChipTitle(site) {
   const alt = c.anomalyAlt;
   const altText = alt ? `the anomaly at ${alt.place} (NOAA ${alt.station}), labelled “alternative site”` : '';
   if (c.anomaly) {
-    return `Observed minus predicted water level at ${site.name}.` + (alt ? ` When ${site.name} has no observed data for the plotted period, ${altText} is shown instead.` : '');
+    return `Non-tidal water level (observed minus tide) at ${site.name}.` + (alt ? ` When ${site.name} has no observed data for the plotted period, ${altText} is shown instead.` : '');
   }
   return `${site.name} has no observed water level, so this shows ${altText}.`;
 }
@@ -339,7 +341,7 @@ function syncControls() {
   $('range-anchor-text').textContent = RANGE_ANCHORS[state.anchor];
   if (Number.isFinite(state.T)) $('toi-input').value = toInputValue(state.T, tz());
   const site = currentSite();
-  $('site-subtitle').textContent = `${site.longName} · observed: ${obsSourceLabel(site) || 'none (predictions only)'} · predicted: NOAA ${site.noaa.station}`;
+  $('site-subtitle').textContent = `${site.longName} · observed: ${obsSourceLabel(site) || 'none (tide only)'} · tide only: NOAA ${site.noaa.station}`;
   document.title = `${TITLE_PREFIX}${site.name} · ${APP_NAME}`;
   syncMomentControls();
 }
@@ -404,7 +406,7 @@ function updateCmpShiftOptions(C = currentC()) {
     o.textContent = e ? `${o.value} (${fmtSignedHM(e.t - C)})` : `${o.value} (—)`;
     o.disabled = !ok;
     o.title = !e
-      ? 'Not in the loaded predictions'
+      ? 'Not in the loaded tides'
       : `${EVENT_NAMES[o.value]} at ${fmtDateTime(e.t, tz())}` +
         (ok ? '' : lagE < MIN_LAG ? ', less than 1 hour before the time of interest' : ', more than 7 days before the time of interest');
   }
@@ -427,7 +429,7 @@ function openCompare() {
     isLatest: state.followLatest,
     tz: tz(),
     offset: m ? m.offset.value : 0,
-    axisTitle: m ? `Predicted (${m.units}${m.obsDatum ? ' ' + m.obsDatum : ''})` : 'Predicted (ft)',
+    axisTitle: m ? `Tide only (${m.units}${m.obsDatum ? ' ' + m.obsDatum : ''})` : 'Tide only (ft)',
     curve: pred.curve,
     events: pred.events,
   });
@@ -445,7 +447,7 @@ function updateShiftOptions() {
       o.disabled = false;
     } else {
       o.textContent = `${o.value} (—)`;
-      o.title = 'Not in the loaded predictions';
+      o.title = 'Not in the loaded tides';
       o.disabled = true;
     }
   }
@@ -540,7 +542,7 @@ function wireControls() {
     const dir = $('cmp-main-dir').value;
     const e = Number.isFinite(C) ? findEvent(lastEvents, type, C, dir) : null;
     if (e) setComparison(e.t);
-    else note(`There is no ${dir} ${type} in the loaded predictions`, '', 'info');
+    else note(`There is no ${dir} ${type} in the loaded tides`, '', 'info');
   });
   for (const b of document.querySelectorAll('[data-cstep]')) {
     b.addEventListener('click', () => {
@@ -552,6 +554,7 @@ function wireControls() {
       else setComparison(C + Number(s) * MINUTE);
     });
   }
+  wirePhoneFolds();
   wireCompareDialog({
     onApply: (lag) => {
       state.cmpLag = lag;
@@ -581,6 +584,29 @@ function wireControls() {
   $('btn-csv').addEventListener('click', downloadCsv);
   wireSettings();
   wireCustomDialog();
+  addDialogCloseX();
+}
+
+/** Every popup gets the same close button: a circled ✕ at the top right, so there is
+ *  no need to scroll to close it. Bottom buttons that only closed are hidden. */
+function addDialogCloseX() {
+  for (const d of document.querySelectorAll('dialog')) {
+    if (d.querySelector(':scope > .dialog-x')) continue;
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'dialog-x';
+    x.setAttribute('aria-label', 'Close');
+    x.title = 'Close';
+    x.textContent = '✕';
+    x.addEventListener('click', () => d.close('cancel'));
+    d.prepend(x);
+    for (const b of d.querySelectorAll('.dialog-actions button')) {
+      if (b.textContent.trim() === 'Close') b.hidden = true;
+    }
+    for (const a of d.querySelectorAll('.dialog-actions')) {
+      if (![...a.children].some((c) => !c.hidden)) a.hidden = true;
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -729,16 +755,16 @@ function render(m) {
   const headline = buildHeadline(m, zone);
   const bullets = buildStatement(m, zone);
   if (m.predError && !m.predWin.length) {
-    headline.push(' · ', { b: 'predictions unavailable' });
-    bullets.unshift([{ b: 'Predictions unavailable: ' }, m.predError.message]);
+    headline.push(' · ', { b: 'tide only unavailable' });
+    bullets.unshift([{ b: 'Tide only unavailable: ' }, m.predError.message]);
   }
   renderStatement(headline, bullets);
 
   // Figure
   const site = m.site;
   const titles = {
-    abs: site.obs ? `Water level at ${site.name}: observed vs predicted` : `Predicted water level at ${site.name}`,
-    diff: `Observed minus predicted water level at ${site.name}`,
+    abs: site.obs ? `Water level at ${site.name}: observed vs tide only` : `Tide-only water level at ${site.name}`,
+    diff: `Non-tidal water level (observed minus tide) at ${site.name}`,
     change: `Change from the comparison point at ${site.name}`,
   };
   $('figure-title').textContent = titles[state.view];
@@ -747,7 +773,7 @@ function render(m) {
   $('figure-sub').textContent =
     `${r.before} tidal cycle${r.before === 1 ? '' : 's'} before and ${r.after} after ${RANGE_ANCHORS[r.anchor]} · ` +
     `comparison point ${fmtDateTime(m.C, zone)}, ${fmtInterval(m.T - m.C)} before the time of interest (${manual ? 'your choice' : 'tide-phase match'}) · ` +
-    `times in ${tzAbbrev(m.T, zone)} · predictions ${m.offset.label}`;
+    `times in ${tzAbbrev(m.T, zone)} · tide-only curve ${m.offset.label}`;
   syncMomentControls(m);
   syncAnomalyChip(m);
   drawPlot(m);
@@ -915,7 +941,7 @@ function renderNotes(m) {
       ` water level (6-minute data, ${o.units} ${datumName(o.datum)}) from NOAA CO-OPS; recent values are preliminary.`,
     );
   } else {
-    observed = li('Observed: none. This site shows NOAA predictions only.');
+    observed = li('Observed: none. This site shows NOAA tide only.');
   }
   const docsLink = document.createElement('a');
   docsLink.href = '#docs';
@@ -927,12 +953,12 @@ function renderNotes(m) {
   ul.append(
     observed,
     li(
-      'Predicted: ',
+      'Tide only: ',
       link(`https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id=${encodeURIComponent(site.noaa.station)}`, `NOAA ${site.noaa.station} ${site.noaa.name}`.trim()),
       ` tide predictions relative to ${site.noaa.datum === 'NAVD' ? 'NAVD88' : site.noaa.datum}${m.hiloOnly ? '; this station publishes only high and low tides, so the curve between them is interpolated (half-cosine)' : ' (6-minute harmonic predictions)'}. They describe the astronomical tide only — river flow, wind and air pressure are not included.`,
     ),
     li(
-      `Alignment: predictions are ${m.offset.label}.${m.offset.note ? ' ' + m.offset.note : ''}` +
+      `Alignment: the tide-only curve is ${m.offset.label}.${m.offset.note ? ' ' + m.offset.note : ''}` +
         (m.offset.value !== 0 ? ' The same shift applies at every time, so it cancels in every change; observed values are never shifted.' : ''),
     ),
     li(`Comparison point: ${m.method.label}${m.method.key === 'manual' ? ` (${fmtInterval(m.method.lag)} before the time of interest)` : ''}. ${m.method.help}`),
@@ -990,6 +1016,15 @@ function downloadCsv() {
 
 async function copyLink() {
   const url = new URL(urlForState() + location.hash, location.href).href;
+  // Touch devices: the system share sheet (Messages, Mail, …); elsewhere copy the link.
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try {
+      await navigator.share({ title: document.title, url });
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return; // the user closed the sheet
+    }
+  }
   try {
     await navigator.clipboard.writeText(url);
     note('Link copied', url, 'done');
@@ -1019,6 +1054,7 @@ function applyTheme(theme) {
   if (lastModel) drawPlot(lastModel);
   redrawMechanisms();
   redrawForecast();
+  redrawHome();
 }
 
 /** Enter in a dialog's text field submits with its primary button (the first button is Cancel). */
@@ -1051,6 +1087,24 @@ function wireSettings() {
     dlg.showModal();
   });
   $('theme-select').addEventListener('change', (e) => applyTheme(e.target.value));
+  // Layout: saved, then the page reloads so js/layout.js applies it (from the outer page when
+  // the app runs in a forced-layout frame).
+  const layoutMode = (window.tidesLayout && window.tidesLayout.mode) || 'auto';
+  for (const b of dlg.querySelectorAll('[data-layout]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.layout === layoutMode));
+    b.addEventListener('click', () => {
+      if (b.dataset.layout === layoutMode) return;
+      try {
+        if (b.dataset.layout === 'auto') localStorage.removeItem('tides.layout');
+        else localStorage.setItem('tides.layout', b.dataset.layout);
+      } catch {
+        /* ignore */
+      }
+      const top = window.top || window;
+      // The outer page reopens at the frame's address, so the view is kept.
+      top.location.href = location.href;
+    });
+  }
   dlg.addEventListener('close', () => {
     if (dlg.returnValue !== 'save') return;
     const proxy = $('proxy-input').value.trim();
@@ -1072,6 +1126,7 @@ function wireSettings() {
     if (document.documentElement.hasAttribute('data-theme')) return;
     if (lastModel) drawPlot(lastModel);
     redrawForecast();
+    redrawHome();
   });
 }
 
@@ -1158,10 +1213,11 @@ function wireCustomDialog() {
 }
 
 // ---------------------------------------------------------------------------
-// Page tabs (Explorer | Mechanisms | Forecasting | Documentation)
+// Page tabs (Home | Explorer | Mechanisms | Forecasting | Documentation)
 // ---------------------------------------------------------------------------
 
 function currentTab() {
+  if (isHomeHash()) return 'home';
   if (location.hash === '#docs' || location.hash.startsWith('#docs/')) return 'docs';
   if (isForecastHash()) return 'forecast';
   return isMechHash() ? 'mech' : 'explorer';
@@ -1181,6 +1237,15 @@ const mechHost = {
     invalidateRecentCdec();
     invalidateRecentNoaa();
   },
+  openForecast(sectionId) {
+    setTab('forecast');
+    requestAnimationFrame(() => openForecastSection(sectionId));
+  },
+  openMech(hash) {
+    history.pushState(null, '', urlForState() + hash);
+    showTab('mech');
+    window.scrollTo(0, 0);
+  },
   setSite(id) {
     if (id === state.siteId || !allSites().some((s) => s.id === id)) return;
     state.siteId = id;
@@ -1196,18 +1261,22 @@ function renderDocsPage() {
 }
 
 function showTab(tab) {
+  const home = tab === 'home';
   const docs = tab === 'docs';
   const mech = tab === 'mech';
   const forecast = tab === 'forecast';
-  $('page-explorer').hidden = docs || mech || forecast;
+  $('page-home').hidden = !home;
+  $('tab-home').setAttribute('aria-selected', String(home));
+  $('page-explorer').hidden = home || docs || mech || forecast;
   $('page-mech').hidden = !mech;
   $('page-forecast').hidden = !forecast;
   $('page-docs').hidden = !docs;
-  $('tab-explorer').setAttribute('aria-selected', String(!docs && !mech && !forecast));
+  $('tab-explorer').setAttribute('aria-selected', String(!home && !docs && !mech && !forecast));
   $('tab-mech').setAttribute('aria-selected', String(mech));
   $('tab-forecast').setAttribute('aria-selected', String(forecast));
   $('tab-docs').setAttribute('aria-selected', String(docs));
-  if (docs) {
+  if (home) showHome(mechHost);
+  else if (docs) {
     renderDocsPage();
     scrollToDocsSection();
   }
@@ -1226,12 +1295,21 @@ function scrollToDocsSection() {
 
 function setTab(tab) {
   if (tab === currentTab()) return showTab(tab);
-  history.pushState(null, '', urlForState() + (tab === 'docs' ? '#docs' : tab === 'mech' ? mechTabHash() : tab === 'forecast' ? FORECAST_HASH : ''));
+  history.pushState(null, '', urlForState() + (tab === 'home' ? HOME_HASH : tab === 'docs' ? '#docs' : tab === 'mech' ? mechTabHash() : tab === 'forecast' ? FORECAST_HASH : ''));
   showTab(tab);
   window.scrollTo(0, 0);
 }
 
 function wireTabs() {
+  $('tab-home').addEventListener('click', () => setTab('home'));
+  $('btn-help').addEventListener('click', () => setTab('docs'));
+  for (const b of document.querySelectorAll('[data-open-settings]')) b.addEventListener('click', () => $('btn-settings').click());
+  for (const a of document.querySelectorAll('[data-home-tab]')) {
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      setTab(a.dataset.homeTab);
+    });
+  }
   $('tab-explorer').addEventListener('click', () => setTab('explorer'));
   $('tab-mech').addEventListener('click', () => setTab('mech'));
   $('tab-forecast').addEventListener('click', () => setTab('forecast'));
@@ -1263,6 +1341,7 @@ function waitForPlotly(timeoutMs = 20000) {
 function autoRefresh() {
   // The Forecasting tab reloads once its data are 30 minutes old.
   if (!document.hidden && forecastStale()) refreshForecast();
+  if (!document.hidden && homeStale()) refreshHome();
   if (!document.hidden && currentTab() === 'mech' && !/[?&](t|end)=/.test(location.hash)) {
     // The Mechanisms tab follows the latest reading unless its time of interest is set.
     invalidateRecentCdec();
@@ -1295,6 +1374,9 @@ async function init() {
   // The documentation contents start closed on narrow screens, where they sit above the text.
   if (matchMedia('(max-width: 900px)').matches) document.querySelector('.docs-toc-box').open = false;
   initStatus();
+  // The bare address opens the Home tab; links with the Explorer's settings but no # still
+  // open the Explorer, as before the Home tab existed.
+  if (!location.hash && !location.search) history.replaceState(null, '', location.pathname + HOME_HASH);
   readUrl();
   if (!state.alignExplicit) state.align = defaultAlign(currentSite());
   buildStaticSelects();
@@ -1321,4 +1403,6 @@ async function init() {
   });
 }
 
-init();
+// With a forced layout narrower than the window, this page only holds the app in a frame
+// (js/layout.js), so the app starts in the frame instead.
+if (!(window.tidesLayout && window.tidesLayout.framed)) init();

@@ -47,6 +47,7 @@ function buildTable({ columns, rows, empty = 'No data', cls = '' }) {
       const col = columns[i] || {};
       const td = el(i === 0 ? 'th' : 'td', [col.num ? 'num' : '', col.nowrap ? 'nowrap' : ''].join(' ').trim());
       if (i === 0) td.scope = 'row';
+      else td.dataset.label = col.label || ''; // phone: rows become labelled cards (css/app.css)
       if (cell && typeof cell === 'object') {
         td.append(document.createTextNode(cell.text ?? ''));
         if (cell.flag) {
@@ -88,14 +89,14 @@ export function momentsTable(m, view, tz) {
   }
   const u = m.units;
   const columns = {
-    abs: [{ label: 'Moment' }, { label: 'Time', nowrap: true }, { label: `Observed (${u})`, num: true }, { label: `Predicted (${u})`, num: true }, { label: 'Cycle length', num: true }],
-    diff: [{ label: 'Moment' }, { label: 'Time', nowrap: true }, { label: `Observed − predicted (${u})`, num: true }, { label: 'Cycle length', num: true }],
+    abs: [{ label: 'Moment' }, { label: 'Time', nowrap: true }, { label: `Observed (${u})`, num: true }, { label: `Tide only (${u})`, num: true }, { label: 'Cycle length', num: true }],
+    diff: [{ label: 'Moment' }, { label: 'Time', nowrap: true }, { label: `Non-tidal (observed − tide) (${u})`, num: true }, { label: 'Cycle length', num: true }],
     change: [
       { label: 'Moment' },
       { label: 'Time', nowrap: true },
       { label: `Observed change (${u})`, num: true, title: 'Change from the moment below (for the time of interest: from the comparison point)' },
-      { label: `Predicted change (${u})`, num: true },
-      { label: `Non-tidal (${u})`, num: true, title: 'Observed change minus predicted change' },
+      { label: `tide-only change (${u})`, num: true },
+      { label: `Non-tidal (${u})`, num: true, title: 'Observed change minus tide-only change' },
       { label: 'Cycle length', num: true },
     ],
   }[view];
@@ -126,8 +127,8 @@ export function cycleTable(m, view, tz) {
       { label: `Observed high (${u})`, num: true },
       { label: `Observed low (${u})`, num: true },
       { label: 'Range', num: true },
-      { label: `Predicted high (${u})`, num: true },
-      { label: `Predicted low (${u})`, num: true },
+      { label: `Tide-only high (${u})`, num: true },
+      { label: `Tide-only low (${u})`, num: true },
       { label: 'Range', num: true },
     ],
     diff: [
@@ -144,8 +145,8 @@ export function cycleTable(m, view, tz) {
       { label: 'Span', nowrap: true },
       { label: 'Observed high change', num: true, title: 'Versus the cycle before' },
       { label: 'Observed low change', num: true },
-      { label: 'Predicted high change', num: true },
-      { label: 'Predicted low change', num: true },
+      { label: 'Tide-only high change', num: true },
+      { label: 'Tide-only low change', num: true },
     ],
   }[view];
   return buildTable({ columns, rows, empty: 'Widen the plot range to summarise cycles.' });
@@ -157,7 +158,7 @@ function covHeader(c) {
   return `${c.def.short || (g && g.short) || c.def.label} (${c.def.units})`;
 }
 
-/** Observed minus predicted time of a tide, in signed minutes: "+13", "−5", "0". */
+/** Non-tidal (observed minus tide) time of a tide, in signed minutes: "+13", "−5", "0". */
 const minutesLate = (ms) => signed(Math.round(ms / MINUTE), 0);
 
 /** A covariate at time t (with wind direction), or its change from time t0 to t. */
@@ -178,7 +179,7 @@ function covCell(c, t, t0) {
 
 /**
  * Predicted high/low tides in the window, matched with the observed extremes, with the
- * selected covariates at the predicted time of each tide.
+ * selected covariates at the tide time of each tide.
  */
 export function eventsTable(m, view, tz) {
   const covs = m.covariates;
@@ -209,28 +210,28 @@ export function eventsTable(m, view, tz) {
   const columns = {
     abs: [
       { label: 'Tide' },
-      { label: 'Predicted time' },
-      { label: `Predicted (${u})`, num: true },
+      { label: 'Tide time' },
+      { label: `Tide only (${u})`, num: true },
       { label: 'Observed time' },
       { label: `Observed (${u})`, num: true },
-      { label: `Obs − pred (${u})`, num: true, title: 'Observed minus predicted height of the tide' },
-      { label: 'Obs − pred (min)', num: true, title: 'Observed minus predicted time of the tide: positive when the tide came later than predicted' },
+      { label: `Non-tidal (${u})`, num: true, title: 'Non-tidal height (observed minus tide) of the tide' },
+      { label: 'Non-tidal (min)', num: true, title: 'Observed minus tide-only time of the tide: positive when the observed high tide came later than expected' },
     ],
-    diff: [{ label: 'Tide' }, { label: 'Predicted time' }, { label: `Height: obs − pred (${u})`, num: true }, { label: 'Timing: obs − pred', num: true }],
+    diff: [{ label: 'Tide' }, { label: 'Tide time' }, { label: `Height: non-tidal (${u})`, num: true }, { label: 'Timing: non-tidal', num: true }],
     change: [
       { label: 'Tide' },
-      { label: 'Predicted time' },
+      { label: 'Tide time' },
       { label: `Observed change (${u})`, num: true, title: 'From the same tide one tidal day earlier (about 24 h 50 min)' },
-      { label: `Predicted change (${u})`, num: true, title: 'From the same tide one tidal day earlier (about 24 h 50 min)' },
+      { label: `tide-only change (${u})`, num: true, title: 'From the same tide one tidal day earlier (about 24 h 50 min)' },
     ],
   }[view].concat(
     covs.map((c) => ({
       label: covHeader(c),
       num: true,
-      title: view === 'change' ? 'Change from the same tide one tidal day earlier, at the predicted times' : 'At the predicted time of the tide',
+      title: view === 'change' ? 'Change from the same tide one tidal day earlier, at the tide times' : 'At the tide time of the tide',
     })),
   );
-  return buildTable({ columns, rows, empty: 'No predicted high or low tides in this window.', cls: 'compact' });
+  return buildTable({ columns, rows, empty: 'No high or low tides in this window.', cls: 'compact' });
 }
 
 /** Covariates at the time of interest and at the comparison point. */

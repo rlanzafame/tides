@@ -34,7 +34,7 @@ test('one water level anomaly toggle, with the alternative site labelled as such
   assert.equal(mal.covariates.anomalyAlt.lineLabel, 'Water level anomaly (alternative site)');
   assert.equal(mal.covariates.anomalyAlt.place, 'Port Chicago');
   assert.equal(mal.covariates.anomalyAlt.alternative, true);
-  // A site with predictions only still has the alternative site's anomaly.
+  // A site with tide only still has the alternative site's anomaly.
   const none = customSite({ id: 'X-9415020-P', noaaStation: '9415020', obsSource: 'none' });
   assert.equal(none.covariates.anomalyAlt.station, '9415144');
 });

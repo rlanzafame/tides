@@ -13,6 +13,55 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-22
+
+A major version because the app now opens on the new Home tab instead of the Explorer, and on
+a phone the row of tabs is gone (Home links to the others). Old links to a tab still work.
+
+### Added
+
+- Forecasting on phones: the statuses come first, the water level large (peak, time, margin to the flooding level) and Pacific lows and reservoirs/rivers as one-line rows that open their section; Background and the sections fold to their title, only the water level open at first. Desktop unchanged (T2).
+- Home: forecasts (dashed) for Wind (Open-Meteo, hourly, at Van Sickle Island) and Delta outflow (the Forecasting tab's outlook: latest DTO plus the change in CNRFC flows at Freeport and Vernalis), joined at the latest observation, marked "fc" in the box, with a forward pause at each one's end ("Limit of wind forecast (Open-Meteo) · 10:00 Sat"); also in "I'm Old" mode. Coastal anomaly stays observed only (T42).
+- Home tab, the new start page, made for a phone first: one plot of the water level at Mallard Island (observed, tide only, CNRFC forecast) above the air pressure at Travis Air Force Base (observed and forecast), 1 day back and 2 ahead. A dashed line and rings mark the time of interest (the latest reading by default; tap or click to move it). A box that stays in view gives the water level, anomaly and barometer there, and "Contributions to anomaly" from the Mechanisms tab's split, which opens that tab. A Level/Anomaly switch, a calendar to show an earlier day from noon, the Forecasting tab's three boxes (each opens its section), and a line from each other tab.
+- Home: the bullseye and dashed line stay fixed in the middle of the plot; drag, swipe, the mouse wheel or ← → slide the data behind it, and the box above updates as it moves. Three days are loaded back from the time shown, and more as you go back ("Loading data…"). Going forward pauses at the end of each forecast ("Limit of water level forecast (CNRFC) · 10:00 Sat"), then stops at "Limit of forecast data"; tap the box to close it (T18).
+- "I'm Old" mode (phones, upright): the glasses button on Home opens a full-screen, very large and simple sequence of views (Overview, Water Levels, High Tides, Forecast, Anomaly, Covariates) with big ← → arrows (or a sideways swipe) and a circled X to leave; all views share Home's time and covariate. A pinch or two-finger touch on Home offers it ("No thanks" hides the offer for the session) (T25).
+- Home: a Covariate button picks the lower panel from a rolling list: Barometer (Travis AFB, GFS/ECMWF forecast), Delta outflow, Wind (Mallard Island) or Coastal anomaly (Monterey); one that cannot be loaded is shown disabled with the reason (T23).
+- Home: under the plot, the Mechanisms tab's split at each high tide slides with the main plot, with small value boxes for the high tide at the bullseye (T23).
+- Home: a header box "Van Sickle Island Overview" with the gauge and latest reading (24 h clock, e.g. "Mallard gauge · obs 13:40 Tue"); tap it for details on the data (T20).
+- Home: an "I'm Old" button (glasses) in the controls; it asks for the large, simple mode, which comes later (T21).
+- `js/slideplot.js` (reusable sliding plot) and `js/slidewindow.js` (its limits and chunk merging, tested).
+- Settings → Layout: Auto, Mobile, Tablet or Desktop, to show that layout on any screen (forced Mobile or Tablet on a wider screen shows the app in a centred column of that width; forced Desktop on a phone shows it zoomed out). Saved in the browser.
+- Header: Share (was "Copy link"), Help (opens the Documentation tab) and Settings are icons on a phone, icon and word on a tablet or desktop.
+- Phones: no row of tabs; large buttons at the end of the Home tab open the other tabs (and Settings), and "← Home" at the top of each leads back. Tablets: the tabs are higher-contrast buttons.
+- Favicon and home-screen icon: one tidal day of the local mixed semi-diurnal tide (two high and two low tides of unequal height); the header logo uses the same curve.
+- `scripts/shot.mjs`: one-command headless Edge screenshot of a page (phone or desktop size) for development.
+
+### Changed
+
+- Forecasting tab: boxes renamed to "Water Level Forecast" and "Air Pressure Forecast"; the pressure plot also shows the GFS and ECMWF forecasts at Travis Air Force Base, with its lowest forecast pressure in the summary.
+- Wording everywhere: "predicted tide" is now "tide only"; "observed − predicted" is now "non-tidal (observed − tide)"; "Align predictions" is now "Align tide-only curve"; predicted highs and lows are now "high and low tides". NOAA product names (tide predictions, prediction station) are unchanged. The last few labels saying "prediction" (the high and low tides table title, the tide-only error message, the anomaly's source line) now say "tide only".
+- Phones: the header's site line is hidden on every tab (it wrapped to three lines), so the header stays one line.
+- Explorer and Mechanisms on a phone: the settings box folds to the site and time of interest ("More settings ▸", remembered in this browser) so the plot comes sooner; buttons and menus are touch-sized, step and zoom buttons sit in even rows; each table row is a labelled card instead of a table cut off at the side. Desktop unchanged (T1).
+- Forecasting tab on a phone: each table row (high tides, lows, reservoirs, outlook, rivers) is a card with one labelled line per value, instead of a table to scroll sideways.
+- Home plot on a computer: a plain mouse wheel scrolls the page; Shift + wheel, a sideways trackpad swipe or dragging slides the plot.
+- Share opens the phone's share sheet on touch devices; on a computer it still copies the link.
+- Forecasting: the flooding level box no longer shows a red "invalid" border at 7.84 ft (it accepted steps of 0.05 ft only).
+- Home plot: a thin white line the full height of the plot, through the bullseyes and into the time axis, to read the time off the axis.
+- Home: the boxes above the plot keep their size while the values change as the plot slides (sub-lines cut with … instead of wrapping).
+- "I'm Old" mode: the Time and Covariate buttons show only their values, larger; on Overview the values you can change are buttons in the sentence, which now starts "Hey old man, you are viewing…"; the ← → arrows are never dimmed.
+- "I'M OLD" button: glasses next to large capital words; rounder lenses.
+- Every popup (Settings, Home details, covariate, comparison point, custom site) closes with the same circled ✕ at the top right, which stays in view while the popup scrolls; the bottom "Close" buttons are gone.
+- Sideways phone on Home: the app header is hidden too, so the plot's time axis is on screen from the start.
+- `scripts/shot.mjs` uses device emulation, so phone shots are laid out at 390 px (headless Edge would not go below about 500 px); new sizes `land` and `tablet`.
+- Home: "Contributions to anomaly" is now "Anomaly" with short cause names (Coast, Ocean, Barometer, Outflow, Unexplained), on one line on a phone (T17).
+- Home: the calendar is an icon; its box has "Reset to most recent" (T22).
+- Home: a simpler legend under the plot: a colour per series (water level, tide only, the covariate) and solid = observed, dashed = forecast (T24).
+- Home: the controls and the readout share a box that stays in view; on a phone held sideways they squeeze into one line with numbers only, and the plot is shorter so its time axis stays visible (T21). Times use the 24 h clock, with the day at midnight on the axis.
+
+### Fixed
+
+- Home on iPhone: the plot no longer changes size when the address bar shows or hides while scrolling (its height no longer follows the window height, and height-only resizes are ignored) (T19).
+
 ## [1.3.0] - 2026-12-15
 
 ### Added
@@ -120,7 +169,8 @@ First published version.
 - The workflow's unit tests ran on Node 24, which needs a file pattern rather than a folder.
 - Deployment runs in its own job, so the Pages deploy step finds the uploaded site.
 
-[Unreleased]: https://github.com/rlanzafame/tides/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/rlanzafame/tides/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/rlanzafame/tides/compare/v1.3.0...v2.0.0
 [1.3.0]: https://github.com/rlanzafame/tides/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/rlanzafame/tides/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/rlanzafame/tides/compare/v1.0.0...v1.1.0

@@ -25,7 +25,7 @@ export const IB_FT_PER_MB = 0.0328;
 
 export const VIEW_MODES = {
   abs: 'Absolute values',
-  diff: 'Difference: observed − predicted',
+  diff: 'Difference: non-tidal (observed − tide)',
   change: 'Change from the comparison point',
 };
 
@@ -62,7 +62,7 @@ function computeOffset({ alignMode, customOffset, site, obs, pred, from, to, C }
   const matching = alignMode === 'auto' || alignMode === 'cmp';
   let fallback = '';
   if (alignMode === 'cmp') {
-    // Observed and predicted agree at the comparison point, so observed − predicted at any
+    // Observed and predicted agree at the comparison point, so non-tidal (observed − tide) at any
     // other moment is the non-tidal change since then.
     const o = interp(obs, C, OBS_GAP);
     const p = interp(pred, C, PRED_GAP);
@@ -111,7 +111,7 @@ function computeOffset({ alignMode, customOffset, site, obs, pred, from, to, C }
     value: 0,
     mode: 'none',
     label: `as published (${predDatum})`,
-    note: alignMode === 'datum' ? 'No datum conversion is known for this site.' : fallback ? `${fallback}, so predictions are shown as published.` : '',
+    note: alignMode === 'datum' ? 'No datum conversion is known for this site.' : fallback ? `${fallback}, so the tide-only curve is shown as published.` : '',
   };
 }
 
@@ -177,8 +177,8 @@ const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Where the site's own anomaly comes from: "CDEC MAL − NOAA 9415112, predictions converted …". */
 function ownAnomalySource(site, a) {
   const o = site.obs;
-  if (o.source === 'noaa' && o.station === site.noaa.station) return `NOAA ${o.station}, observed and predicted in ${datumName(o.datum)}`;
-  return `${obsSourceLabel(site)} − NOAA ${site.noaa.station}${a.mode === 'datum' && a.value !== 0 ? `, predictions ${a.label}` : ''}`;
+  if (o.source === 'noaa' && o.station === site.noaa.station) return `NOAA ${o.station}, observed and tide only in ${datumName(o.datum)}`;
+  return `${obsSourceLabel(site)} − NOAA ${site.noaa.station}${a.mode === 'datum' && a.value !== 0 ? `, tide-only curve ${a.label}` : ''}`;
 }
 
 /**
@@ -197,7 +197,7 @@ function anomalyStatus({ site, cov, anomaly, anomalyOffset, obs, from, to, obsEr
     reason = `${name} has no observed data for this period`;
     detail = ' ' + missingReason(obsError, cdecSnapshot, site.obs.source);
   } else if (!anomalyOffset) reason = `${name} has too few observed readings in the plotted range to set the anomaly’s level (no datum conversion is known)`;
-  else if (!hasValueIn(anomaly, from, to)) reason = `there are no predictions for ${name} to compare with for this period`;
+  else if (!hasValueIn(anomaly, from, to)) reason = `there is no tide-only level for ${name} to compare with for this period`;
   const def = cov.def;
   if (def.kind === 'gauge-anomaly') {
     if (reason) {
@@ -210,7 +210,7 @@ function anomalyStatus({ site, cov, anomaly, anomalyOffset, obs, from, to, obsEr
       def,
       place: name,
       reason: '',
-      why: `Observed minus predicted water level at ${name} itself (${ownAnomalySource(site, anomalyOffset)}).${level} Shown because ${name} has observed data for this period.`,
+      why: `Non-tidal water level (observed minus tide) at ${name} itself (${ownAnomalySource(site, anomalyOffset)}).${level} Shown because ${name} has observed data for this period.`,
     };
   }
   const where = `${def.place} (NOAA ${def.station})`;
@@ -224,7 +224,7 @@ function anomalyStatus({ site, cov, anomaly, anomalyOffset, obs, from, to, obsEr
     place: def.place,
     reason,
     why:
-      `${lead}, so this is the anomaly at ${where}, the alternative site: NOAA observed minus predicted there. ` +
+      `${lead}, so this is the anomaly at ${where}, the alternative site: NOAA observed minus tide only there. ` +
       `It shows conditions across the area, such as wind, air pressure and river flow, but not those local to ${name}.`,
   };
 }
@@ -303,7 +303,7 @@ export function plotRange(T, mapper, range) {
  * @param {object} o.mapper cycle mapper (tides.createCycleMapper): back(T) is the comparison point
  * @param {object} o.obs observed series (may be empty)
  * @param {object} o.pred predicted series (as published)
- * @param {Array} o.events classified predicted high/low events (as published)
+ * @param {Array} o.events classified high/low tide events (as published)
  * @param {string} o.alignMode
  * @param {number} o.customOffset
  * @param {number} o.latestObsT time of the latest observation available (or NaN)
@@ -518,7 +518,7 @@ export function analyze(o) {
     ? anomalyStatus({ site, cov: anomalyCov, anomaly, anomalyOffset, obs, from: windowStart, to: windowEnd, obsError: o.obsError, cdecSnapshot: o.cdecSnapshot })
     : null;
 
-  // Next predicted high water after T (for the statement).
+  // Next high tide after T (for the statement).
   const nextHigh = events.find((e) => e.kind === 'H' && e.t > T + MINUTE) || null;
 
   return {
@@ -534,7 +534,7 @@ export function analyze(o) {
     windowEnd,
     method: { key: mapper.method, ...CYCLE_METHODS[mapper.method], lag: mapper.lag },
     explainT: mapper.explain ? mapper.explain(T) : null,
-    // Where the time of interest and the comparison point fall between predicted highs and lows.
+    // Where the time of interest and the comparison point fall between high and low tides.
     phaseT: phaseAt(events, T),
     phaseC: phaseAt(events, bounds[1]),
     offset,
@@ -564,7 +564,7 @@ export function analyze(o) {
     hasObsSource: !!site.obs,
     obsSource: obsSourceLabel(site),
     obsLabel: site.obs ? `${site.obs.label} (${obsSourceLabel(site)})` : '',
-    predLabel: `NOAA ${site.noaa.station} prediction`,
+    predLabel: `NOAA ${site.noaa.station} tide only`,
     units: (site.obs && site.obs.units) || 'ft',
     // With no observed series the plot shows predictions in their own datum (when aligned
     // "as published"); otherwise values are in the observed datum.

@@ -37,7 +37,7 @@ function item(what, value, links) {
   return li;
 }
 
-/** The predicted highs and lows in the plotted range: as published, and as aligned when shifted. */
+/** The high and low tides in the plotted range: as published, and as aligned when shifted. */
 function highsLowsTable(events, m, tz) {
   const aligned = m.offset.value !== 0;
   const datum = datumName(m.site.noaa.datum);
@@ -101,7 +101,7 @@ function covariateLinks(c, t0, t1) {
         [L.noaaApiCsvUrl('predictions', d.station, t0, t1, { datum: d.datum, interval: '6' }), 'predicted (CSV)'],
       ]);
     case 'gauge-anomaly':
-      return item(what, `${value}; computed from the observed and predicted series above`, []);
+      return item(what, `${value}; computed from the observed and tide only series above`, []);
     case 'cdec': {
       const from = d.step ? t0 - 3 * DAY : t0;
       return item(what, value, [
@@ -163,7 +163,7 @@ export function renderVerify(box, m, tz) {
       ]),
     );
   } else {
-    ul.append(item('Observed', 'none: this site shows predictions only', []));
+    ul.append(item('Observed', 'none: this site shows tide only', []));
   }
 
   const p = site.noaa;
@@ -173,17 +173,17 @@ export function renderVerify(box, m, tz) {
   if (!m.hiloOnly) predLinks.push([L.noaaApiCsvUrl('predictions', p.station, t0, t1, { datum: p.datum, interval: '6' }), 'raw 6-minute predictions (CSV)']);
   predLinks.push([L.noaaApiCsvUrl('predictions', p.station, t0, t1, { datum: p.datum, interval: 'hilo' }), 'raw highs and lows (CSV)']);
   predLinks.push([L.noaaDatumsUrl(p.station), 'datums']);
-  ul.append(item(`Predicted: NOAA ${p.station}${p.name ? ' ' + p.name : ''} (${datumName(p.datum)})${m.hiloOnly ? ', highs and lows only' : ''}`, predValue, predLinks));
+  ul.append(item(`Tide only: NOAA ${p.station}${p.name ? ' ' + p.name : ''} (${datumName(p.datum)})${m.hiloOnly ? ', highs and lows only' : ''}`, predValue, predLinks));
 
   const events = m.tideEvents.filter((e) => Number.isFinite(e.published));
   if (events.length) {
-    const li = item('Predicted highs and lows in the plotted range', m.offset.value !== 0 ? 'as published by NOAA, and after the alignment' : 'as published by NOAA', []);
+    const li = item('high and low tides in the plotted range', m.offset.value !== 0 ? 'as published by NOAA, and after the alignment' : 'as published by NOAA', []);
     li.append(highsLowsTable(events, m, tz));
     ul.append(li);
   }
 
   const datumLinks = (site.datumOffset && site.datumOffset.stations ? site.datumOffset.stations : [p.station]).map((id) => [L.noaaDatumsUrl(id), `NOAA ${id} datums`]);
-  ul.append(item('Alignment', `predictions ${m.offset.label}${m.offset.note ? '. ' + m.offset.note : ''}`, datumLinks));
+  ul.append(item('Alignment', `tide-only curve ${m.offset.label}${m.offset.note ? '. ' + m.offset.note : ''}`, datumLinks));
 
   for (const c of m.covariates) ul.append(covariateItem(c, t0, lastObs, m));
   box.append(ul);
@@ -224,7 +224,7 @@ export function renderSites(box, sites) {
       obs.append(a(L.cdecQueryUrl(s.obs.station), `CDEC ${s.obs.station}`), document.createTextNode(` ${s.obs.label} · `), a(L.cdecStationUrl(s.obs.station), 'info'));
     } else if (s.obs && s.obs.source === 'noaa') {
       obs.append(a(L.noaaWaterLevelsPageUrl(s.obs.station, s.obs.datum), obsSourceLabel(s)), document.createTextNode(` water level (${datumName(s.obs.datum)})`));
-    } else obs.textContent = 'none (predictions only)';
+    } else obs.textContent = 'none (tide only)';
     const pred = el('td');
     pred.append(
       a(L.noaaPredictionsPageUrl(s.noaa.station, s.noaa.datum), `NOAA ${s.noaa.station}`),
