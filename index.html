@@ -143,8 +143,10 @@
       </div>
 
       <div class="moments-grid">
-        <div class="moment-block" role="group" aria-labelledby="toi-label">
-          <label class="moment-label" id="toi-label" for="toi-input">Time of interest</label>
+        <h2 class="xbox-heading">Compare Data at Different Tidal Cycles</h2>
+        <div class="moment-block xbox" role="group" aria-labelledby="toi-title">
+          <h3 class="xbox-title" id="toi-title">Time of interest <span class="xbox-sym">t</span></h3>
+          <label class="moment-label" id="toi-label" for="toi-input">Date and time</label>
           <input type="datetime-local" id="toi-input" class="moment-input" step="60" required>
           <div class="button-group moment-actions">
             <button type="button" id="btn-latest" title="Most recent observed reading">Latest reading</button>
@@ -172,8 +174,9 @@
           </div>
         </div>
 
-        <div class="moment-block" role="group" aria-labelledby="cmp-label">
-          <label class="moment-label" id="cmp-label" for="cmp-main-input">Comparison point</label>
+        <div class="moment-block xbox" role="group" aria-labelledby="cmp-title">
+          <h3 class="xbox-title" id="cmp-title">Comparison point <span class="xbox-sym">t−Δt</span> <span class="xbox-dt" id="cmp-dt" title="Δt: time from the comparison point to the time of interest (days hours:minutes)"></span></h3>
+          <label class="moment-label" id="cmp-label" for="cmp-main-input">Date and time</label>
           <input type="datetime-local" id="cmp-main-input" class="moment-input" step="60">
           <div class="button-group moment-actions">
             <button type="button" id="btn-cmp-auto" aria-pressed="true">Tide-phase match</button>
@@ -202,6 +205,8 @@
         </div>
       </div>
 
+      <div class="xbox xbox-plot" role="group" aria-labelledby="plotset-title">
+      <h3 class="xbox-title" id="plotset-title">Plot Settings</h3>
       <div class="control-row settings-row">
         <div class="field inline-field range-field">
           <span class="field-label" id="range-label">Plot range</span>
@@ -228,6 +233,7 @@
           <span class="field-label">Offset (ft)</span>
           <input type="number" id="offset-input" step="0.01">
         </label>
+      </div>
       </div>
     </section>
 
@@ -464,6 +470,7 @@
           <li><a href="#docs/overview">What this app does</a></li>
           <li><a href="#docs/use">Using the app</a>
             <ol>
+              <li><a href="#docs/use-notation">Notation (ΔH, Δt)</a></li>
               <li><a href="#docs/use-links">Links to a view</a></li>
             </ol>
           </li>
@@ -510,6 +517,16 @@
 
       <section class="card" id="doc-use" aria-labelledby="use-title">
         <h2 id="use-title">Using the app</h2>
+        <p>At the top of the Explorer, under <b>Compare Data at Different Tidal Cycles</b>, are two boxes: <b>Time of interest t</b> and <b>Comparison point t−Δt</b>. The comparison box shows <b>Δt</b>, the time between the two, as days hours:minutes (for example “Δt = 01 00:30”). The plot range, view and alignment are in their own box, <b>Plot Settings</b>.</p>
+        <h3 id="doc-use-notation">Notation</h3>
+        <ul>
+          <li><b>ΔH</b>: the anomaly, observed − tide only (how far the water is above or below the tide book).</li>
+          <li><b>ΔH @ t</b>: the anomaly at the time of interest t.</li>
+          <li><b>ΔH @ t−Δt</b>: the anomaly at the comparison point.</li>
+          <li><b>ΔH Δt</b> = ΔH @ t − ΔH @ t−Δt: how much the anomaly changed between them. Negative means the water is running less far above the tide book than at the comparison point.</li>
+          <li><b>Δt</b>: the time from the comparison point to the time of interest.</li>
+        </ul>
+        <p>Example, Dec 22: low tide ~5:40 AM, now rising. At 7:00 AM the water level was 4.21 ft. At the same point in the tide cycle yesterday (~6:30 AM, so Δt = 01 00:30) it was 4.92 ft, so 0.71 ft higher yesterday. If ΔH @ t is +0.30 ft and ΔH @ t−Δt was +0.85 ft, then ΔH Δt = −0.55 ft: today should be less bad vs the tide book. The summary starts with this comparison in the same words.</p>
         <h3>Time of interest</h3>
         <p>By default the latest reading; it follows new readings every 5 minutes until you choose another time. Set it with the date and time field, <b>Latest reading</b> or <b>Now</b>, <b>Shift time of interest to…</b> the next, prior or closest HHW, LLW, LHW or HLW (each choice shows how far away it is, for example “LHW (+06:29)”), or the step buttons (±15 min, ±1 h, ±1 tidal cycle). A time in the future shows tide only.</p>
         <h3>Comparison point</h3>
@@ -520,11 +537,12 @@
           <li><b>Touch screens</b>: tap the plot to see every line’s value at that time (under the plot, or at the bottom of the screen on a phone); swipe up or down to scroll past it; drag sideways to move in time. Nothing zooms by gesture, so use the buttons. The Mechanisms tab works the same way.</li>
           <li><b>On a phone</b> (Explorer and Mechanisms): the settings box shows only the site and the time of interest; <b>More settings ▸</b> opens the rest (the tab remembers your choice). Each table row is a card with one labelled line per value.</li>
           <li><b>Plot range</b>: tidal cycles before and after the time of interest (<a href="#docs/calc-range">details</a>); tick <b>Measure from the comparison point</b> to count from there instead.</li>
-          <li><b>View</b> (<a href="#docs/calc-views">details</a>), <b>Align tide-only curve</b> (<a href="#docs/calc-align">details</a>), the <b>covariates</b> (panels under the plot on the same time axis, the <a href="#docs/calc-anomaly">water level anomaly</a> first) and <b>Moon phase</b>.</li>
+          <li><b>View</b>: <b>Water level</b> (observed and tide only), <b>ΔH</b> (the anomaly, with a dotted line for ΔH one comparison interval earlier, moved forward in time so it sits under the moment it is compared with) or <b>ΔH Δt</b> (the observed change and the change in anomaly since the comparison point) (<a href="#docs/calc-views">details</a>).</li>
+          <li><b>Align tide-only curve</b> (<a href="#docs/calc-align">details</a>), the <b>covariates</b> (panels under the plot on the same time axis, the <a href="#docs/calc-anomaly">water level anomaly</a> first) and <b>Moon phase</b>.</li>
         </ul>
         <h3>Summary, tables and sharing</h3>
         <ul>
-          <li>The <b>Summary</b> opens into bullet points, starting with the headline (the reading, the change since the comparison point, and the part the tide does not explain). The app remembers whether it is open.</li>
+          <li>The <b>Summary</b> opens into bullet points, starting with the headline (the reading, the change since the comparison point, and ΔH Δt, the part the tide does not explain), then the comparison in plain words (see <a href="#docs/use-notation">Notation</a>). The app remembers whether it is open.</li>
           <li>Tables: the values at the time of interest, the comparison point and earlier cycles; the covariates; each cycle’s minimum and maximum; and tide-only against observed high and low tides. <b>About the data</b> says where each series comes from and how it reached this page.</li>
           <li><b>Share</b> (top right) copies a link to exactly this view; <b>Download plotted data (CSV)</b> saves the plotted values.</li>
           <li>The <b>data status dot</b> (lower right) shows downloads while they run and any problem; open it for the list. <b>Settings</b> has the layout (Auto follows the screen; Mobile, Tablet or Desktop shows that layout on any screen), the theme, a CORS proxy for live CDEC data, and a button to clear cached downloads.</li>

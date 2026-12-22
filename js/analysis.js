@@ -24,9 +24,9 @@ const PRED_GAP = 30 * MINUTE;
 export const IB_FT_PER_MB = 0.0328;
 
 export const VIEW_MODES = {
-  abs: 'Absolute values',
-  diff: 'Difference: non-tidal (observed − tide)',
-  change: 'Change from the comparison point',
+  abs: 'Water level (observed and tide only)',
+  diff: 'ΔH: anomaly (observed − tide only)',
+  change: 'ΔH Δt: change from the comparison point',
 };
 
 export const ALIGN_MODES = {
@@ -357,6 +357,8 @@ export function analyze(o) {
 
   // Differences.
   const residual = mapSeries(obsWin, (t, v) => v - predAt(t));
+  // ΔH one comparison interval earlier (ΔH @ t−Δt), moved forward onto the current time axis.
+  const residPrev = sampleSeries(windowTimes(obs, windowStart - pad, windowEnd + pad), (t) => obsAt(mapper.back(t)) - predAt(mapper.back(t)));
   const dObs = mapSeries(obsWin, (t, v) => v - obsAt(mapper.back(t)));
   const dPred = mapSeries(predWin, (t, v) => v - predAt(mapper.back(t)));
   const dNonTidal = mapSeries(dObs, (t, v) => v - interp(dPred, t, PRED_GAP));
@@ -553,8 +555,8 @@ export function analyze(o) {
     obsPrev,
     predPrev,
     residual,
+    residPrev,
     dObs,
-    dPred,
     dNonTidal,
     moments,
     cycleSummary,

@@ -22,6 +22,7 @@ import {
 import { EVENT_TYPES, EVENT_NAMES, MIN_LAG, MAX_LAG, LUNAR_DAY, clampComparison, createCycleMapper, findEvent, emptySeries, interp } from './tides.js';
 import { analyze, VIEW_MODES, ALIGN_MODES, RANGE_ANCHORS } from './analysis.js';
 import { buildHeadline, buildStatement } from './statement.js';
+import { fmtDeltaT } from './comparetext.js';
 import { buildFigure, themeColors, fitYRanges } from './plot.js';
 import { momentsTable, cycleTable, eventsTable, covariatesTable } from './tables.js';
 import { initStatus, setSummary, note, newRound } from './status.js';
@@ -376,6 +377,8 @@ function syncMomentControls(m = lastModel) {
     : manual
       ? `${fmtInterval(state.cmpLag)} before · your choice`
       : 'tide-phase match';
+  const dt = Number.isFinite(C) ? T - C : manual ? state.cmpLag : NaN;
+  $('cmp-dt').textContent = Number.isFinite(dt) ? `Δt = ${fmtDeltaT(dt)}` : '';
   $('btn-cmp-auto').setAttribute('aria-pressed', String(!manual));
   $('btn-cmp-auto').title = manual
     ? 'Return to the tide-phase match: the same point in the tide one tidal day earlier'
@@ -764,8 +767,8 @@ function render(m) {
   const site = m.site;
   const titles = {
     abs: site.obs ? `Water level at ${site.name}: observed vs tide only` : `Tide-only water level at ${site.name}`,
-    diff: `Non-tidal water level (observed minus tide) at ${site.name}`,
-    change: `Change from the comparison point at ${site.name}`,
+    diff: `ΔH: anomaly (observed − tide only) at ${site.name}`,
+    change: `ΔH Δt: change from the comparison point at ${site.name}`,
   };
   $('figure-title').textContent = titles[state.view];
   const manual = m.method.key === 'manual';

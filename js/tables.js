@@ -90,13 +90,13 @@ export function momentsTable(m, view, tz) {
   const u = m.units;
   const columns = {
     abs: [{ label: 'Moment' }, { label: 'Time', nowrap: true }, { label: `Observed (${u})`, num: true }, { label: `Tide only (${u})`, num: true }, { label: 'Cycle length', num: true }],
-    diff: [{ label: 'Moment' }, { label: 'Time', nowrap: true }, { label: `Non-tidal (observed − tide) (${u})`, num: true }, { label: 'Cycle length', num: true }],
+    diff: [{ label: 'Moment' }, { label: 'Time', nowrap: true }, { label: `ΔH: observed − tide only (${u})`, num: true }, { label: 'Cycle length', num: true }],
     change: [
       { label: 'Moment' },
       { label: 'Time', nowrap: true },
       { label: `Observed change (${u})`, num: true, title: 'Change from the moment below (for the time of interest: from the comparison point)' },
       { label: `tide-only change (${u})`, num: true },
-      { label: `Non-tidal (${u})`, num: true, title: 'Observed change minus tide-only change' },
+      { label: `ΔH Δt (${u})`, num: true, title: 'Change in anomaly: observed change minus tide-only change' },
       { label: 'Cycle length', num: true },
     ],
   }[view];

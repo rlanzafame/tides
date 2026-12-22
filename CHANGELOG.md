@@ -13,6 +13,16 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 
 ## [Unreleased]
 
+### Changed
+
+- Explorer (T65): new notation ΔH (anomaly, observed − tide only), ΔH @ t, ΔH @ t−Δt, ΔH Δt
+  and Δt on labels, legend and tables; time of interest and comparison point in titled boxes
+  under "Compare Data at Different Tidal Cycles" (Δt shown as DD HH:mm); plot range, view
+  and alignment in a "Plot Settings" box; the non-tidal view is now the ΔH view with a dotted
+  previous-cycle line; the "tide-only change since previous cycle" line is gone; the summary
+  starts with the comparison in plain words (shared module `js/comparetext.js`, for Focused
+  View too). Documentation: new Notation subsection.
+
 ## [2.0.0] - 2026-12-22
 
 A major version because the app now opens on the new Home tab instead of the Explorer, and on
