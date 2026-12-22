@@ -17,6 +17,15 @@ Van Sickle Island:
 Published at <https://rlanzafame.github.io/tides/>, with a preview of the `dev` branch at
 <https://rlanzafame.github.io/tides/dev/>.
 
+**The goal** is to repeat this hand-made reading for every point and time, then explain it
+with the mechanisms (worked through, step by step, in
+[notes/target-workflow.md](notes/target-workflow.md)):
+
+> The tide bottomed out at around 5:40 this morning, so we are on the rising tide. At 7:00
+> the water level was around 4.21 ft. At the same moment in the tidal cycle yesterday, around
+> 6:30, it was 4.92 ft: 0.71 ft higher than today at the same point in the cycle. So today is
+> not going to be as bad as yesterday compared to the tide book. *(Mallard Island, Tue 22 Dec 2026)*
+
 **How to use it, and how every value is calculated, is in the app's Documentation tab**
 (`#docs`). This README covers running, publishing and developing the app.
 
