@@ -615,6 +615,15 @@ function renderPressureSummary(W, tz) {
     if (lo) lines.push(`${m.name}: lowest ${lo.v.toFixed(1)} mb on ${fmtDateTime(lo.t, tz)}, about ${sft(pressureEffectAtSite(lo.v))} at Van Sickle Island`);
   }
   box.replaceChildren(el('p', '', lines.length ? `San Francisco pressure. ${lines.join('; ')} (air pressure effect as in the Mechanisms tab: 0 at ${P_REF.toFixed(1)} mb, about 0.027 ft more per mb lower).` : 'San Francisco pressure forecast not available.'));
+  const tl = [];
+  for (const m of MODELS) {
+    const s = pointSeries(W.travis, m);
+    if (!s || !s.length) continue;
+    let lo = null;
+    for (let i = 0; i < s.length; i++) if (s.t[i] >= W.now && Number.isFinite(s.v[i]) && (!lo || s.v[i] < lo.v)) lo = { t: s.t[i], v: s.v[i] };
+    if (lo) tl.push(`${m.name}: lowest ${lo.v.toFixed(1)} mb on ${fmtDateTime(lo.t, tz)}`);
+  }
+  box.append(el('p', '', tl.length ? `Travis Air Force Base pressure. ${tl.join('; ')}.` : 'Travis Air Force Base pressure forecast not available.'));
 }
 
 function drawPressure(W, tz) {
