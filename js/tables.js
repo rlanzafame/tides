@@ -47,6 +47,7 @@ function buildTable({ columns, rows, empty = 'No data', cls = '' }) {
       const col = columns[i] || {};
       const td = el(i === 0 ? 'th' : 'td', [col.num ? 'num' : '', col.nowrap ? 'nowrap' : ''].join(' ').trim());
       if (i === 0) td.scope = 'row';
+      else td.dataset.label = col.label || ''; // phone: rows become labelled cards (css/app.css)
       if (cell && typeof cell === 'object') {
         td.append(document.createTextNode(cell.text ?? ''));
         if (cell.flag) {
