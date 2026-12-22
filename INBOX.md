@@ -5,7 +5,7 @@ Letters: F feedback · I idea · T task · Q question for you. The section an it
 
 Tags: `forecast` `mobile` `refactor` `general`
 Last capture: 2026-12-22T14:45:00Z
-Next number: 48
+Next number: 49
 
 ## Needs you
 
@@ -36,6 +36,8 @@ Next number: 48
 ## Parked
 
 ## Done
+
+- **T48** Quick fixes (12-22, 2nd batch): full-height white bullseye line; Home readout boxes don't shift while sliding; I'm Old: values-only Time/Covariate buttons (bigger), inline value buttons on Overview, "Hey old man, you are…", arrows never dimmed. *(12-22)* → done on dev
 
 - **T47** `#mech` didn't open Mechanisms. *(12-22)* → not a bug: the tab's hash is `#mechanisms`; `#mech` was a wrong guess in a screenshot script.
 
