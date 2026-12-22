@@ -215,6 +215,7 @@ still goes out; correct the date in a later release if it matters.
 | `js/home.js`, `js/homepage.js` | the Home tab's calculations, and the tab |
 | `js/mechpage.js`, `js/mechplot.js` | the Mechanisms tab and its figure |
 | `js/forecast.js`, `js/forecastpage.js` | the Forecasting tab's calculations, and the tab |
+| `js/fcquality.js`, `js/fcqualitypage.js` | the Forecast quality box: CNRFC bulletins against observations, and the box |
 | `js/time.js`, `js/status.js` | time-zone helpers, the data status dot |
 | `js/touch.js` | touch screens: tap for values, swipe to scroll, drag to pan |
 | `js/version.js`, `CHANGELOG.md` | the version number and the changes in each version |

@@ -16,6 +16,12 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 - Documentation, Forecasting: how the water level forecast's quality will be judged
   (archived CNRFC forecasts: text bulletins, verification plots, our own archive; short- and
   long-term plan). MLIC1 is forecast two to four times a day, not once.
+- Forecasting: new **Forecast quality** box. CNRFC's Delta Tide Forecast bulletins (Iowa
+  Environmental Mesonet archive) against the observed water level for a date range (last 30
+  days by default): height and timing error of each forecast high and low against lead time,
+  bias and mean absolute error per lead-time band, points coloured by non-tidal level, Delta
+  outflow, pressure or wind, and every bulletin's forecast for one chosen high or low.
+  Calculations in `js/fcquality.js` (tested).
 
 ## [2.0.0] - 2026-12-22
 

@@ -4,7 +4,7 @@ Every point from our chats, numbered, so nothing is lost. Managed by `/go` (see 
 Letters: F feedback · I idea · T task · Q question for you. The section an item is in is its status.
 
 Tags: `forecast` `mobile` `refactor` `general`
-Last capture: 2026-12-22T14:45:00Z
+Last capture: 2026-12-22T19:23:20Z
 Next number: 55
 
 ## Needs you
@@ -30,8 +30,6 @@ Next number: 55
 
 - **T54** [forecast] **Check on or after 2027-01-12** (3 weeks after I49 started): is the forecast archive working? Look at the repo's Actions runs (failures, skipped/delayed schedules) and `data/issuances.csv`: issuances per day per point vs the expected 2–4, gaps longer than ~12 h, missed forecasts (compare MLIC1 with RVFSAC bulletin times on Iowa State), repo growth vs ~5 MB/month. Then revise: check frequency, points, storage (e.g. drop repeated observed rows or zip by month), and report to the user. *(12-22)*
 
-- **I50** [forecast] Forecast skill view from the text bulletins: the Delta Tide Forecast (RVFSAC) lists MLIC1 high/low times and heights about 2.5 days ahead. Iowa State mirror with CORS, back to at least 2015: `mesonet.agron.iastate.edu/cgi-bin/afos/retrieve.py?pil=RVFSAC&sdate=…&edate=…&fmt=text`. Line up every bulletin for a target high/low → error vs lead time, then compare with the mechanisms. *(12-22)*
-
 - **T4** [forecast] Some minor formatting on the Forecasting tab (now T9–T11). *(12-21)*
 - **T5** [general] Review each round with phone + desktop screenshots in chat first, then on `/dev/` on the phone. *(12-21)*
 - **T6** [refactor] Split the big JS files (`main.js`, `forecastpage.js`, `mechpage.js`) when an area is already being changed; no separate rewrite. *(12-21)*
@@ -44,6 +42,8 @@ Next number: 55
   Pilot done 12-22: 33 plots (3–4 issuances a day, posted ~1–2 AM, 7–9 AM, 1–2 PM, 7–8 PM PST; the middle tick = posting hour), all digitized (~95 forecast + ~190 observed points each). Blue line vs CDEC MAL gauge: median +0.01 ft, rms 0.12 ft after a 10-min time shift (0.15 unshifted). Forecast vs RVFSAC bulletin highs/lows: −0.42 ft mean, ±25 min, but the bulletin comes out ~2 h after the plot's forecast, so that gap is mostly product difference, not digitizing. Next: a winter's worth; teach any new hour digits (`--learn … --hour 11AM`); check the 10-min shift.
 
 ## Done
+
+- **I50** [forecast] Forecast skill view from the RVFSAC text bulletins (Iowa State mirror, CORS). *(12-22)* → done 12-22: Forecasting tab "Forecast quality" box (`js/fcquality.js` + `js/fcqualitypage.js`): date range (30 days default, max 120), height and timing error vs lead time with bias per band, table per lead band (highs/lows), colour by non-tidal/outflow/pressure/wind, one target's forecast history. First 30 days: highs −0.12 ft bias (MAE 0.18), lows −0.17 (0.22), timing ±14 min; error grows from ~0.12 ft (0–12 h) to ~0.25 ft (48–72 h).
 
 - **I49** Own forecast archive: repo [rlanzafame/tides-forecast-archive](https://github.com/rlanzafame/tides-forecast-archive) (public), hourly Action saves each new CNRFC issuance for MLIC1, ATIC1, RVBC1, FPOC1, VNSC1, LSBC1 to `data/<ID>/<YYYY>/<ID>_<issued UTC>Z.csv` + `data/issuances.csv`; readable by the app from raw.githubusercontent.com. ~5 MB/month. *(12-22)* → running since 12-22 (first test run green)
 
