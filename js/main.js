@@ -36,7 +36,7 @@ import { latestObserved, loadObserved, loadPredicted, loadCovariate } from './da
 import { openCompareDialog, wireCompareDialog } from './compare.js';
 import { showMechanisms, refresh as refreshMechanisms, redrawMechanisms, isMechHash, mechTabHash } from './mechpage.js';
 import { showHome, refresh as refreshHome, redrawHome, homeStale, isHomeHash, HOME_HASH } from './homepage.js';
-import { showForecast, refresh as refreshForecast, redrawForecast, forecastStale, isForecastHash, FORECAST_HASH } from './forecastpage.js';
+import { showForecast, refresh as refreshForecast, redrawForecast, forecastStale, isForecastHash, FORECAST_HASH, openForecastSection } from './forecastpage.js';
 
 const $ = (id) => document.getElementById(id);
 // The development preview (/dev/ on GitHub Pages) is built with "DEV · " before the title; keep it.
@@ -1205,7 +1205,7 @@ const mechHost = {
   },
   openForecast(sectionId) {
     setTab('forecast');
-    requestAnimationFrame(() => document.getElementById(sectionId).scrollIntoView({ block: 'start' }));
+    requestAnimationFrame(() => openForecastSection(sectionId));
   },
   openMech(hash) {
     history.pushState(null, '', urlForState() + hash);

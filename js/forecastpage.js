@@ -113,9 +113,72 @@ function wire() {
   wired = true;
   $('fc-refresh').addEventListener('click', () => refresh({ force: true }));
   wireFlood();
+  wireFolds();
   for (const card of document.querySelectorAll('[data-fc-jump]')) {
-    card.addEventListener('click', () => $(card.dataset.fcJump).scrollIntoView({ block: 'start', behavior: 'smooth' }));
+    card.addEventListener('click', () => openForecastSection(card.dataset.fcJump, { smooth: true }));
   }
+}
+
+// ---------------------------------------------------------------------------
+// Folding boxes (phones only, map-dashboard-ui pattern): Background and the three sections fold
+// to their title. Phones start with only the water level open; the choice is kept in this browser.
+// ---------------------------------------------------------------------------
+
+const FOLD_KEY = 'tides.forecast.ui';
+const phone = () => matchMedia('(max-width: 700px)').matches;
+let foldUI = null;
+
+function keepFolds() {
+  try {
+    localStorage.setItem(FOLD_KEY, JSON.stringify(foldUI));
+  } catch {
+    /* private mode */
+  }
+}
+
+function setFold(card, folded) {
+  card.classList.toggle('folded', folded);
+  const b = card.querySelector('.fc-fold');
+  b.textContent = folded ? '▸' : '▾';
+  b.setAttribute('aria-expanded', String(!folded));
+}
+
+function wireFolds() {
+  let saved = {};
+  try {
+    saved = JSON.parse(localStorage.getItem(FOLD_KEY) || '{}');
+  } catch {
+    saved = {};
+  }
+  foldUI = { fold: { bg: true, weather: true, rivers: true, ...(saved.fold || {}) } };
+  for (const card of document.querySelectorAll('#page-forecast .card[data-fold]')) {
+    const k = card.dataset.fold;
+    setFold(card, !!foldUI.fold[k]);
+    const toggle = () => {
+      if (!phone()) return;
+      foldUI.fold[k] = !card.classList.contains('folded');
+      setFold(card, foldUI.fold[k]);
+      keepFolds();
+      if (!foldUI.fold[k]) redrawForecast(); // plots drawn while hidden have no width
+    };
+    card.querySelector('.fc-fold').addEventListener('click', toggle);
+    card.querySelector('.chead h2').addEventListener('click', toggle);
+  }
+}
+
+/** Open a section's box (if folded) and scroll to it: the status boxes and Home's links use this. */
+export function openForecastSection(id, { smooth = false } = {}) {
+  const card = $(id);
+  if (!card) return;
+  if (card.classList.contains('folded')) {
+    if (foldUI) {
+      foldUI.fold[card.dataset.fold] = false;
+      keepFolds();
+    }
+    setFold(card, false);
+    redrawForecast();
+  }
+  card.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' });
 }
 
 /** Reload everything and redraw, if the tab is visible. */

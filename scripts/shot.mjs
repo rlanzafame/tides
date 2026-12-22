@@ -7,6 +7,7 @@
 // Sizes: phone 390x844, land 844x390, tablet 820x1180, desktop 1400x900 (default).
 // Uses the DevTools protocol with device emulation, because headless Edge will not make a
 // window narrower than about 500 px (a plain --window-size phone shot is laid out too wide).
+// --eval "js" runs a script in the page before the shot (e.g. a click).
 // --wait is how long to let the page load data before the shot (ms, default 8000).
 
 import { spawn } from 'node:child_process';
@@ -29,6 +30,7 @@ const sizeArg = opt('--size', 'desktop');
 const size = SIZES[sizeArg] || [...sizeArg.split('x').map(Number), false];
 const port = Number(opt('--port', '8093'));
 const wait = Number(opt('--wait', '8000'));
+const evalJs = opt('--eval', '');
 const [out, path = '/'] = args;
 if (!out) {
   console.error('usage: node scripts/shot.mjs <out.png> [path] [--size phone|land|tablet|desktop|WxH] [--port N] [--wait ms]');
@@ -67,6 +69,12 @@ try {
   await send('Page.enable');
   await send('Page.navigate', { url });
   await sleep(wait);
+  if (evalJs) {
+    // --eval: run this in the page first (a click, a scroll), then wait a moment for it to settle.
+    const r = await send('Runtime.evaluate', { expression: evalJs, awaitPromise: true, returnByValue: true });
+    console.log('eval:', JSON.stringify(r.result && r.result.result ? r.result.result.value : r));
+    await sleep(1500);
+  }
   const shot = await send('Page.captureScreenshot', { format: 'png' });
   writeFileSync(outFile, Buffer.from(shot.result.data, 'base64'));
   ws.close();
