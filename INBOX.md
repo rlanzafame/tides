@@ -4,17 +4,14 @@ Every point from our chats, numbered, so nothing is lost. Managed by `/go` (see 
 Letters: F feedback · I idea · T task · Q question for you. The section an item is in is its status.
 
 Tags: `forecast` `mobile` `refactor` `general`
-Last capture: 2026-12-21T00:00:00Z
-Next number: 12
+Last capture: 2026-12-22T05:48:10Z
+Next number: 13
 
 ## Needs you
 
+- **Q12** [forecast] Review T9–T11: renamed boxes, Travis AFB lines (green) on the pressure plot. OK? Look: [Forecasting on /dev/](https://rlanzafame.github.io/tides/dev/#forecast) · `index.html` *(12-22)*
 
 ## Claude can do
-
-- **T9** [forecast] Rename the air pressure box to "Predicted Air Pressure". *(12-21, from Q7)*
-- **T10** [forecast] Add Travis Air Force Base to the pressure prediction, if a forecast exists for it (e.g. Open-Meteo at its coordinates, or NWS KSUU). *(12-21, from Q7)*
-- **T11** [forecast] Rename "Water level: the river forecast center’s forecast" to "Predicted Water Level". *(12-21, from Q7)*
 
 - **T1** [mobile] Responsive phone version of the app (same site, one codebase, layout below 700 px, `map-dashboard-ui` patterns); Forecasting tab first, then the others. *(12-21)*
 - **T2** [mobile] Forecasting on phones: a simplified headline view with toggles to expand details, then links that jump down to the relevant data box. The water-level forecast is the most important part. *(12-21)*
@@ -28,6 +25,10 @@ Next number: 12
 ## Parked
 
 ## Done
+
+- **T9** [forecast] Rename the air pressure box to "Predicted Air Pressure". *(12-21)* → done on dev
+- **T10** [forecast] Add Travis Air Force Base to the pressure prediction (Open-Meteo GFS + ECMWF at 38.26 N 121.93 W). *(12-21)* → done on dev
+- **T11** [forecast] Rename the water level box to "Predicted Water Level". *(12-21)* → done on dev
 
 - **Q7** [forecast] Which minor formatting changes on the Forecasting tab? Answered 12-21: see T9–T11. *(12-21)*
 

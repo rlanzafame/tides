@@ -329,7 +329,7 @@
 
     <div class="results">
       <section class="card" id="fc-level" aria-labelledby="fc-level-title">
-        <h2 id="fc-level-title">Water level: the river forecast center’s forecast</h2>
+        <h2 id="fc-level-title">Predicted Water Level</h2>
         <div id="fc-level-summary" aria-live="polite"><p class="muted">Loading…</p></div>
         <div id="fc-level-plot" class="plot fc-plot" role="img" aria-label="Observed water level, CNRFC forecast, predicted tide and the flooding level"></div>
         <div id="fc-level-table"></div>
@@ -340,7 +340,7 @@
         <h2 id="fc-weather-title">Weather: lows over the North Pacific</h2>
         <div id="fc-weather-summary" aria-live="polite"><p class="muted">Loading…</p></div>
         <div id="fc-weather-table"></div>
-        <h3>Air pressure at San Francisco</h3>
+        <h3>Predicted Air Pressure</h3>
         <div id="fc-pressure-summary"></div>
         <div id="fc-pressure-plot" class="plot fc-plot fc-plot-small" role="img" aria-label="Observed and forecast air pressure"></div>
         <div id="fc-nws"></div>
@@ -619,7 +619,7 @@
           <li><b>Between the low and California.</b> The highest pressure along the straight line from Van Sickle Island two thirds of the way to the low’s centre (interpolated in the grid), including the pressure at San Francisco itself. “Near the coast” when it lies in the first fifth of the way.</li>
           <li><b>Colour of a low</b>: <span class="lvl lvl-high">High</span> at 960 mb or deeper, <span class="lvl lvl-elevated">Elevated</span> at 980 mb or deeper; one step lower if the highest pressure in between is 1020 mb or more, and one step lower if the low is more than 3,000 km away. Each day shows the low with the highest colour (then the deepest) in either model; the tab’s colour is the highest over the 7 days.</li>
           <li><b>Models agree</b> when their lows on that day are within 8 mb and 1,000 km of each other. Disagreement means the forecast is uncertain.</li>
-          <li><b>Air pressure at San Francisco</b>: the forecast from both models, with the observed pressure at NOAA 9415144 Port Chicago. The effect on the water level at Van Sickle Island is the Mechanisms tab’s: −0.009449 m per mb from 1023.9 mb, × 0.89 × 0.98, about 0.027 ft per mb.</li>
+          <li><b>Predicted Air Pressure</b>: the forecast from both models at San Francisco and at Travis Air Force Base (Fairfield, 38.26° N 121.93° W), with the observed pressure at NOAA 9415144 Port Chicago. The effect on the water level at Van Sickle Island is the Mechanisms tab’s: −0.009449 m per mb from 1023.9 mb, × 0.89 × 0.98, about 0.027 ft per mb.</li>
           <li><b>NWS.</b> Active watches, warnings and advisories for the island’s location, and the key messages (or else the synopsis) of the latest forecast discussions from the NWS offices in Sacramento and the San Francisco Bay Area, from <code>api.weather.gov</code>.</li>
         </ul>
 

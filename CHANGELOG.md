@@ -13,6 +13,10 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 
 ## [Unreleased]
 
+### Changed
+
+- Forecasting tab: boxes renamed to "Predicted Water Level" and "Predicted Air Pressure"; the pressure plot also shows the GFS and ECMWF forecasts at Travis Air Force Base.
+
 ## [1.3.0] - 2026-12-15
 
 ### Added

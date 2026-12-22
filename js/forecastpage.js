@@ -55,6 +55,7 @@ const MODELS = [
   { key: 'ecmwf_ifs025', name: 'ECMWF', long: 'ECMWF IFS (0.25°)' },
 ];
 const SF_POINT = { lat: 37.8, lon: -122.4 };
+const TRAVIS_POINT = { lat: 38.26, lon: -121.93 }; // Travis Air Force Base (KSUU), Fairfield
 const PORT_CHICAGO = '9415144';
 const RIVER_POINTS = [
   { lid: 'FPOC1', name: 'Sacramento River at Freeport', what: 'flow' },
@@ -473,12 +474,11 @@ async function loadGrid(model, force) {
   return { ...run, fetched: Date.now() };
 }
 
-async function loadSfPressure(force) {
-  const key = 'tides.fc.sf';
+async function loadPointPressure(force, point, key, name) {
   const hit = !force && cacheGet(key);
   if (hit) return hit;
-  const url = `${OPEN_METEO}?latitude=${SF_POINT.lat}&longitude=${SF_POINT.lon}&hourly=pressure_msl&models=${MODELS.map((m) => m.key).join(',')}&past_days=1&forecast_days=7&timezone=GMT`;
-  const j = await fetchJson(url, { label: 'Open-Meteo sea-level pressure, San Francisco' });
+  const url = `${OPEN_METEO}?latitude=${point.lat}&longitude=${point.lon}&hourly=pressure_msl&models=${MODELS.map((m) => m.key).join(',')}&past_days=1&forecast_days=7&timezone=GMT`;
+  const j = await fetchJson(url, { label: `Open-Meteo sea-level pressure, ${name}` });
   const times = j.hourly.time.map((s) => Date.parse(s + 'Z'));
   const out = { times, series: {} };
   for (const m of MODELS) out.series[m.key] = (j.hourly[`pressure_msl_${m.key}`] || []).map(toNull);
@@ -503,8 +503,9 @@ async function loadNws() {
 
 async function loadWeather(force) {
   const now = Date.now();
-  const [sf, nws, obs, ...grids] = await Promise.all([
-    loadSfPressure(force).catch((e) => ({ error: e.message })),
+  const [sf, travis, nws, obs, ...grids] = await Promise.all([
+    loadPointPressure(force, SF_POINT, 'tides.fc.sf', 'San Francisco').catch((e) => ({ error: e.message })),
+    loadPointPressure(force, TRAVIS_POINT, 'tides.fc.travis', 'Travis Air Force Base').catch((e) => ({ error: e.message })),
     loadNws(),
     observationCache('air_pressure', PORT_CHICAGO)
       .rows(now - 2 * DAY, now)
@@ -525,7 +526,7 @@ async function loadWeather(force) {
     runs[m.key] = { steps, fetched: g.fetched };
   });
   if (MODELS.every((m) => runs[m.key].error)) throw new Error(runs[MODELS[0].key].error);
-  return { now, runs, sf, nws, obs };
+  return { now, runs, sf, travis, nws, obs };
 }
 
 function lowText(s) {
@@ -597,10 +598,11 @@ function renderWeather(W, tz) {
   renderNws(W.nws, tz);
 }
 
-function sfSeriesOf(W, m) {
-  if (!W.sf || W.sf.error) return null;
-  return makeSeries(W.sf.times.map((t, k) => [t, toNaN(W.sf.series[m.key][k])]));
+function pointSeries(P, m) {
+  if (!P || P.error) return null;
+  return makeSeries(P.times.map((t, k) => [t, toNaN(P.series[m.key][k])]));
 }
+const sfSeriesOf = (W, m) => pointSeries(W.sf, m);
 
 function renderPressureSummary(W, tz) {
   const box = $('fc-pressure-summary');
@@ -624,6 +626,11 @@ function drawPressure(W, tz) {
     const s = sfSeriesOf(W, m);
     if (!s || !s.length) return;
     traces.push({ name: `${m.name}, San Francisco`, x: Array.from(s.t, (t) => wallString(t, tz)), y: Array.from(s.v), mode: 'lines', line: { color: i ? c.text2 : c.pressure, width: 1.6, dash: dashes[i] }, hovertemplate: '%{y:.1f} mb' });
+  });
+  MODELS.forEach((m, i) => {
+    const s = pointSeries(W.travis, m);
+    if (!s || !s.length) return;
+    traces.push({ name: `${m.name}, Travis AFB`, x: Array.from(s.t, (t) => wallString(t, tz)), y: Array.from(s.v), mode: 'lines', line: { color: c.wind, width: 1.4, dash: dashes[i] }, hovertemplate: '%{y:.1f} mb' });
   });
   const layout = baseLayout(c, 230);
   layout.yaxis.title.text = 'mb';
