@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 // Screenshot a page of the app with headless Edge: starts server.mjs, takes the shot, stops it.
 //
-//   node scripts/shot.mjs <out.png> [path] [--size phone|desktop|WxH] [--port 8093] [--wait ms]
+//   node scripts/shot.mjs <out.png> [path] [--size phone|land|tablet|desktop|WxH] [--port 8093] [--wait ms]
 //   node scripts/shot.mjs C:/tmp/fc.png "#forecast" --size phone
 //
-// Sizes: phone 390x844, desktop 1400x900 (default). --wait is Edge's virtual time budget.
+// Sizes: phone 390x844, land 844x390, tablet 820x1180, desktop 1400x900 (default).
+// Uses the DevTools protocol with device emulation, because headless Edge will not make a
+// window narrower than about 500 px (a plain --window-size phone shot is laid out too wide).
+// --wait is how long to let the page load data before the shot (ms, default 8000).
 
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync } from 'node:fs';
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,14 +24,14 @@ const opt = (name, dflt) => {
   args.splice(i, 2);
   return v;
 };
-const SIZES = { phone: '390,844', desktop: '1400,900' };
+const SIZES = { phone: [390, 844, true], land: [844, 390, true], tablet: [820, 1180, true], desktop: [1400, 900, false] };
 const sizeArg = opt('--size', 'desktop');
-const size = SIZES[sizeArg] || sizeArg.replace('x', ',');
-const port = opt('--port', '8093');
-const wait = opt('--wait', '30000');
+const size = SIZES[sizeArg] || [...sizeArg.split('x').map(Number), false];
+const port = Number(opt('--port', '8093'));
+const wait = Number(opt('--wait', '8000'));
 const [out, path = '/'] = args;
 if (!out) {
-  console.error('usage: node scripts/shot.mjs <out.png> [path] [--size phone|desktop|WxH] [--port N] [--wait ms]');
+  console.error('usage: node scripts/shot.mjs <out.png> [path] [--size phone|land|tablet|desktop|WxH] [--port N] [--wait ms]');
   process.exit(2);
 }
 
@@ -38,20 +41,38 @@ const EDGE = [
 ].find(existsSync);
 if (!EDGE) { console.error('Edge not found'); process.exit(1); }
 
-const server = spawn(process.execPath, [join(ROOT, 'server.mjs'), '--port', port], { stdio: 'ignore' });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const devPort = port + 1000;
+const server = spawn(process.execPath, [join(ROOT, 'server.mjs'), '--port', String(port)], { stdio: 'ignore' });
+const edge = spawn(EDGE, ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--remote-debugging-port=${devPort}`,
+  `--user-data-dir=${mkdtempSync(join(tmpdir(), 'shot-edge-'))}`, 'about:blank'], { stdio: 'ignore' });
 const url = `http://127.0.0.1:${port}/${path.replace(/^\//, '')}`;
 const outFile = resolve(out);
 
 try {
-  await new Promise(r => setTimeout(r, 1500));
-  const profile = mkdtempSync(join(tmpdir(), 'shot-edge-'));
-  await new Promise((res, rej) => {
-    const e = spawn(EDGE, ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--user-data-dir=${profile}`,
-      `--window-size=${size}`, `--virtual-time-budget=${wait}`, `--screenshot=${outFile}`, url], { stdio: 'ignore' });
-    e.on('error', rej);
-    e.on('exit', res);
+  await sleep(2000);
+  const list = await (await fetch(`http://127.0.0.1:${devPort}/json/list`)).json();
+  const ws = new WebSocket(list.find((t) => t.type === 'page').webSocketDebuggerUrl);
+  await new Promise((r) => ws.addEventListener('open', r));
+  let id = 0;
+  const pend = new Map();
+  ws.addEventListener('message', (e) => {
+    const m = JSON.parse(e.data);
+    if (m.id && pend.has(m.id)) pend.get(m.id)(m);
   });
+  const send = (method, params = {}) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+  const [width, height, mobile] = size;
+  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
+  if (mobile) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  await send('Page.enable');
+  await send('Page.navigate', { url });
+  await sleep(wait);
+  const shot = await send('Page.captureScreenshot', { format: 'png' });
+  writeFileSync(outFile, Buffer.from(shot.result.data, 'base64'));
+  ws.close();
 } finally {
+  edge.kill();
   server.kill();
 }
-console.log(existsSync(outFile) ? `saved ${outFile} (${size}, ${url})` : 'no screenshot written');
+console.log(existsSync(outFile) ? `saved ${outFile} (${size[0]}x${size[1]}, ${url})` : 'no screenshot written');
+process.exit(0);

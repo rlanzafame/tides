@@ -26,7 +26,6 @@ Next number: 39
 
 
 - **T32** [mobile] On non-Home tabs on phones the header subtitle wraps to 3 lines: hide it as on Home. *(12-22)*
-- **T33** [general] Fix `scripts/shot.mjs` phone shots (Edge won't go below ~500 px wide): use a 390 px iframe or CDP device emulation. *(12-22)*
 
 - **T17** [mobile] Home: "Contributions to anomaly" → "Anomaly"; short cause names ("Coast", "Unexplained", "Barometer") so it fits on one line. *(12-22)*
 - **T18** [mobile] Home plot: bullseye and vertical dashed line stay fixed mid-screen; axes, lines, gridlines slide behind on swipe and the readout box updates. Preload more data than fits. At the forecast end: pause with a small box ("limit of X forecast DD:hh"), a further swipe goes on until "limit of forecast data". Tap elsewhere or the box dismisses. Going back: "loading data" box, then scroll continues once loaded. *(12-22)*
@@ -58,6 +57,7 @@ Next number: 39
 ## Done
 
 - **T17–T24** Home rework: fixed bullseye with sliding plot (`js/slideplot.js`, `js/slidewindow.js`), forecast limit pauses and loading back in time, fixed plot height (iPhone), title box + details popup, sticky controls (Level/Anomaly/Covariate/calendar icon/I'm Old), one-line landscape, covariate rolling picker (Barometer, Delta outflow, Wind, Coastal anomaly), sliding high-tide split bars, simpler legend, "Anomaly: Coast 52%, Ocean 29%", "Reset to most recent". *(12-22)* → done on dev 7d37633. Not on a real iPhone yet; only the barometer has a forecast line.
+- **T33** `scripts/shot.mjs` phone shots via device emulation (true 390 px). *(12-22)* → done on dev
 - **T38** Sideways phone on Home: app header hidden so the time axis shows. *(12-22)* → done on dev
 - **T32** Phone header site line hidden on every tab. *(12-22)* → done on dev
 
