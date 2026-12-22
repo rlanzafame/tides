@@ -16,12 +16,26 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 ### Added
 
 - Home tab, the new start page, made for a phone first: one plot of the water level at Mallard Island (observed, tide only, CNRFC forecast) above the air pressure at Travis Air Force Base (observed and forecast), 1 day back and 2 ahead. A dashed line and rings mark the time of interest (the latest reading by default; tap or click to move it). A box that stays in view gives the water level, anomaly and barometer there, and "Contributions to anomaly" from the Mechanisms tab's split, which opens that tab. A Level/Anomaly switch, a calendar to show an earlier day from noon, the Forecasting tab's three boxes (each opens its section), and a line from each other tab.
+- Home: the bullseye and dashed line stay fixed in the middle of the plot; drag, swipe, the mouse wheel or ← → slide the data behind it, and the box above updates as it moves. Three days are loaded back from the time shown, and more as you go back ("Loading data…"). Going forward pauses at the end of each forecast ("Limit of water level forecast (CNRFC) · 10:00 Sat"), then stops at "Limit of forecast data"; tap the box to close it (T18).
+- Home: a Covariate button picks the lower panel from a rolling list: Barometer (Travis AFB, GFS/ECMWF forecast), Delta outflow, Wind (Mallard Island) or Coastal anomaly (Monterey); one that cannot be loaded is shown disabled with the reason (T23).
+- Home: under the plot, the Mechanisms tab's split at each high tide slides with the main plot, with small value boxes for the high tide at the bullseye (T23).
+- Home: a header box "Van Sickle Island Overview" with the gauge and latest reading (24 h clock, e.g. "Mallard gauge · obs 13:40 Tue"); tap it for details on the data (T20).
+- Home: an "I'm Old" button (glasses) in the controls; it asks for the large, simple mode, which comes later (T21).
+- `js/slideplot.js` (reusable sliding plot) and `js/slidewindow.js` (its limits and chunk merging, tested).
 - `scripts/shot.mjs`: one-command headless Edge screenshot of a page (phone or desktop size) for development.
 
 ### Changed
 
 - Forecasting tab: boxes renamed to "Water Level Forecast" and "Predicted Air Pressure"; the pressure plot also shows the GFS and ECMWF forecasts at Travis Air Force Base, with its lowest forecast pressure in the summary.
 - Wording everywhere: "predicted tide" is now "tide only"; "observed − predicted" is now "non-tidal (observed − tide)"; "Align predictions" is now "Align tide-only curve"; predicted highs and lows are now "high and low tides". NOAA product names (tide predictions, prediction station) are unchanged. The last few labels saying "prediction" (the high and low tides table title, the tide-only error message, the anomaly's source line) now say "tide only".
+- Home: "Contributions to anomaly" is now "Anomaly" with short cause names (Coast, Ocean, Barometer, Outflow, Unexplained), on one line on a phone (T17).
+- Home: the calendar is an icon; its box has "Reset to most recent" (T22).
+- Home: a simpler legend under the plot: a colour per series (water level, tide only, the covariate) and solid = observed, dashed = forecast (T24).
+- Home: the controls and the readout share a box that stays in view; on a phone held sideways they squeeze into one line with numbers only, and the plot is shorter so its time axis stays visible (T21). Times use the 24 h clock, with the day at midnight on the axis.
+
+### Fixed
+
+- Home on iPhone: the plot no longer changes size when the address bar shows or hides while scrolling (its height no longer follows the window height, and height-only resizes are ignored) (T19).
 
 ## [1.3.0] - 2026-12-15
 

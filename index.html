@@ -46,29 +46,61 @@
   </div>
 
   <main id="page-home" class="home" role="tabpanel" aria-labelledby="tab-home" tabindex="-1">
-    <section class="card home-hero" aria-labelledby="home-title">
-      <div class="home-head">
-        <div>
-          <h2 id="home-title">Van Sickle Island</h2>
-          <p class="figure-sub" id="home-sub">Mallard Island gauge · air pressure at Travis AFB</p>
+    <button type="button" class="card home-header" id="home-header" aria-haspopup="dialog" title="Details about the data">
+      <h2 id="home-title">Van Sickle Island Overview</h2>
+      <span class="home-sub" id="home-sub">Mallard gauge · loading…</span>
+    </button>
+
+    <div class="home-sticky">
+      <div class="home-controls" role="toolbar" aria-label="Home plot controls">
+        <div class="seg" role="group" aria-label="Water level shown as">
+          <button type="button" data-home-view="level" aria-pressed="true" title="Water level, ft NAVD88">Level</button>
+          <button type="button" data-home-view="anomaly" aria-pressed="false" title="Observed (or forecast) minus tide only">Anomaly</button>
         </div>
-        <div class="home-tools">
-          <div class="seg" role="group" aria-label="Water level shown as">
-            <button type="button" data-home-view="level" aria-pressed="true" title="Water level, ft NAVD88">Level</button>
-            <button type="button" data-home-view="anomaly" aria-pressed="false" title="Observed (or forecast) minus tide only">Anomaly</button>
-          </div>
-          <label class="home-date" title="Show an earlier day (from noon)">
+        <button type="button" class="home-btn" id="home-cov" aria-haspopup="dialog" title="Choose the lower panel"><span class="home-btn-k">Covariate</span><span class="home-cov-name" id="home-cov-name">Barometer</span></button>
+        <div class="home-cal-wrap">
+          <button type="button" class="home-btn home-icon" id="home-cal" aria-haspopup="true" aria-expanded="false" title="Choose a day" aria-label="Choose a day">
             <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="12" rx="2"/><path d="M1.5 6.5h13M5 1v3M11 1v3"/></svg>
-            <span class="visually-hidden">Day</span>
-            <input type="date" id="home-date" aria-label="Show an earlier day">
-          </label>
-          <button type="button" class="ghost" id="home-latest" title="Back to the latest reading" hidden>Latest</button>
+          </button>
+          <div class="home-pop" id="home-cal-pop" hidden>
+            <label>Show a day (from 12:00)<input type="date" id="home-date"></label>
+            <button type="button" id="home-latest">Reset to most recent</button>
+          </div>
         </div>
+        <button type="button" class="home-btn home-old" id="home-old" title="I'm Old: bigger and simpler">
+          <svg viewBox="0 0 40 18" aria-hidden="true"><circle cx="9" cy="10" r="6.5"/><circle cx="31" cy="10" r="6.5"/><path d="M15.5 9.5q4.5-3 9 0M2.5 9 0.5 5M37.5 9l2-4"/></svg>
+          <span>I’m Old</span>
+        </button>
       </div>
       <div class="home-readout" id="home-readout" aria-live="polite"><p class="muted">Loading…</p></div>
-      <div id="home-plot" class="plot home-plot" role="img" aria-label="Water level at Mallard Island and air pressure at Travis Air Force Base, with the time of interest marked"></div>
-      <p class="hint" data-touch-hint="Tap the plot to read the values at that time · drag sideways to move in time · tap the contributions line to open the Mechanisms tab">Hover over the plot to read values · click to move the dashed line · scroll to zoom in time, drag to move · click the contributions line to open the Mechanisms tab</p>
+    </div>
+
+    <section class="card home-hero" aria-label="Water level plot">
+      <div id="home-plot" class="plot home-plot" role="img" aria-label="Water level at Mallard Island and a covariate, sliding behind a fixed time marker"></div>
+      <div class="home-legend" id="home-legend"></div>
+      <div class="home-split-box" id="home-split-box">
+        <h3 class="home-split-title">Anomaly split at each high tide</h3>
+        <div class="home-split-readout" id="home-split-readout"></div>
+        <div id="home-split" class="plot home-split" role="img" aria-label="The anomaly at each high tide split into its causes"></div>
+        <div class="home-legend" id="home-split-legend"></div>
+      </div>
+      <p class="hint" data-touch-hint="Swipe sideways to move in time · tap a time to bring it to the middle · tap the Anomaly line to open the Mechanisms tab">Drag, scroll the wheel or use ← → to move in time · click a time to bring it to the middle · click the Anomaly line to open the Mechanisms tab</p>
     </section>
+
+    <dialog id="home-details" aria-labelledby="home-details-title">
+      <div class="dialog-body">
+        <h2 id="home-details-title">Van Sickle Island: the data</h2>
+        <ul class="home-details-list" id="home-details-list"></ul>
+        <div class="dialog-actions"><button type="button" id="home-details-close">Close</button></div>
+      </div>
+    </dialog>
+    <dialog id="home-cov-dialog" aria-labelledby="home-cov-title">
+      <div class="dialog-body">
+        <h2 id="home-cov-title">Lower panel (covariate)</h2>
+        <div class="home-cov-list" id="home-cov-list" role="radiogroup" aria-labelledby="home-cov-title"></div>
+        <div class="dialog-actions"><button type="button" id="home-cov-close">Close</button></div>
+      </div>
+    </dialog>
 
     <section class="card" aria-labelledby="home-fc-title">
       <h2 id="home-fc-title">Forecast</h2>
@@ -617,16 +649,21 @@
 
       <section class="card" id="doc-home" aria-labelledby="home-docs-title">
         <h2 id="home-docs-title">Home tab</h2>
-        <p>The start page, made for a phone first. One plot shows the water level at the Mallard Island gauge (CDEC MAL, ft NAVD88: observed, tide only and the CNRFC forecast) above the air pressure at Travis Air Force Base (mb), from 1 day before the time of interest to 2 days after it. The time after the latest reading is shaded.</p>
+        <p>The start page, made for a phone first. The header box (“Van Sickle Island Overview”) gives the gauge and the time of the latest reading (24 h clock); tap it for details on the data. One plot shows the water level at the Mallard Island gauge (CDEC MAL, ft NAVD88: observed, tide only and the CNRFC forecast) above a covariate (by default the air pressure at Travis Air Force Base, mb). The time after the latest reading is shaded. Colours mark the series; solid lines are observed, dashed lines forecast.</p>
         <ul>
-          <li><b>Time of interest</b>: by default the latest reading, marked by a dashed line and rings on both panels. Tap the plot (or click it on a computer) to move it; on a computer the box also follows the mouse.</li>
-          <li><b>The box above the plot</b> stays in view while you scroll: the time, the water level (observed, or the forecast after the latest reading), the anomaly (observed or forecast − tide only) and the barometer.</li>
-          <li><b>Contributions to anomaly</b>: the one or two mechanisms with the largest share of the anomaly at that time, as the Mechanisms tab splits it (report coefficients, 3 days before the time of interest). A share is that part’s size divided by the summed sizes of all parts, the unexplained part included; a second part is listed only with at least 20%. Tap the line to open the Mechanisms tab at that time. Only for observed readings.</li>
+          <li><b>Time of interest</b>: the dashed line and rings stay fixed in the middle of the plot. Swipe sideways (or drag with the mouse, turn the wheel, or press ← → on a computer; Shift moves 6 h) to slide the data behind it; tap or click a time to bring it to the middle. It starts at the latest reading.</li>
+          <li><b>Going back</b>: three days are loaded at a time; when you reach the start of the loaded data, “Loading data…” shows while the next three days load.</li>
+          <li><b>Going forward</b>: the slide pauses at the end of each forecast (for example “Limit of water level forecast (CNRFC) · 10:00 Sat”); swipe again to go on, until “Limit of forecast data”. Tap the box, or anywhere else, to close it.</li>
+          <li><b>The box above the plot</b> stays in view while you scroll, with the controls: the time, the water level (observed, or the forecast after the latest reading), the anomaly (observed or forecast − tide only) and the covariate. On a phone held sideways it is one line of numbers.</li>
+          <li><b>Anomaly</b> (the line under the numbers): the one or two causes with the largest share of the anomaly at that time, as the Mechanisms tab splits it (report coefficients): Coast (coastal sea level), Ocean, Barometer (air pressure), Outflow (Delta outflow), Unexplained. A share is that part’s size divided by the summed sizes of all parts, the unexplained part included; a second part is listed only with at least 20%. Tap the line to open the Mechanisms tab at that time. Only for observed readings.</li>
           <li><b>Level / Anomaly</b> switches the upper panel between the water level and the anomaly.</li>
-          <li><b>Calendar</b>: choose an earlier day to show it from noon. Earlier days have no forecast; <b>Latest</b> goes back.</li>
+          <li><b>Covariate</b> chooses the lower panel: Barometer (Travis AFB, with the GFS/ECMWF forecast), Delta outflow (CDEC DTO, daily), Wind (Mallard Island) or Coastal anomaly (Monterey, pressure removed, 25 h mean, from the split). One that cannot be loaded is shown greyed out with the reason.</li>
+          <li><b>Calendar</b> (icon): choose an earlier day to show it from noon. Earlier days have no forecast; <b>Reset to most recent</b> goes back.</li>
+          <li><b>I’m Old</b> (glasses): opens a larger, simpler view (coming soon).</li>
+          <li><b>Anomaly split at each high tide</b>: under the plot, the Mechanisms tab’s bars for each high tide, sliding with the main plot; the boxes above it give the values at the high tide nearest the bullseye.</li>
           <li><b>Forecast</b>: the Forecasting tab’s three boxes; each opens its section there.</li>
         </ul>
-        <p>Air pressure at Travis: NWS observations at KSUU (sea-level pressure, hourly) for the past 7 days; for earlier days, Open-Meteo’s model analysis (labelled “model”). The forecast is the mean of the GFS and ECMWF forecasts at Travis (38.26° N 121.93° W). The link <code>#home?t=2026-12-10T20:00Z&amp;view=anomaly</code> opens a day in the anomaly view. Addresses with the Explorer’s settings but no <code>#</code> still open the Explorer.</p>
+        <p>Air pressure at Travis: NWS observations at KSUU (sea-level pressure, hourly) for the past 7 days; for earlier days, Open-Meteo’s model analysis (labelled “model”). The forecast is the mean of the GFS and ECMWF forecasts at Travis (38.26° N 121.93° W). The link <code>#home?t=2026-12-10T20:00Z&amp;view=anomaly&amp;cov=wind</code> opens a day in the anomaly view with wind in the lower panel. Addresses with the Explorer’s settings but no <code>#</code> still open the Explorer.</p>
       </section>
 
       <section class="card" id="doc-mech" aria-labelledby="mech-docs-title">
