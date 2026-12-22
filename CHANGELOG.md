@@ -13,6 +13,11 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-22
+
+A major version because the app now opens on the new Home tab instead of the Explorer, and on
+a phone the row of tabs is gone (Home links to the others). Old links to a tab still work.
+
 ### Added
 
 - Forecasting on phones: the statuses come first, the water level large (peak, time, margin to the flooding level) and Pacific lows and reservoirs/rivers as one-line rows that open their section; Background and the sections fold to their title, only the water level open at first. Desktop unchanged (T2).
@@ -164,7 +169,8 @@ First published version.
 - The workflow's unit tests ran on Node 24, which needs a file pattern rather than a folder.
 - Deployment runs in its own job, so the Pages deploy step finds the uploaded site.
 
-[Unreleased]: https://github.com/rlanzafame/tides/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/rlanzafame/tides/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/rlanzafame/tides/compare/v1.3.0...v2.0.0
 [1.3.0]: https://github.com/rlanzafame/tides/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/rlanzafame/tides/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/rlanzafame/tides/compare/v1.0.0...v1.1.0
