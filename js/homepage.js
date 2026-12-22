@@ -1279,6 +1279,23 @@ export const homeApi = {
     syncControls(s);
     return refresh();
   },
+  /** Show the data around an exact time t (e.g. a high tide); a future t means the latest reading. */
+  setTime(t) {
+    const s = { ...readState(), t: Number.isFinite(t) && t <= Date.now() ? t : null };
+    writeState(s);
+    syncControls(s);
+    return refresh();
+  },
+  /** The tide book's high tides on a day ("2026-12-20"): [{ t, type, level }] (level in the plot's datum). */
+  async highsOn(dateString) {
+    if (!host || !D || !dateString) return [];
+    const tz = host.tz();
+    const noon = noonOf(dateString, tz);
+    const p = await loadPredicted(D.site, noon - 14 * HOUR, noon + 14 * HOUR);
+    return classifyEvents(p.events)
+      .filter((e) => e.kind === 'H' && localDateString(e.t, tz) === dateString)
+      .map((e) => ({ t: e.t, type: e.type, level: e.v + D.offset }));
+  },
 };
 
 /** The legend: colours for the series, solid vs dashed for observed vs forecast. */

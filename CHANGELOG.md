@@ -13,6 +13,9 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 
 ## [Unreleased]
 
+- Focused View, Anomaly: the Time button leads from a day to its high tides (tide book time
+  and level, large) and jumps to the one you pick, instead of to noon.
+
 - Home: **Compare Cycles (Δt)**. The Level/Anomaly switch is one **H / ΔH** button; the new
   **Δt** button compares the time of interest t with t−Δt (default: tide-phase match one
   tidal day earlier, or a chosen earlier higher high), draws the lines at t−Δt (observed

@@ -212,10 +212,16 @@ function openTimeSheet() {
   const s = H.state();
   input.value = localDateString(s.t != null ? s.t : T(), tz());
   label.append(input);
-  const goDay = btn('old-go', 'Show this day', () => {
+  // On the Anomaly view a day leads to its high tides (pick one), not to noon.
+  const anomaly = OLD_VIEWS[view].key === 'anomaly';
+  if (anomaly) label.firstChild.textContent = 'Jump to a high tide on a day';
+  const goDay = btn('old-go', anomaly ? 'Show its high tides' : 'Show this day', () => {
     if (!input.value) return;
-    closeSheet();
-    H.setDay(input.value);
+    if (anomaly) openHighSheet(input.value);
+    else {
+      closeSheet();
+      H.setDay(input.value);
+    }
   });
   const latest = btn('old-go is-alt', 'Most recent', () => {
     closeSheet();
@@ -223,6 +229,39 @@ function openTimeSheet() {
   });
   box.append(label, goDay, latest);
   sheet('Time', box);
+}
+
+/** The high tides of a day, big, with the tide book time and level; a tap jumps there. */
+async function openHighSheet(day) {
+  const list = el('div', 'old-list old-scroll');
+  list.append(el('p', 'old-note', 'Loading the tide book…'));
+  sheet('Pick a high tide', list);
+  let highs = [];
+  try {
+    highs = await H.highsOn(day);
+  } catch (e) {
+    list.replaceChildren(el('p', 'old-note', 'The tide book could not be loaded.'));
+    return;
+  }
+  if (!highs.length) {
+    list.replaceChildren(el('p', 'old-note', 'No high tide on that day.'));
+    return;
+  }
+  list.replaceChildren(
+    ...highs.map((h) => {
+      const b = btn('old-item old-high', null, () => {
+        closeSheet();
+        H.setTime(h.t);
+      });
+      b.disabled = h.t > Date.now();
+      b.append(
+        el('b', 'old-high-time', oldDayTime(h.t, tz())),
+        el('span', 'old-high-level', `Tide book ${oldNum(h.level)} ft`),
+        el('span', '', h.type === 'HHW' ? 'Higher high tide' : 'Lower high tide'),
+      );
+      return b;
+    }),
+  );
 }
 
 // ---------------------------------------------------------------------------

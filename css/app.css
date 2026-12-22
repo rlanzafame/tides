@@ -1123,3 +1123,6 @@ html.old-open, html.old-open body { overflow: hidden; overscroll-behavior: none;
 .home-dt-high { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; text-align: left; padding: 0.4rem 0.6rem; }
 .home-dt-high b { font-size: 1.05rem; }
 .home-dt-high.is-hh { border-color: var(--accent); }
+/* Focused View: high tides of a day (T59): tide book time and level as large as possible. */
+.old-high .old-high-time { font-size: 2.1rem; }
+.old-high .old-high-level { font-size: 1.6rem; font-weight: 800; color: var(--text-primary); }
