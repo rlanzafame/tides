@@ -49,4 +49,8 @@ read that part only. Split a file only when you are already changing that area.
 ## Working style
 
 - Session routine: `/go <time> [review|noreview]`; items live in `INBOX.md`.
+- `feedback.md` is the user's scratch space. Don't open, act on, or ask about new text in it
+  until the user says to process it; leave it out of commits until then. Processing = capture
+  every point into `INBOX.md` as numbered items, then clear the file back to its header
+  (older feedback stays in git history).
 - One topic per chat. The user likes multiple-choice question cards.
