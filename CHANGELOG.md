@@ -16,6 +16,9 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 ### Added
 
 - Home tab, the new start page, made for a phone first: one plot of the water level at Mallard Island (observed, tide only, CNRFC forecast) above the air pressure at Travis Air Force Base (observed and forecast), 1 day back and 2 ahead. A dashed line and rings mark the time of interest (the latest reading by default; tap or click to move it). A box that stays in view gives the water level, anomaly and barometer there, and "Contributions to anomaly" from the Mechanisms tab's split, which opens that tab. A Level/Anomaly switch, a calendar to show an earlier day from noon, the Forecasting tab's three boxes (each opens its section), and a line from each other tab.
+- Settings → Layout: Auto, Mobile, Tablet or Desktop, to show that layout on any screen (forced Mobile or Tablet on a wider screen shows the app in a centred column of that width; forced Desktop on a phone shows it zoomed out). Saved in the browser.
+- Header: Share (was "Copy link"), Help (opens the Documentation tab) and Settings are icons on a phone, icon and word on a tablet or desktop.
+- Phones: no row of tabs; large buttons at the end of the Home tab open the other tabs (and Settings), and "← Home" at the top of each leads back. Tablets: the tabs are higher-contrast buttons.
 - Favicon and home-screen icon: one tidal day of the local mixed semi-diurnal tide (two high and two low tides of unequal height); the header logo uses the same curve.
 - `scripts/shot.mjs`: one-command headless Edge screenshot of a page (phone or desktop size) for development.
 
