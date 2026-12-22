@@ -43,7 +43,6 @@ Next number: 39
   - Answers 12-22: covariates = Barometer (Travis), River/Delta outflow, Wind, Coastal anomaly. Phone nav = links at the end of Home + back-to-Home on each tab (no bottom bar). Order = quick wins (T17, T22, T24, T26, T28, T29) → T18/T19 → T20–T23 → T25. Button and mode both named "I'm Old" for now (a joke; may change later).
 - **T1** [mobile] Responsive phone version of the app (same site, one codebase, layout below 700 px, `map-dashboard-ui` patterns); Forecasting tab first, then the others. *(12-21)*
 - **T2** [mobile] Forecasting on phones: a simplified headline view with toggles to expand details, then links that jump down to the relevant data box. The water-level forecast is the most important part. *(12-21)*
-- **T3** [mobile] Phone tables (e.g. reservoirs) become stacked cards, one per row. *(12-21)*
 - **T4** [forecast] Some minor formatting on the Forecasting tab (now T9–T11). *(12-21)*
 - **T5** [general] Review each round with phone + desktop screenshots in chat first, then on `/dev/` on the phone. *(12-21)*
 - **T6** [refactor] Split the big JS files (`main.js`, `forecastpage.js`, `mechpage.js`) when an area is already being changed; no separate rewrite. *(12-21)*
@@ -57,6 +56,7 @@ Next number: 39
 ## Done
 
 - **T17–T24** Home rework: fixed bullseye with sliding plot (`js/slideplot.js`, `js/slidewindow.js`), forecast limit pauses and loading back in time, fixed plot height (iPhone), title box + details popup, sticky controls (Level/Anomaly/Covariate/calendar icon/I'm Old), one-line landscape, covariate rolling picker (Barometer, Delta outflow, Wind, Coastal anomaly), sliding high-tide split bars, simpler legend, "Anomaly: Coast 52%, Ocean 29%", "Reset to most recent". *(12-22)* → done on dev 7d37633. Not on a real iPhone yet; only the barometer has a forecast line.
+- **T3** Phone tables on Forecasting are stacked cards, one per row. *(12-21)* → done on dev
 - **T33** `scripts/shot.mjs` phone shots via device emulation (true 390 px). *(12-22)* → done on dev
 - **T38** Sideways phone on Home: app header hidden so the time axis shows. *(12-22)* → done on dev
 - **T32** Phone header site line hidden on every tab. *(12-22)* → done on dev
