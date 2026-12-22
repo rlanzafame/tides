@@ -13,6 +13,9 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 
 ## [Unreleased]
 
+- Focused View, Overview: the comparison in plain words, the same sentences as the
+  Explorer's summary (`js/comparetext.js`).
+
 - Explorer on touch screens (tablets, phones): a fixed dashed line in the middle of the plot;
   a sideways drag slides the plot behind it and the values box shows the values at the line,
   as on the Home tab. A tap still shows the values at the tapped time.

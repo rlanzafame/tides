@@ -24,7 +24,7 @@ import { loadForecastsFor, forecastSnapshot, onForecast, CHIP_TITLES, MODELS, TR
 import { noonOf, meanPressure, nwsPressure, minusTide, readoutAt } from './home.js';
 import { forwardLimits, mergeSeries, mergeRows } from './slidewindow.js';
 import { createSlidePlot } from './slideplot.js';
-import { classifyEvents } from './tides.js';
+import { classifyEvents, phaseAt } from './tides.js';
 import { compareMapper, shiftedSeries, ddhhmm, higherHighs, lagToHigh, stepHigh, RD_VIEWS, nextView, readoutDiff } from './cyclecompare.js';
 import { loadWindForecast, loadOutflowInflows, joinAtLastObs, outflowForecastSeries } from './covforecast.js';
 
@@ -1278,6 +1278,32 @@ export const homeApi = {
     writeState(s);
     syncControls(s);
     return refresh();
+  },
+  /**
+   * The comparison for js/comparetext.js at time t: Home's Δt if it is on, else the tide-phase
+   * match one tidal day earlier. { T, C, obsT, obsC, anomT, anomC, phaseT, matched, isLatest } or null.
+   */
+  compareInfo(t) {
+    if (!D || !Number.isFinite(t)) return null;
+    const s = readState();
+    const m = cmpMapper(s.dt ? s : { ...s, dt: { kind: 'phase' } });
+    if (!m) return null;
+    const C = m.back(t);
+    const at = (x) => readoutAt(x, { ...D, fc: null });
+    const a = at(t);
+    const b = at(C);
+    const obs = (r) => (r.levelKind === 'observed' ? r.level : NaN);
+    return {
+      T: t,
+      C,
+      obsT: obs(a),
+      obsC: obs(b),
+      anomT: a.levelKind === 'observed' ? a.anomaly : NaN,
+      anomC: b.levelKind === 'observed' ? b.anomaly : NaN,
+      phaseT: phaseAt(tideEvents(), t),
+      matched: !s.dt || s.dt.kind === 'phase',
+      isLatest: D.live && Math.abs(t - D.lastObs) < 10 * MINUTE,
+    };
   },
   /** Show the data around an exact time t (e.g. a high tide); a future t means the latest reading. */
   setTime(t) {

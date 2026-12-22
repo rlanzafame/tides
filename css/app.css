@@ -1152,3 +1152,5 @@ html.old-open, html.old-open body { overflow: hidden; overscroll-behavior: none;
   #page-explorer .xbox-title { flex: 1 1 100%; }
   #page-explorer .moment-label { display: none; }
 }
+/* Focused View Overview: the comparison in plain words (same text as the Explorer summary). */
+.old-compare { font-size: 20px; margin-top: 0.8rem; padding-top: 0.7rem; border-top: 2px solid var(--border-strong); }

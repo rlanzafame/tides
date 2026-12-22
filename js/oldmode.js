@@ -15,6 +15,7 @@ import { forecastSnapshot, CHIP_TITLES } from './forecastpage.js';
 import { LEVELS } from './forecast.js';
 import { plotlyConfig } from './touch.js';
 import { createSlidePlot } from './slideplot.js';
+import { compareText } from './comparetext.js';
 import { OLD_VIEWS, OLD_WORD, pickHighs, shiftHigh, oldNum, oldSigned, oldDayTime, oldStamp, oldShort, anomalyParts, swipeDir } from './old.js';
 
 const NO_PROMPT = 'tides.oldPrompt.off';
@@ -288,8 +289,18 @@ function overview() {
     ' The plot also shows ',
     link(covDef().name, openCovSheet, '.'),
   );
-  const wrap = el('div', 'old-view old-center');
+  const wrap = el('div', 'old-view old-center old-scroll');
   wrap.append(p);
+  // The comparison in plain words: the same sentences as the Explorer's summary (js/comparetext.js).
+  const ci = H.compareInfo(T());
+  if (ci) {
+    const cmp = el('p', 'old-text old-compare');
+    compareText({ ...ci, tz: tz() }).forEach((sentence, i) => {
+      if (i) cmp.append(' ');
+      for (const seg of sentence) cmp.append(typeof seg === 'string' ? seg : el('b', '', seg.b));
+    });
+    wrap.append(cmp);
+  }
   if (!D.live) wrap.append(el('p', 'old-note', `Showing an earlier day: ${oldDayTime(D.T, tz())}.`));
   return wrap;
 }
