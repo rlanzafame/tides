@@ -22,12 +22,17 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 - Home: a header box "Van Sickle Island Overview" with the gauge and latest reading (24 h clock, e.g. "Mallard gauge · obs 13:40 Tue"); tap it for details on the data (T20).
 - Home: an "I'm Old" button (glasses) in the controls; it asks for the large, simple mode, which comes later (T21).
 - `js/slideplot.js` (reusable sliding plot) and `js/slidewindow.js` (its limits and chunk merging, tested).
+- Settings → Layout: Auto, Mobile, Tablet or Desktop, to show that layout on any screen (forced Mobile or Tablet on a wider screen shows the app in a centred column of that width; forced Desktop on a phone shows it zoomed out). Saved in the browser.
+- Header: Share (was "Copy link"), Help (opens the Documentation tab) and Settings are icons on a phone, icon and word on a tablet or desktop.
+- Phones: no row of tabs; large buttons at the end of the Home tab open the other tabs (and Settings), and "← Home" at the top of each leads back. Tablets: the tabs are higher-contrast buttons.
+- Favicon and home-screen icon: one tidal day of the local mixed semi-diurnal tide (two high and two low tides of unequal height); the header logo uses the same curve.
 - `scripts/shot.mjs`: one-command headless Edge screenshot of a page (phone or desktop size) for development.
 
 ### Changed
 
-- Forecasting tab: boxes renamed to "Water Level Forecast" and "Predicted Air Pressure"; the pressure plot also shows the GFS and ECMWF forecasts at Travis Air Force Base, with its lowest forecast pressure in the summary.
+- Forecasting tab: boxes renamed to "Water Level Forecast" and "Air Pressure Forecast"; the pressure plot also shows the GFS and ECMWF forecasts at Travis Air Force Base, with its lowest forecast pressure in the summary.
 - Wording everywhere: "predicted tide" is now "tide only"; "observed − predicted" is now "non-tidal (observed − tide)"; "Align predictions" is now "Align tide-only curve"; predicted highs and lows are now "high and low tides". NOAA product names (tide predictions, prediction station) are unchanged. The last few labels saying "prediction" (the high and low tides table title, the tide-only error message, the anomaly's source line) now say "tide only".
+- Phones: the header's site line is hidden on every tab (it wrapped to three lines), so the header stays one line.
 - Home: "Contributions to anomaly" is now "Anomaly" with short cause names (Coast, Ocean, Barometer, Outflow, Unexplained), on one line on a phone (T17).
 - Home: the calendar is an icon; its box has "Reset to most recent" (T22).
 - Home: a simpler legend under the plot: a colour per series (water level, tide only, the covariate) and solid = observed, dashed = forecast (T24).

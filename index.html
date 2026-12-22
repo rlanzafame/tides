@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tide Cycle Explorer</title>
   <meta name="description" content="Compare observed water level (CDEC or NOAA) with NOAA tide predictions over complete tidal cycles.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23257de0'/%3E%3Cpath d='M3 19c3.2 0 3.2-5 6.5-5s3.3 5 6.5 5 3.2-5 6.5-5 3.3 5 6.5 5' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="css/app.css">
+  <script src="js/layout.js"></script>
   <script>
     // Apply the saved theme before first paint.
     try {
@@ -19,15 +21,16 @@
   <a class="skip-link" href="#results">Skip to results</a>
   <header class="app-header">
     <div class="brand">
-      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7"/><path d="M3 19c3.2 0 3.2-5 6.5-5s3.3 5 6.5 5 3.2-5 6.5-5 3.3 5 6.5 5"/></svg>
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7"/><path d="M2.0 9.5L2.9 11.9L3.9 14.6L4.8 17.3L5.7 19.5L6.7 20.9L7.6 21.3L8.5 20.8L9.5 19.4L10.4 17.5L11.3 15.5L12.3 13.9L13.2 12.9L14.1 12.7L15.1 13.5L16.0 15.0L16.9 17.1L17.9 19.4L18.8 21.3L19.7 22.6L20.7 23.0L21.6 22.2L22.5 20.5L23.5 18.0L24.4 15.0L25.3 12.0L26.3 9.6L27.2 7.9L28.1 7.3L29.1 7.9L30.0 9.5"/></svg>
       <div>
         <h1>Tide Cycle Explorer</h1>
         <p class="subtitle" id="site-subtitle">Observed water level vs tide only, cycle by cycle</p>
       </div>
     </div>
     <div class="header-actions">
-      <button type="button" class="ghost" id="btn-copy-link" title="Copy a link to this exact view">Copy link</button>
-      <button type="button" class="ghost" id="btn-settings" title="Data access, theme and cache">Settings</button>
+      <button type="button" class="ghost icon-btn" id="btn-copy-link" title="Copy a link to this exact view" aria-label="Share: copy a link to this view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span class="btn-word">Share</span></button>
+      <button type="button" class="ghost icon-btn" id="btn-help" title="How the app works (Documentation tab)" aria-label="Help: open the Documentation tab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.9v.5"/><circle class="fill" cx="12" cy="17" r="0.6"/></svg><span class="btn-word">Help</span></button>
+      <button type="button" class="ghost icon-btn" id="btn-settings" title="Layout, data access, theme and cache" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="btn-word">Settings</span></button>
     </div>
   </header>
 
@@ -114,9 +117,19 @@
       <a href="#forecast" class="home-tile" data-home-tab="forecast"><b>Forecasting ›</b><span>Water level, Pacific lows, reservoirs and rivers for the coming days.</span></a>
       <a href="#docs" class="home-tile" data-home-tab="docs"><b>Documentation ›</b><span>How the app works and where the data come from.</span></a>
     </section>
+
+    <!-- Phones have no tab bar: these buttons lead to the other tabs. -->
+    <nav class="home-nav" aria-label="Pages">
+      <a href="?" class="home-nav-btn" data-home-tab="explorer">Explorer</a>
+      <a href="#mech" class="home-nav-btn" data-home-tab="mech">Mechanisms</a>
+      <a href="#forecast" class="home-nav-btn" data-home-tab="forecast">Forecasting</a>
+      <a href="#docs" class="home-nav-btn" data-home-tab="docs">Documentation</a>
+      <button type="button" class="home-nav-btn" data-open-settings>Settings</button>
+    </nav>
   </main>
 
   <main id="page-explorer" role="tabpanel" aria-labelledby="tab-explorer" hidden>
+    <a href="#home" class="back-home" data-home-tab="home">← Home</a>
     <section class="card controls" aria-label="Analysis controls">
       <div class="control-row">
         <label class="field site-field">
@@ -275,6 +288,7 @@
   </main>
 
   <main id="page-mech" class="mech" role="tabpanel" aria-labelledby="tab-mech" tabindex="-1" hidden>
+    <a href="#home" class="back-home" data-home-tab="home">← Home</a>
     <section class="card controls" aria-label="Mechanism controls">
       <div class="control-row">
         <label class="field site-field">
@@ -365,6 +379,7 @@
   </main>
 
   <main id="page-forecast" class="forecast" role="tabpanel" aria-labelledby="tab-forecast" tabindex="-1" hidden>
+    <a href="#home" class="back-home" data-home-tab="home">← Home</a>
     <section class="card fc-bg" aria-labelledby="fc-bg-title">
       <div class="figure-head">
         <h2 id="fc-bg-title">Background</h2>
@@ -412,7 +427,7 @@
         <h2 id="fc-weather-title">Weather: lows over the North Pacific</h2>
         <div id="fc-weather-summary" aria-live="polite"><p class="muted">Loading…</p></div>
         <div id="fc-weather-table"></div>
-        <h3>Predicted Air Pressure</h3>
+        <h3>Air Pressure Forecast</h3>
         <div id="fc-pressure-summary"></div>
         <div id="fc-pressure-plot" class="plot fc-plot fc-plot-small" role="img" aria-label="Observed and forecast air pressure"></div>
         <div id="fc-nws"></div>
@@ -440,6 +455,7 @@
   </main>
 
   <main id="page-docs" class="docs docs-layout" role="tabpanel" aria-labelledby="tab-docs" tabindex="-1" hidden>
+    <a href="#home" class="back-home" data-home-tab="home">← Home</a>
     <nav class="docs-toc" aria-label="Documentation contents">
       <details class="docs-toc-box" open>
         <summary>Contents</summary>
@@ -488,6 +504,7 @@
           <li><b>Mechanisms</b>: non-tidal (observed − tide) over 3 to 30 days, split into the coastal sea level, the ocean signal through the Golden Gate, air pressure, Delta outflow and the rest (<a href="#docs/mech">details</a>).</li>
           <li><b>Forecasting</b>: the coming days at Van Sickle Island, from river forecasts, Pacific lows and reservoir releases (<a href="#docs/forecast">details</a>).</li>
         </ul>
+        <p>On a phone there is no row of tabs: the buttons at the end of the Home tab open the others, and <b>← Home</b> at the top of each leads back. Top right are <b>Share</b> (copies a link to this view), <b>Help</b> (this tab) and <b>Settings</b>; on a phone they show as icons only.</p>
       </section>
 
       <section class="card" id="doc-use" aria-labelledby="use-title">
@@ -507,14 +524,14 @@
         <ul>
           <li>The <b>Summary</b> opens into bullet points, starting with the headline (the reading, the change since the comparison point, and the part the tide does not explain). The app remembers whether it is open.</li>
           <li>Tables: the values at the time of interest, the comparison point and earlier cycles; the covariates; each cycle’s minimum and maximum; and tide-only against observed high and low tides. <b>About the data</b> says where each series comes from and how it reached this page.</li>
-          <li><b>Copy link</b> (top right) copies a link to exactly this view; <b>Download plotted data (CSV)</b> saves the plotted values.</li>
-          <li>The <b>data status dot</b> (lower right) shows downloads while they run and any problem; open it for the list. <b>Settings</b> has the theme, a CORS proxy for live CDEC data, and a button to clear cached downloads.</li>
+          <li><b>Share</b> (top right) copies a link to exactly this view; <b>Download plotted data (CSV)</b> saves the plotted values.</li>
+          <li>The <b>data status dot</b> (lower right) shows downloads while they run and any problem; open it for the list. <b>Settings</b> has the layout (Auto follows the screen; Mobile, Tablet or Desktop shows that layout on any screen), the theme, a CORS proxy for live CDEC data, and a button to clear cached downloads.</li>
         </ul>
         <h3>Adding a site</h3>
         <p><b>Site → Add a custom site…</b>: enter a NOAA prediction station and choose the observed data: NOAA water level at that station, a CDEC sensor, or none (tide only). The site is saved in this browser only. To add a site for everyone, it goes into the app’s configuration (<code>js/config.js</code>; see the README).</p>
 
         <h3 id="doc-use-links">Links to a view</h3>
-        <p><b>Copy link</b> writes these for you. Every part is optional.</p>
+        <p><b>Share</b> writes these for you. Every part is optional.</p>
         <div class="table-wrap">
           <table class="data-table compact">
             <thead><tr><th scope="col">Parameter</th><th scope="col">Values</th></tr></thead>
@@ -712,7 +729,7 @@
           <li><b>Between the low and California.</b> The highest pressure along the straight line from Van Sickle Island two thirds of the way to the low’s centre (interpolated in the grid), including the pressure at San Francisco itself. “Near the coast” when it lies in the first fifth of the way.</li>
           <li><b>Colour of a low</b>: <span class="lvl lvl-high">High</span> at 960 mb or deeper, <span class="lvl lvl-elevated">Elevated</span> at 980 mb or deeper; one step lower if the highest pressure in between is 1020 mb or more, and one step lower if the low is more than 3,000 km away. Each day shows the low with the highest colour (then the deepest) in either model; the tab’s colour is the highest over the 7 days.</li>
           <li><b>Models agree</b> when their lows on that day are within 8 mb and 1,000 km of each other. Disagreement means the forecast is uncertain.</li>
-          <li><b>Predicted Air Pressure</b>: the forecast from both models at San Francisco and at Travis Air Force Base (Fairfield, 38.26° N 121.93° W), with the observed pressure at NOAA 9415144 Port Chicago. The effect on the water level at Van Sickle Island is the Mechanisms tab’s: −0.009449 m per mb from 1023.9 mb, × 0.89 × 0.98, about 0.027 ft per mb.</li>
+          <li><b>Air Pressure Forecast</b>: the forecast from both models at San Francisco and at Travis Air Force Base (Fairfield, 38.26° N 121.93° W), with the observed pressure at NOAA 9415144 Port Chicago. The effect on the water level at Van Sickle Island is the Mechanisms tab’s: −0.009449 m per mb from 1023.9 mb, × 0.89 × 0.98, about 0.027 ft per mb.</li>
           <li><b>NWS.</b> Active watches, warnings and advisories for the island’s location, and the key messages (or else the synopsis) of the latest forecast discussions from the NWS offices in Sacramento and the San Francisco Bay Area, from <code>api.weather.gov</code>.</li>
         </ul>
 
@@ -791,6 +808,16 @@
   <dialog id="settings-dialog" aria-labelledby="settings-title">
     <form method="dialog" class="dialog-body">
       <h2 id="settings-title">Settings</h2>
+      <section>
+        <h3>Layout</h3>
+        <div class="seg layout-seg" role="group" aria-label="Layout">
+          <button type="button" data-layout="auto" aria-pressed="true">Auto</button>
+          <button type="button" data-layout="mobile" aria-pressed="false">Mobile</button>
+          <button type="button" data-layout="tablet" aria-pressed="false">Tablet</button>
+          <button type="button" data-layout="desktop" aria-pressed="false">Desktop</button>
+        </div>
+        <p class="muted small">Auto follows the screen. The others show the phone, tablet or desktop layout on any screen (saved in this browser); the page reloads.</p>
+      </section>
       <section>
         <h3>CDEC data access</h3>
         <p id="access-status" class="muted"></p>

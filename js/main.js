@@ -1053,6 +1053,24 @@ function wireSettings() {
     dlg.showModal();
   });
   $('theme-select').addEventListener('change', (e) => applyTheme(e.target.value));
+  // Layout: saved, then the page reloads so js/layout.js applies it (from the outer page when
+  // the app runs in a forced-layout frame).
+  const layoutMode = (window.tidesLayout && window.tidesLayout.mode) || 'auto';
+  for (const b of dlg.querySelectorAll('[data-layout]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.layout === layoutMode));
+    b.addEventListener('click', () => {
+      if (b.dataset.layout === layoutMode) return;
+      try {
+        if (b.dataset.layout === 'auto') localStorage.removeItem('tides.layout');
+        else localStorage.setItem('tides.layout', b.dataset.layout);
+      } catch {
+        /* ignore */
+      }
+      const top = window.top || window;
+      // The outer page reopens at the frame's address, so the view is kept.
+      top.location.href = location.href;
+    });
+  }
   dlg.addEventListener('close', () => {
     if (dlg.returnValue !== 'save') return;
     const proxy = $('proxy-input').value.trim();
@@ -1250,6 +1268,8 @@ function setTab(tab) {
 
 function wireTabs() {
   $('tab-home').addEventListener('click', () => setTab('home'));
+  $('btn-help').addEventListener('click', () => setTab('docs'));
+  for (const b of document.querySelectorAll('[data-open-settings]')) b.addEventListener('click', () => $('btn-settings').click());
   for (const a of document.querySelectorAll('[data-home-tab]')) {
     a.addEventListener('click', (e) => {
       e.preventDefault();
@@ -1349,4 +1369,6 @@ async function init() {
   });
 }
 
-init();
+// With a forced layout narrower than the window, this page only holds the app in a frame
+// (js/layout.js), so the app starts in the frame instead.
+if (!(window.tidesLayout && window.tidesLayout.framed)) init();

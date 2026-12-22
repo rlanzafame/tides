@@ -749,8 +749,9 @@ dialog.wide { width: min(920px, calc(100vw - 2rem)); }
   .tab { padding: 0.45rem 0.55rem; flex: none; }
 }
 @media (max-width: 700px) {
-  /* Home on a phone: the plot comes first, so the header is one line. */
-  body:has(#page-home:not([hidden])) .subtitle { display: none; }
+  /* Phone: the header is one line (the subtitle wraps to 3 lines, so it is hidden on
+     every tab); on Home it is also smaller because the plot comes first. */
+  .subtitle { display: none; }
   body:has(#page-home:not([hidden])) .app-header { padding-block: 0.5rem; }
   body:has(#page-home:not([hidden])) .brand h1 { font-size: 1.05rem; }
   body:has(#page-home:not([hidden])) .brand-mark { width: 28px; height: 28px; }
@@ -783,3 +784,57 @@ dialog.wide { width: min(920px, calc(100vw - 2rem)); }
   body:has(#page-home:not([hidden])) .app-header { flex-wrap: nowrap; gap: 0.4rem; }
   body:has(#page-home:not([hidden])) .header-actions button { padding: 0.2rem 0.45rem; min-height: 30px; font-size: 0.85rem; }
 }
+
+/* Layouts. Phone = up to 700 px wide, tablet = 701-1180 px, desktop = wider. Settings →
+   Layout forces one on any screen through js/layout.js (a frame of the forced width, or a
+   wider viewport), so these width rules are the only switch. */
+
+/* Header buttons: an icon, plus its word on tablet and desktop. */
+.icon-btn { display: inline-flex; align-items: center; gap: 0.35rem; }
+.icon-btn svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.icon-btn svg .fill { fill: currentColor; }
+
+/* Phone-only navigation: buttons at the end of Home, "← Home" at the top of the other tabs. */
+.home-nav, .back-home { display: none; }
+@media (max-width: 700px) {
+  .tabs { display: none; }
+  .header-actions { gap: 0.1rem; margin-left: auto; }
+  .icon-btn .btn-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .icon-btn, body:has(#page-home:not([hidden])) .header-actions .icon-btn { min-width: 40px; min-height: 40px; padding: 0.3rem; justify-content: center; }
+  .icon-btn svg { width: 22px; height: 22px; }
+  .app-header { flex-wrap: nowrap; gap: 0.4rem; }
+  .app-header .brand { min-width: 0; flex: 1 1 auto; }
+  .app-header .brand > div { min-width: 0; }
+  .app-header .brand h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .header-actions { flex: none; }
+  .home-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.6rem; }
+  .home-nav-btn {
+    display: flex; align-items: center; justify-content: center; min-height: 56px; padding: 0.5rem;
+    border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface-1);
+    color: var(--text-primary); font: inherit; font-size: 1.05rem; font-weight: 600; text-decoration: none; text-align: center;
+  }
+  .home-nav-btn:hover, .home-nav-btn:active { background: var(--surface-2); }
+  .home-nav-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .home-more { display: none; } /* the small tiles duplicate the buttons above */
+  .back-home {
+    display: inline-flex; align-items: center; align-self: flex-start; min-height: 40px; padding: 0.3rem 0.8rem;
+    border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface-1);
+    color: var(--text-primary); font-weight: 600; text-decoration: none;
+  }
+}
+
+/* Tablet: the tabs look like buttons, with more contrast. */
+@media (min-width: 701px) and (max-width: 1180px) {
+  .tabs { gap: 0.4rem; border-bottom: none; padding-bottom: 0.2rem; flex-wrap: wrap; }
+  .tab {
+    border: 1px solid var(--border-strong); border-radius: 999px; margin: 0;
+    padding: 0.5rem 1rem; min-height: 42px; color: var(--text-primary); background: var(--surface-1);
+  }
+  .tab:hover { background: var(--surface-2); }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+}
+
+/* The outer page of a forced layout narrower than the window: just the app's frame. */
+html.layout-framed, html.layout-framed body { height: 100%; }
+html.layout-framed body { background: var(--surface-2); display: flex; justify-content: center; }
+.layout-frame { height: 100%; border: none; border-inline: 1px solid var(--border-strong); background: var(--surface-0); max-width: 100%; }
