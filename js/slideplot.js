@@ -16,6 +16,7 @@
 //     onMove: (t, { gesture }) => {},       // centre moved (live while dragging)
 //     onSettle: (t) => {},                  // a gesture ended
 //     markers: (t) => [{ yaxis: 'y', v, color }], // bullseye rings at the centre
+//     snaps: () => [t, …],                  // optional: times the centre sticks to while dragging
 //     stopText: (stop) => 'Limit of …',     // text of the box at a pause / the end
 //     endText: () => 'Limit of forecast data',
 //     xaxes: ['xaxis'],                     // layout keys of the x axes to slide
@@ -186,9 +187,26 @@ export function createSlidePlot(node, o) {
   function begin() {
     gesture = { c0: sp.center, hit: null };
   }
+  // Snaps (e.g. the high and low tides): while dragging, the centre sticks to one when it
+  // comes within a few pixels, so their times and heights are easy to read.
+  const SNAP_PX = 7;
+  function snapped(want) {
+    if (!o.snaps) return want;
+    const tol = SNAP_PX * msPerPx();
+    let best = want;
+    let bestD = tol;
+    for (const s of o.snaps()) {
+      const d = Math.abs(s - want);
+      if (d < bestD) {
+        bestD = d;
+        best = s;
+      }
+    }
+    return best;
+  }
   function drag(dx) {
     if (!gesture) begin();
-    schedule(gesture.c0 - dx * msPerPx());
+    schedule(snapped(gesture.c0 - dx * msPerPx()));
   }
   function end() {
     if (!gesture) return;

@@ -1094,3 +1094,32 @@ html.old-open, html.old-open body { overflow: hidden; overscroll-behavior: none;
 .old-prompt-btn.home-old svg { width: 90px; height: 42px; }
 .old-prompt-btn.home-old span { font-size: 1.6rem; font-weight: 800; display: inline; }
 .old-prompt-no { background: none; border: none; color: var(--text-secondary); font-size: 0.9rem; text-decoration: underline; cursor: pointer; }
+
+/* Home: H / ΔH and Δt buttons, Compare Cycles (Δt) popup and readout views (T66–T68). */
+.home-stat-label { text-transform: none; letter-spacing: 0; }
+.home-sym-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.home-sym { font-size: 0.98rem; font-weight: 800; min-width: 1.6em; text-align: center; }
+.home-btn-word { font-size: 0.8rem; }
+@media (max-width: 700px) { .home-btn-word { display: none; } .home-btn-k { display: inline; } .home-cov-name { display: none; } }
+.home-leg-line.is-dot { border-top-style: dotted; }
+.home-readout { position: relative; }
+.home-readout.is-compare { padding-right: 4.6rem; }
+.home-readout[data-view="c"] { background: color-mix(in srgb, var(--surface-1) 88%, var(--series-pred)); }
+.home-readout[data-view="d"] { background: color-mix(in srgb, var(--surface-1) 86%, var(--series-anomaly)); }
+.home-rd-toggle {
+  position: absolute; top: 0.35rem; right: 0.35rem; width: 4rem; height: 2rem; padding: 0 0.3rem;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.2rem;
+  border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface-1); color: var(--text-primary);
+  font-size: 0.8rem; white-space: nowrap;
+}
+.home-rd-toggle svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; flex: none; }
+.home-ref { color: var(--text-secondary); opacity: 0.75; font-weight: 400; }
+.home-dt-times { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.8rem; margin: 0; }
+.home-dt-times dt { color: var(--text-secondary); }
+.home-dt-times dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+.home-dt-pick { display: flex; flex-direction: column; gap: 0.5rem; padding-left: 1.6rem; }
+.home-dt-step { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.home-dt-highs { display: flex; flex-direction: column; gap: 0.35rem; }
+.home-dt-high { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; text-align: left; padding: 0.4rem 0.6rem; }
+.home-dt-high b { font-size: 1.05rem; }
+.home-dt-high.is-hh { border-color: var(--accent); }

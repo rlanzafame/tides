@@ -24,6 +24,8 @@ import { loadForecastsFor, forecastSnapshot, onForecast, CHIP_TITLES, MODELS, TR
 import { noonOf, meanPressure, nwsPressure, minusTide, readoutAt } from './home.js';
 import { forwardLimits, mergeSeries, mergeRows } from './slidewindow.js';
 import { createSlidePlot } from './slideplot.js';
+import { classifyEvents } from './tides.js';
+import { compareMapper, shiftedSeries, ddhhmm, higherHighs, lagToHigh, stepHigh, RD_VIEWS, nextView, readoutDiff } from './cyclecompare.js';
 import { loadWindForecast, loadOutflowInflows, joinAtLastObs, outflowForecastSeries } from './covforecast.js';
 
 export const HOME_HASH = '#home';
@@ -71,7 +73,11 @@ function readState() {
   const q = new URLSearchParams(isHomeHash() ? location.hash.slice(HOME_HASH.length + 1) : '');
   const t = q.get('t') ? Date.parse(q.get('t')) : NaN;
   const cov = COV[q.get('cov')] ? q.get('cov') : 'pressure';
-  return { t: Number.isFinite(t) ? t : null, view: q.get('view') === 'anomaly' ? 'anomaly' : 'level', cov };
+  // Compare Cycles: dt=phase (tide-phase matching) or dt=<minutes> (a fixed Δt); absent: off.
+  const dtq = q.get('dt');
+  const dtMin = Number(dtq);
+  const dt = dtq === 'phase' ? { kind: 'phase' } : Number.isFinite(dtMin) && dtMin >= 60 ? { kind: 'lag', lag: dtMin * MINUTE } : null;
+  return { t: Number.isFinite(t) ? t : null, view: q.get('view') === 'anomaly' ? 'anomaly' : 'level', cov, dt };
 }
 
 /** The hash for a state (omitting defaults). */
@@ -80,6 +86,7 @@ export function homeHash(s = readState()) {
   if (s.t != null) q.set('t', new Date(s.t).toISOString().slice(0, 16) + 'Z');
   if (s.view === 'anomaly') q.set('view', 'anomaly');
   if (s.cov && s.cov !== 'pressure') q.set('cov', s.cov);
+  if (s.dt) q.set('dt', s.dt.kind === 'lag' ? String(Math.round(s.dt.lag / MINUTE)) : 'phase');
   const qs = q.toString().replace(/%3A/gi, ':');
   return HOME_HASH + (qs ? '?' + qs : '');
 }
@@ -117,14 +124,15 @@ const key = (s) => String(s.t);
 function wire() {
   if (wired) return;
   wired = true;
-  for (const b of document.querySelectorAll('[data-home-view]')) {
-    b.addEventListener('click', () => {
-      const s = { ...readState(), view: b.dataset.homeView };
-      writeState(s);
-      syncControls(s);
-      draw();
-    });
-  }
+  // H ↔ ΔH: one button toggles the upper panel between the water level and the anomaly.
+  $('home-dh').addEventListener('click', () => {
+    const cur = readState();
+    const s = { ...cur, view: cur.view === 'anomaly' ? 'level' : 'anomaly' };
+    writeState(s);
+    syncControls(s);
+    draw();
+  });
+  wireCompare();
   // Calendar: an icon that opens a small box with the date and "Reset to most recent".
   const pop = $('home-cal-pop');
   $('home-cal').addEventListener('click', (e) => {
@@ -208,7 +216,11 @@ function wire() {
 }
 
 function syncControls(s) {
-  for (const b of document.querySelectorAll('[data-home-view]')) b.setAttribute('aria-pressed', String(b.dataset.homeView === s.view));
+  const anom = s.view === 'anomaly';
+  $('home-dh').setAttribute('aria-pressed', String(anom));
+  $('home-dh-sym').textContent = anom ? 'ΔH' : 'H';
+  $('home-dh-word').textContent = anom ? 'Anomaly' : 'Water level';
+  $('home-dt').setAttribute('aria-pressed', String(!!s.dt));
   $('home-latest').disabled = s.t == null;
   $('home-cal').classList.toggle('is-set', s.t != null);
   $('home-cov-name').textContent = COV[s.cov].name;
@@ -620,23 +632,57 @@ function renderReadout(t = centre()) {
   const r = readoutAt(t, { ...D, fc: D.live ? D.fc : null });
   const which =
     Math.abs(t - D.lastObs) < 10 * MINUTE ? 'latest reading' : r.levelKind === 'forecast' ? 'forecast' : r.levelKind === 'observed' ? 'observed' : t > D.lastObs ? 'tide only' : 'no reading';
-  const head = el('div', 'home-readout-time');
-  head.append(el('b', '', hmDate(t, tz)), ` · ${which}`);
-  const k = readState().cov;
+  const s = readState();
+  const k = s.cov;
   const cv = COV[k];
   const ca = covAt(k, t);
-  const cvVal = Number.isFinite(ca.v) ? ca.v.toFixed(cv.decimals) : '—';
+  const unit = ` ${k === 'wind' && D.windDef && D.windDef.units ? D.windDef.units : cv.unit}`;
+  const cvFmt = (v, signed = false) => (Number.isFinite(v) ? `${signed && v >= 0 ? '+' : ''}${signed && v < 0 ? '−' : ''}${(signed ? Math.abs(v) : v).toFixed(cv.decimals)}` : '—');
+  const c = s.dt ? cmpAt(t, s) : null;
+  const view = c ? rdView : 't';
+  const head = el('div', 'home-readout-time');
   const stats = el('div', 'home-stats');
-  stats.append(
-    stat('Water level', f2(r.level), ' ft', `tide only ${f2(r.tide)}`, 'is-level'),
-    stat('Anomaly', sf2(r.anomaly), ' ft', r.levelKind === 'forecast' ? 'forecast − tide' : 'obs − tide', 'is-anomaly'),
-    stat(cv.name, cvVal, ` ${k === 'wind' && D.windDef && D.windDef.units ? D.windDef.units : cv.unit}`, `${cv.sub}${ca.kind === 'forecast' ? ', fc' : k === 'pressure' && ca.kind && D.pModel ? ', model' : ''}`, `is-cov is-${cv.color}`),
-  );
-  box.replaceChildren(head, stats, contributionsLine(t, r));
+  if (view === 'c') {
+    const rc = c.r;
+    head.append(el('b', '', hmDate(c.tc, tz)), ` · t−Δt, Δt ${ddhhmm(t - c.tc)}`);
+    stats.append(
+      stat('H @ t−Δt', f2(rc.level), ' ft', `tide only ${f2(rc.tide)}`, 'is-level'),
+      stat('ΔH @ t−Δt', sf2(rc.anomaly), ' ft', rc.levelKind === 'forecast' ? 'forecast − tide' : 'obs − tide', 'is-anomaly'),
+      stat(cv.name, cvFmt(c.cov.v), unit, `${cv.sub} @ t−Δt`, `is-cov is-${cv.color}`),
+    );
+  } else if (view === 'd') {
+    const d = readoutDiff({ ...r, cov: ca.v }, { ...c.r, cov: c.cov.v });
+    head.append(el('b', '', `Δt ${ddhhmm(t - c.tc)}`), ' · change, t minus t−Δt');
+    stats.append(
+      stat('Change in H', sf2(d.level), ' ft', `tide only ${sf2(d.tide)}`, 'is-level'),
+      stat('ΔH Δt', sf2(d.anomaly), ' ft', 'ΔH @ t − ΔH @ t−Δt', 'is-anomaly'),
+      stat(`Change, ${cv.name.toLowerCase()}`, cvFmt(d.cov, true), unit, cv.sub, `is-cov is-${cv.color}`),
+    );
+  } else {
+    head.append(el('b', '', hmDate(t, tz)), ` · ${which}`);
+    stats.append(
+      stat(c ? 'H @ t' : 'Water level H', f2(r.level), ' ft', `tide only ${f2(r.tide)}`, 'is-level'),
+      stat(c ? 'ΔH @ t' : 'Anomaly ΔH', sf2(r.anomaly), ' ft', r.levelKind === 'forecast' ? 'forecast − tide' : 'obs − tide', 'is-anomaly'),
+      stat(cv.name, cvFmt(ca.v), unit, `${cv.sub}${ca.kind === 'forecast' ? ', fc' : k === 'pressure' && ca.kind && D.pModel ? ', model' : ''}`, `is-cov is-${cv.color}`),
+    );
+  }
+  box.classList.toggle('is-compare', !!c);
+  box.dataset.view = view;
+  const parts = c ? [rdToggle(), head, stats] : [head, stats];
+  box.replaceChildren(...parts, contributionsLine(t, r, c));
+}
+
+/** The split row (and its configuration) at t, or null. */
+function splitRowAt(t) {
+  for (const d of D.decs) {
+    const row = valuesAt(d.dec, t);
+    if (row) return { row, cfg: d.cfg };
+  }
+  return null;
 }
 
 /** "Anomaly: Coast 62%, Barometer 25% ›" (short names so it fits on one phone line). */
-function contributionsLine(t, r) {
+function contributionsLine(t, r, cmp = null) {
   const p = el('p', 'home-contrib');
   if (r.levelKind !== 'observed') {
     p.textContent = 'Anomaly: split for observed readings only';
@@ -665,7 +711,25 @@ function contributionsLine(t, r) {
   a.dataset.mechAt = String(row.t);
   a.title = 'Open the Mechanisms tab at this time';
   if (!top.length) a.textContent = `Anomaly: not split (missing ${row.missing ? row.missing.join(', ') : 'data'}) ›`;
-  else a.append('Anomaly: ', el('b', '', top.map((c) => `${SHORT[c.key] || c.short || c.name} ${Math.round(c.share * 100)}%`).join(', ')), ' ›');
+  else {
+    // With Compare Cycles on, each part's share at t−Δt follows in grey.
+    let ref = null;
+    if (cmp) {
+      const rc = splitRowAt(cmp.tc);
+      if (rc) ref = topContributions(rc.row, mechanismList(rc.cfg), { max: 99, minShare: 0 });
+    }
+    a.append('ΔH @ t: ');
+    top.forEach((c, i) => {
+      if (i) a.append(', ');
+      a.append(el('b', '', `${SHORT[c.key] || c.short || c.name} ${Math.round(c.share * 100)}%`));
+      if (ref) {
+        const m = ref.find((x) => x.key === c.key);
+        a.append(el('span', 'home-ref', ` (${m ? Math.round(m.share * 100) : '—'}%)`));
+      }
+    });
+    if (ref) a.append(el('span', 'home-ref', ' at t−Δt'));
+    a.append(' ›');
+  }
   p.append(a);
   return p;
 }
@@ -673,6 +737,201 @@ function contributionsLine(t, r) {
 // ---------------------------------------------------------------------------
 // Plot
 // ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// Compare Cycles (Δt): the comparison point t−Δt for the bullseye, lines at t−Δt on the
+// plot, and the popup to choose it. Calculations in js/compare.js.
+// ---------------------------------------------------------------------------
+
+const CMP_KEY = 'tides.home.compare';
+let rdView = 't'; // readout box view: 't', 'c' (t−Δt) or 'd' (Δt, the change)
+let extraEvents = []; // tide events loaded for a day picked in the popup (raw datum)
+let mapperMemo = { key: '', m: null, events: [] };
+
+function cmpOpts() {
+  let o = {};
+  try {
+    o = JSON.parse(localStorage.getItem(CMP_KEY) || '{}') || {};
+  } catch {
+    /* ignore */
+  }
+  return { obs: o.obs !== false, tide: o.tide !== false, ahead: o.ahead !== false };
+}
+function setCmpOpts(o) {
+  try {
+    localStorage.setItem(CMP_KEY, JSON.stringify(o));
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Classified tide-only events (raw datum), loaded days and days picked in the popup. */
+function tideEvents() {
+  if (!D) return [];
+  const seen = new Set();
+  const all = [...D.rawEvents, ...extraEvents].filter((e) => !seen.has(e.t) && seen.add(e.t));
+  return classifyEvents(all);
+}
+
+/** The comparison mapper for the current state (back(t) = t−Δt), or null when off. */
+function cmpMapper(s = readState()) {
+  if (!D || !s.dt) return null;
+  const k = `${D.token}|${D.rawEvents.length}|${extraEvents.length}|${JSON.stringify(s.dt)}`;
+  if (mapperMemo.key !== k) {
+    const events = tideEvents();
+    mapperMemo = { key: k, m: compareMapper(events, s.dt), events };
+  }
+  return mapperMemo.m;
+}
+
+/** Values at the comparison point for time t: { tc, r, cov } or null. */
+function cmpAt(t, s = readState()) {
+  const m = cmpMapper(s);
+  if (!m || !Number.isFinite(t)) return null;
+  const tc = m.back(t);
+  return { tc, r: readoutAt(tc, { ...D, fc: D.live ? D.fc : null }), cov: covAt(s.cov, tc) };
+}
+
+function wireCompare() {
+  const dlg = $('home-dt-dialog');
+  const set = (patch) => {
+    const s = { ...readState(), ...patch };
+    writeState(s);
+    syncControls(s);
+    draw();
+    renderCompareDialog();
+  };
+  $('home-dt').addEventListener('click', () => {
+    if (!readState().dt) set({ dt: { kind: 'phase' } });
+    const sel = $('home-dt-date');
+    sel.value = '';
+    $('home-dt-highs').replaceChildren();
+    renderCompareDialog();
+    dlg.showModal();
+  });
+  for (const id of ['obs', 'tide', 'ahead']) {
+    $(`home-dt-${id}`).addEventListener('change', (e) => {
+      setCmpOpts({ ...cmpOpts(), [id]: e.target.checked });
+      draw();
+    });
+  }
+  $('home-dt-phase').addEventListener('change', () => set({ dt: { kind: 'phase' } }));
+  $('home-dt-lagmode').addEventListener('change', () => {
+    // Start from the higher high one tidal day before the one nearest t.
+    const ev = tideEvents();
+    const ref = stepHigh(ev, centre() + 6 * HOUR, -1);
+    const prev = ref ? stepHigh(ev, ref.t, -1) : null;
+    const lag = ref && prev ? lagToHigh(ev, centre(), prev.t) : NaN;
+    set({ dt: { kind: 'lag', lag: Number.isFinite(lag) ? lag : LUNAR_DAY } });
+  });
+  const step = (dir) => {
+    const s = readState();
+    const m = cmpMapper(s);
+    const ev = tideEvents();
+    const ref = ev.length ? higherHighs(ev).reduce((b, e) => (!b || Math.abs(e.t - centre()) < Math.abs(b.t - centre()) ? e : b), null) : null;
+    if (!m || !ref) return;
+    const cur = m.back(ref.t);
+    const nxt = stepHigh(ev, cur + (dir < 0 ? -HOUR : HOUR), dir);
+    const lag = nxt ? lagToHigh(ev, centre(), nxt.t) : NaN;
+    if (Number.isFinite(lag) && lag <= 7 * DAY) set({ dt: { kind: 'lag', lag } });
+  };
+  $('home-dt-prev').addEventListener('click', () => step(-1));
+  $('home-dt-next').addEventListener('click', () => step(1));
+  $('home-dt-date').addEventListener('change', async () => {
+    const v = $('home-dt-date').value;
+    if (!v || !D) return;
+    const tz = host.tz();
+    const noon = noonOf(v, tz);
+    const a = noon - 13 * HOUR;
+    const b = noon + 13 * HOUR;
+    const box = $('home-dt-highs');
+    box.replaceChildren(el('p', 'muted small', 'Loading the tide book…'));
+    let ev = tideEvents().filter((e) => e.t >= a && e.t <= b);
+    if (!ev.some((e) => e.kind === 'H')) {
+      try {
+        const p = await loadPredicted(D.site, a - 12 * HOUR, b + 12 * HOUR);
+        extraEvents = [...extraEvents, ...p.events];
+        ev = tideEvents().filter((e) => e.t >= a && e.t <= b);
+      } catch (e) {
+        box.replaceChildren(el('p', 'muted small', `The tide book could not be loaded (${shortErr(e)}).`));
+        return;
+      }
+    }
+    const highs = ev.filter((e) => e.kind === 'H' && localDateString(e.t, tz) === v);
+    if (!highs.length) {
+      box.replaceChildren(el('p', 'muted small', 'No high tide on that day.'));
+      return;
+    }
+    box.replaceChildren(
+      ...highs.map((e) => {
+        const b2 = el('button', `home-dt-high${e.type === 'HHW' ? ' is-hh' : ''}`);
+        b2.type = 'button';
+        b2.setAttribute('role', 'listitem');
+        b2.append(el('b', '', hmDate(e.t, tz)), el('span', '', `${e.type === 'HHW' ? 'Higher high' : 'Lower high'} · tide book ${f2(e.v + D.offset)} ft`));
+        b2.addEventListener('click', () => {
+          const lag = lagToHigh(tideEvents(), centre(), e.t);
+          if (!Number.isFinite(lag) || lag > 7 * DAY) {
+            box.prepend(el('p', 'muted small', 'Choose a high tide 1 hour to 7 days before the time of interest.'));
+            return;
+          }
+          set({ dt: { kind: 'lag', lag } });
+        });
+        return b2;
+      }),
+    );
+  });
+  $('home-dt-off').addEventListener('click', () => {
+    rdView = 't';
+    set({ dt: null });
+    dlg.close();
+  });
+  $('home-dt-done').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', (e) => {
+    if (e.target === dlg) dlg.close();
+  });
+}
+
+function renderCompareDialog() {
+  if (!D || !host) return;
+  const s = readState();
+  const o = cmpOpts();
+  $('home-dt-obs').checked = o.obs;
+  $('home-dt-tide').checked = o.tide;
+  $('home-dt-ahead').checked = o.ahead;
+  const lag = !!s.dt && s.dt.kind === 'lag';
+  $('home-dt-phase').checked = !!s.dt && !lag;
+  $('home-dt-lagmode').checked = lag;
+  const tz = host.tz();
+  const t = centre();
+  const c = cmpAt(t, s);
+  const dl = $('home-dt-times');
+  const row = (k, v) => [el('dt', '', k), el('dd', '', v)];
+  dl.replaceChildren(
+    ...row('Time of interest, t', hmDate(t, tz)),
+    ...row('Comparison point, t−Δt', c ? hmDate(c.tc, tz) : '—'),
+    ...row('Δt (days hh:mm)', c ? ddhhmm(t - c.tc) : '—'),
+  );
+  const d = $('home-dt-date');
+  d.max = localDateString(t, tz);
+  d.min = localDateString(t - 7 * DAY, tz);
+}
+
+/** Readout view toggle (t → t−Δt → Δt), shown only while Compare Cycles is on. */
+function rdToggle() {
+  const v = RD_VIEWS.find((x) => x.key === rdView) || RD_VIEWS[0];
+  const b = el('button', 'home-rd-toggle');
+  b.type = 'button';
+  b.title = `${v.title}. Tap for the next view.`;
+  b.setAttribute('aria-label', `${v.title}. Show the next view`);
+  b.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 6.5A5.2 5.2 0 0 0 3.6 4.6M3 9.5a5.2 5.2 0 0 0 9.4 1.9"/><path d="M3.2 1.8v3h3M12.8 14.2v-3h-3"/></svg>';
+  b.append(el('b', '', v.label));
+  b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    rdView = nextView(rdView);
+    renderReadout();
+  });
+  return b;
+}
 
 function xyOf(series, tz, t0, t1, fn = (v) => v, maxGap = 2 * HOUR) {
   const x = [];
@@ -752,6 +1011,7 @@ function ensureSlidePlots() {
     ...common,
     xaxes: ['xaxis'],
     markers: mainMarkers,
+    snaps: () => tideEvents().map((e) => e.t),
     onMove: (t) => {
       renderReadout(t);
       notifyOld();
@@ -788,6 +1048,20 @@ function mainMarkers(t) {
   ];
 }
 
+/** A colour (#rgb, #rrggbb or rgb()) with opacity a. */
+function alpha(col, a) {
+  const s = String(col || '').trim();
+  let r, g, b;
+  if (/^#[0-9a-f]{6}$/i.test(s)) [r, g, b] = [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
+  else if (/^#[0-9a-f]{3}$/i.test(s)) [r, g, b] = [1, 2, 3].map((i) => parseInt(s[i] + s[i], 16));
+  else {
+    const m = s.match(/rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)/i);
+    if (!m) return `rgba(128,128,128,${a})`;
+    [r, g, b] = [m[1], m[2], m[3]].map(Number);
+  }
+  return `rgba(${r},${g},${b},${a})`;
+}
+
 function covColor(k) {
   const c = mechColors();
   return c[COV[k].color] || c.pressure;
@@ -822,6 +1096,33 @@ function draw(start) {
     tr.push(line('Observed', xyOf(D.obs, tz, t0, t1), c.obs, { width: 2.6 }));
     if (D.live && D.fc) tr.push(line('Forecast (CNRFC)', xyOf(D.fc, tz, t0, t1), c.obs, { dash: 'dash' }));
   }
+  // Compare Cycles: the lines at t−Δt drawn at t (dotted observed, dash-dot tide only; the
+  // forecast stays dashed). Up to the latest reading, or on to the end with "ahead".
+  const m = cmpMapper(s);
+  if (m) {
+    const o = cmpOpts();
+    const cEnd = o.ahead ? tideTo : Number.isFinite(D.lastObs) ? D.lastObs : D.obsEnd;
+    const back = (t) => m.back(t);
+    if (anom) {
+      if (o.obs) tr.push(line('ΔH @ t−Δt', xyOf(shiftedSeries(minusTide(D.obs, D.tide), back, t0, cEnd), tz, t0, cEnd, undefined, HOUR), c.anomaly, { dash: 'dot', width: 2 }));
+    } else {
+      if (o.tide) tr.push(line('Tide only @ t−Δt', xyOf(shiftedSeries(D.tide, back, t0, cEnd), tz, t0, cEnd, undefined, HOUR), c.pred, { dash: 'dashdot', width: 1.5 }));
+      if (o.obs) tr.push(line('Observed @ t−Δt', xyOf(shiftedSeries(D.obs, back, t0, cEnd), tz, t0, cEnd, undefined, HOUR), c.obs, { dash: 'dot', width: 2 }));
+    }
+  }
+  // Very light shading of the tide-only height behind both panels: where in the cycle we are.
+  {
+    const xy = xyOf(D.tide, tz, t0, tideTo);
+    const fin = xy.y.filter(Number.isFinite);
+    if (fin.length) {
+      // Filled down to a flat line far below its axis range (clipped at the bottom).
+      const floor = -1000;
+      tr.unshift(
+        { type: 'scatter', mode: 'lines', x: [xy.x[0], xy.x[xy.x.length - 1]], y: [floor, floor], xaxis: 'x', yaxis: 'y3', line: { width: 0 }, hoverinfo: 'none', showlegend: false },
+        { type: 'scatter', mode: 'lines', x: xy.x, y: xy.y, xaxis: 'x', yaxis: 'y3', fill: 'tonexty', fillcolor: alpha(c.pred, 0.07), line: { width: 0 }, hoverinfo: 'none', showlegend: false, connectgaps: true },
+      );
+    }
+  }
   const cv = COV[s.cov];
   const cs = covSeries(s.cov);
   const sc = cv.scale || 1;
@@ -840,6 +1141,20 @@ function draw(start) {
     if (z.hour === 0 && z.minute === 0) shapes.push({ type: 'line', xref: 'x', yref: 'paper', x0: wallString(t, tz), x1: wallString(t, tz), y0: 0, y1: 1, line: { color: c.axis, width: 1 }, layer: 'below' });
   }
   if (anom) shapes.push({ type: 'line', xref: 'paper', yref: 'y', x0: 0, x1: 1, y0: 0, y1: 0, line: { color: c.axis, width: 1 } });
+  // The four points of the tide cycle (tide book): light dotted lines with a small label.
+  const annotations = [];
+  const tideRange = [Infinity, -Infinity];
+  for (const e of tideEvents()) {
+    if (e.t < t0 || e.t > tideTo) continue;
+    const x = wallString(e.t, tz);
+    const hi = e.kind === 'H';
+    shapes.push({ type: 'line', xref: 'x', yref: 'paper', x0: x, x1: x, y0: 0, y1: 1, line: { color: alpha(c.text2, hi ? 0.45 : 0.3), width: 1, dash: 'dot' }, layer: 'below' });
+    annotations.push({ x, xref: 'x', y: 1, yref: 'paper', yanchor: 'top', text: e.type, showarrow: false, font: { size: 9, color: alpha(c.text2, 0.75) } });
+  }
+  for (const v of D.tide.v) {
+    if (v < tideRange[0]) tideRange[0] = v;
+    if (v > tideRange[1]) tideRange[1] = v;
+  }
 
   const step = land ? 12 : phone ? 6 : 3;
   const layout = {
@@ -880,7 +1195,17 @@ function draw(start) {
       tickformat: s.cov === 'coastal' ? '.1f' : '',
       tickfont: { size: phone ? 11 : 12, color: covColor(s.cov) },
     },
+    // The shading's own axis over the whole height: the lowest tide sits a little above the
+    // bottom, the highest at the top.
+    yaxis3: {
+      domain: [0, 1],
+      overlaying: 'y',
+      visible: false,
+      fixedrange: true,
+      range: Number.isFinite(tideRange[0]) ? [tideRange[0] - 0.25 * (tideRange[1] - tideRange[0]), tideRange[1]] : undefined,
+    },
     shapes,
+    annotations,
   };
   window.Plotly.react(node, tr, layout, plotlyConfig({ responsive: true, displaylogo: false, displayModeBar: false, scrollZoom: false, doubleClick: false }));
   mainSp.afterDraw();
@@ -974,6 +1299,7 @@ function renderLegend(cs) {
   items.push(el('span', 'home-leg-sep'));
   items.push(sw(c.text2, 'observed'));
   if (hasFc) items.push(sw(c.text2, 'forecast', 'is-dash'));
+  if (s.dt) items.push(sw(c.text2, 'at t−Δt', 'is-dot'));
   $('home-legend').replaceChildren(...items);
 }
 

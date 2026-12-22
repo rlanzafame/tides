@@ -56,11 +56,9 @@
 
     <div class="home-sticky">
       <div class="home-controls" role="toolbar" aria-label="Home plot controls">
-        <div class="seg" role="group" aria-label="Water level shown as">
-          <button type="button" data-home-view="level" aria-pressed="true" title="Water level, ft NAVD88">Level</button>
-          <button type="button" data-home-view="anomaly" aria-pressed="false" title="Observed (or forecast) minus tide only">Anomaly</button>
-        </div>
-        <button type="button" class="home-btn" id="home-cov" aria-haspopup="dialog" title="Choose the lower panel"><span class="home-btn-k">Covariate</span><span class="home-cov-name" id="home-cov-name">Barometer</span></button>
+        <button type="button" class="home-btn home-sym-btn" id="home-dh" aria-pressed="false" title="Switch between the water level H and the anomaly ΔH (observed − tide only)"><b class="home-sym" id="home-dh-sym">H</b><span class="home-btn-word" id="home-dh-word">Water level</span></button>
+        <button type="button" class="home-btn home-sym-btn" id="home-dt" aria-pressed="false" aria-haspopup="dialog" title="Compare Cycles: compare with an earlier point in the tide cycle, t−Δt"><b class="home-sym">Δt</b><span class="home-btn-word">Compare Cycles</span></button>
+        <button type="button" class="home-btn" id="home-cov" aria-haspopup="dialog" title="Choose the covariate (lower panel)"><span class="home-btn-k">Cov.</span><span class="home-cov-name" id="home-cov-name">Barometer</span></button>
         <div class="home-cal-wrap">
           <button type="button" class="home-btn home-icon" id="home-cal" aria-haspopup="true" aria-expanded="false" title="Choose a day" aria-label="Choose a day">
             <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="12" rx="2"/><path d="M1.5 6.5h13M5 1v3M11 1v3"/></svg>
@@ -102,6 +100,35 @@
         <h2 id="home-cov-title">Lower panel (covariate)</h2>
         <div class="home-cov-list" id="home-cov-list" role="radiogroup" aria-labelledby="home-cov-title"></div>
         <div class="dialog-actions"><button type="button" id="home-cov-close">Close</button></div>
+      </div>
+    </dialog>
+    <dialog id="home-dt-dialog" aria-labelledby="home-dt-title">
+      <div class="dialog-body">
+        <h2 id="home-dt-title">Compare Cycles (Δt)</h2>
+        <dl class="home-dt-times" id="home-dt-times"></dl>
+        <section>
+          <h3>Lines at the comparison point</h3>
+          <label class="check"><input type="checkbox" id="home-dt-obs"> <span>Observed water level at t−Δt (dotted)</span></label>
+          <label class="check"><input type="checkbox" id="home-dt-tide"> <span>Tide only at t−Δt (dash-dot)</span></label>
+          <label class="check"><input type="checkbox" id="home-dt-ahead"> <span>Also after the latest reading (what happened after the comparison point: a forecast of its own)</span></label>
+        </section>
+        <section>
+          <h3>Comparison point</h3>
+          <label class="check"><input type="radio" name="home-dt-mode" value="phase" id="home-dt-phase"> <span>Same point in the tide cycle, one tidal day earlier (tide-phase matching)</span></label>
+          <label class="check"><input type="radio" name="home-dt-mode" value="lag" id="home-dt-lagmode"> <span>An earlier higher high tide, lined up with the higher high nearest t</span></label>
+          <div class="home-dt-pick" id="home-dt-pick">
+            <div class="home-dt-step">
+              <button type="button" id="home-dt-prev">◀ Earlier high</button>
+              <button type="button" id="home-dt-next">Later high ▶</button>
+            </div>
+            <label class="field">Day <input type="date" id="home-dt-date"></label>
+            <div class="home-dt-highs" id="home-dt-highs" role="list"></div>
+          </div>
+        </section>
+        <div class="dialog-actions">
+          <button type="button" id="home-dt-off">Turn off</button>
+          <button type="button" class="primary" id="home-dt-done">Done</button>
+        </div>
       </div>
     </dialog>
 
@@ -711,7 +738,9 @@
           <li><b>Going forward</b>: the slide pauses at the end of each forecast (for example “Limit of water level forecast (CNRFC) · 10:00 Sat”); swipe again to go on, until “Limit of forecast data”. Tap the box, or anywhere else, to close it.</li>
           <li><b>The box above the plot</b> stays in view while you scroll, with the controls: the time, the water level (observed, or the forecast after the latest reading), the anomaly (observed or forecast − tide only) and the covariate. On a phone held sideways it is one line of numbers.</li>
           <li><b>Anomaly</b> (the line under the numbers): the one or two causes with the largest share of the anomaly at that time, as the Mechanisms tab splits it (report coefficients): Coast (coastal sea level), Ocean, Barometer (air pressure), Outflow (Delta outflow), Unexplained. A share is that part’s size divided by the summed sizes of all parts, the unexplained part included; a second part is listed only with at least 20%. Tap the line to open the Mechanisms tab at that time. Only for observed readings.</li>
-          <li><b>Level / Anomaly</b> switches the upper panel between the water level and the anomaly.</li>
+          <li><b>H / ΔH</b> (Water level / Anomaly) switches the upper panel between the water level H and the anomaly ΔH (observed − tide only); the button shows which one is on.</li>
+          <li><b>Δt (Compare Cycles)</b> compares the time of interest t with an earlier point in the tide cycle, t−Δt. By default that is the same point in the tide one tidal day earlier (tide-phase matching); in its popup you can instead pick an earlier higher high tide (◀ ▶, or a day and then one of its high tides, with the tide book time and level), which is lined up with the higher high nearest t and kept that far back (Δt, shown as days hh:mm). The lines at t−Δt are drawn at t: observed dotted, tide only dash-dot (the forecast stays dashed); tick “Also after the latest reading” to see what followed the comparison point, a forecast of its own. While it is on, the box above the plot gets a small ⟳ button that cycles its values: <b>t</b>, <b>t−Δt</b> (shaded) and <b>Δt</b> (the change, t minus t−Δt; shaded), and the anomaly line shows each part’s share at t−Δt in grey after its share at t.</li>
+          <li><b>Tide cycle marks</b>: light dotted lines and small labels at the tide book’s highs and lows (HHW, LHW, HLW, LLW), and a very light shading of the tide-only height behind the water level, show where in the cycle each moment is. Sliding sticks briefly at each high and low, so their times and heights are easy to read.</li>
           <li><b>Covariate</b> chooses the lower panel: Barometer (Travis AFB, with the GFS/ECMWF forecast), Delta outflow (CDEC DTO, daily, with the Forecasting tab’s outlook: latest DTO plus the change in CNRFC’s flows at Freeport and Vernalis), Wind (Mallard Island, with Open-Meteo’s hourly 10 m wind forecast at Van Sickle Island, in the same units) or Coastal anomaly (Monterey, pressure removed, 25 h mean, from the split; observed only). Forecasts are dashed, start at the latest observation, and the box marks a forecast value “fc”; going forward pauses at the end of the selected covariate’s forecast (for example “Limit of wind forecast (Open-Meteo) · 10:00 Sat”). One that cannot be loaded is shown greyed out with the reason.</li>
           <li><b>Calendar</b> (icon): choose an earlier day to show it from noon. Earlier days have no forecast; <b>Reset to most recent</b> goes back.</li>
           <li><b>Focused View</b> (glasses, phones only): opens a full-screen, larger and simpler mode, described below.</li>

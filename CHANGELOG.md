@@ -13,6 +13,16 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 
 ## [Unreleased]
 
+- Home: **Compare Cycles (Δt)**. The Level/Anomaly switch is one **H / ΔH** button; the new
+  **Δt** button compares the time of interest t with t−Δt (default: tide-phase match one
+  tidal day earlier, or a chosen earlier higher high), draws the lines at t−Δt (observed
+  dotted, tide only dash-dot, optionally beyond the latest reading), and adds a ⟳ toggle to
+  the readout box: values at t, at t−Δt, and the change (ΔH Δt = ΔH @ t − ΔH @ t−Δt). The
+  anomaly split line shows each part's share at t−Δt in grey. The covariate button reads
+  "Cov.".
+- Home: dotted lines and labels at each high and low (HHW, LHW, HLW, LLW), light shading of
+  the tide-only height, and sliding sticks briefly at each high and low.
+
 - "I'm Old" is now **Focused View**: the Home button is the glasses icon only, and the short
   address `…/tides/focus` opens the app straight in it, on any screen.
 - Settings: Save sits at the top next to ✕ (floppy-disk icon); the Layout buttons have one
