@@ -380,9 +380,10 @@
 
   <main id="page-forecast" class="forecast" role="tabpanel" aria-labelledby="tab-forecast" tabindex="-1" hidden>
     <a href="#home" class="back-home" data-home-tab="home">← Home</a>
-    <section class="card fc-bg" aria-labelledby="fc-bg-title">
-      <div class="figure-head">
+    <section class="card fc-bg" id="fc-bg" data-fold="bg" aria-labelledby="fc-bg-title">
+      <div class="figure-head chead">
         <h2 id="fc-bg-title">Background</h2>
+        <button type="button" class="ghost fc-fold" aria-controls="fc-bg" aria-expanded="true" title="Show or hide this box">▾</button>
         <label class="fc-flood-pick" title="Water level at the Mallard Island gauge that the forecasts are compared with. Saved in this browser.">
           Flooding level
           <input type="number" id="fc-flood" inputmode="decimal" step="0.05" min="0" max="20" value="7.84" aria-describedby="fc-flood-note">
@@ -415,16 +416,16 @@
     </section>
 
     <div class="results">
-      <section class="card" id="fc-level" aria-labelledby="fc-level-title">
-        <h2 id="fc-level-title">Water Level Forecast</h2>
+      <section class="card" id="fc-level" data-fold="level" aria-labelledby="fc-level-title">
+        <div class="chead"><h2 id="fc-level-title">Water Level Forecast</h2><button type="button" class="ghost fc-fold" aria-controls="fc-level" aria-expanded="true" title="Show or hide this box">▾</button></div>
         <div id="fc-level-summary" aria-live="polite"><p class="muted">Loading…</p></div>
         <div id="fc-level-plot" class="plot fc-plot" role="img" aria-label="Observed water level, CNRFC forecast, tide only and the flooding level"></div>
         <div id="fc-level-table"></div>
         <p class="muted fc-links">Sources: <a href="https://www.cnrfc.noaa.gov/graphicalRVF.php?id=MLIC1" target="_blank" rel="noopener">CNRFC forecast for Mallard Island (MLIC1)</a> · <a href="https://water.noaa.gov/gauges/MLIC1" target="_blank" rel="noopener">NWS water prediction service</a> · <a href="https://tidesandcurrents.noaa.gov/ofs/sfbofs/sfbofs.html" target="_blank" rel="noopener">NOAA San Francisco Bay forecast model (SFBOFS)</a>, a second, independent water level forecast.</p>
       </section>
 
-      <section class="card" id="fc-weather" aria-labelledby="fc-weather-title">
-        <h2 id="fc-weather-title">Weather: lows over the North Pacific</h2>
+      <section class="card" id="fc-weather" data-fold="weather" aria-labelledby="fc-weather-title">
+        <div class="chead"><h2 id="fc-weather-title">Weather: lows over the North Pacific</h2><button type="button" class="ghost fc-fold" aria-controls="fc-weather" aria-expanded="true" title="Show or hide this box">▾</button></div>
         <div id="fc-weather-summary" aria-live="polite"><p class="muted">Loading…</p></div>
         <div id="fc-weather-table"></div>
         <h3>Air Pressure Forecast</h3>
@@ -441,8 +442,8 @@
         <p class="muted fc-attrib">Pressure forecasts: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (<a href="https://open-meteo.com/en/licence" target="_blank" rel="noopener">CC BY 4.0</a>), GFS and ECMWF models; lows located and classified by this app. Observed pressure: NOAA 9415144 Port Chicago.</p>
       </section>
 
-      <section class="card" id="fc-rivers" aria-labelledby="fc-rivers-title">
-        <h2 id="fc-rivers-title">Reservoirs and rivers</h2>
+      <section class="card" id="fc-rivers" data-fold="rivers" aria-labelledby="fc-rivers-title">
+        <div class="chead"><h2 id="fc-rivers-title">Reservoirs and rivers</h2><button type="button" class="ghost fc-fold" aria-controls="fc-rivers" aria-expanded="true" title="Show or hide this box">▾</button></div>
         <div id="fc-rivers-summary" aria-live="polite"><p class="muted">Loading…</p></div>
         <div id="fc-res-table"></div>
         <h3>Delta outflow, the past days and the next</h3>
@@ -714,7 +715,8 @@
       <section class="card" id="doc-forecast" aria-labelledby="forecast-docs-title">
         <h2 id="forecast-docs-title">Forecasting tab: how the forecasts are put together</h2>
         <p>The Forecasting tab looks ahead for <b>Van Sickle Island</b>, using the Mallard Island gauge (CDEC MAL), which is about 1.5 miles from the island’s Sacramento River levee. It brings together three independent views. Each has a colour, <span class="lvl lvl-low">Low</span>, <span class="lvl lvl-elevated">Elevated</span> or <span class="lvl lvl-high">High</span>, set by the simple rules below. They are rules of thumb for this app, not official forecasts or warnings. The data are downloaded when the tab opens and again after 30 minutes (or with <b>Refresh</b>).</p>
-        <p id="doc-forecast-background"><b>Background</b>, at the top of the tab, says what the tab is based on: the two floods of the island in the record, and the conditions then. From NOAA (Port Chicago 9415144 water level, San Francisco 9414290 air pressure) and CDEC (DTO, net Delta outflow, daily):</p>
+        <p><b>On a phone</b> the tab starts with the three statuses: the water level large, with its forecast peak, time and margin to the flooding level, then Pacific lows and reservoirs and rivers as one line each. Tap one to open its section below. Background and the three sections fold to their title (▾ / ▸, or tap the title); only the water level is open at first, and the tab remembers your choice.</p>
+        <p id="doc-forecast-background"><b>Background</b>, at the top of the tab (below the statuses on a phone), says what the tab is based on: the two floods of the island in the record, and the conditions then. From NOAA (Port Chicago 9415144 water level, San Francisco 9414290 air pressure) and CDEC (DTO, net Delta outflow, daily):</p>
         <ul>
           <li><b>January 8–13, 2017</b>: Port Chicago at or above 2.39 m (7.84 ft) NAVD88 on Jan 8 and Jan 10–13, highest 2.56 m (8.41 ft) on Jan 12 at 13:06 PST, 0.50 m above the high tide. Delta outflow rose from 68,000 cfs (Jan 8) to 283,000 cfs (Jan 12); pressure at high water was near normal, 1012–1014 mb (1005 mb at the lowest, the evening of Jan 10). By the Mechanisms tab’s coefficients, outflow added about 0.9 ft at Mallard Island on Jan 12 and pressure about 0.3 ft.</li>
           <li><b>February 14, 2019</b>: Port Chicago 2.40 m (7.89 ft) at 08:24 PST, 0.56 m above the high tide, the only high water that month at the flooding level. A deep low: 994 mb at 04:30, 999 mb at high water; Delta outflow 74,000 cfs. Pressure added about 0.7 ft, outflow about 0.25 ft.</li>
