@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { compareText, compareTextPlain, fmtDeltaT } from '../js/comparetext.js';
+
+const LA = 'America/Los_Angeles';
+const MIN = 60e3;
+
+test('Δt as DD HH:mm', () => {
+  assert.equal(fmtDeltaT(23 * 60 * MIN + 30 * MIN), '00 23:30');
+  assert.equal(fmtDeltaT((24 * 60 + 30) * MIN), '01 00:30');
+  assert.equal(fmtDeltaT((2 * 1440 + 3 * 60 + 5) * MIN), '02 03:05');
+  assert.equal(fmtDeltaT(NaN), '—');
+});
+
+// The Dec 22 example: low tide ~5:40, reading 4.21 ft at 7:00; yesterday ~6:30 it was 4.92 ft.
+const example = {
+  T: Date.parse('2026-12-22T15:00:00Z'), // 7:00 AM PST
+  C: Date.parse('2026-12-21T14:30:00Z'), // 6:30 AM PST yesterday
+  tz: LA,
+  obsT: 4.21,
+  obsC: 4.92,
+  anomT: 0.3,
+  anomC: 0.85,
+  phaseT: { from: { t: Date.parse('2026-12-22T13:40:00Z'), kind: 'L', type: 'LLW' }, to: { t: Date.parse('2026-12-22T20:00:00Z'), kind: 'H', type: 'HHW' }, fraction: 0.2 },
+  isLatest: true,
+};
+
+test('the Dec 22 example in plain words', () => {
+  assert.equal(
+    compareTextPlain(compareText(example)),
+    'Low tide (LLW) ~5:40 AM, now rising. ' +
+      'At 7:00 AM the water level is 4.21 ft. ' +
+      'At the same point in the tide cycle yesterday (~6:30 AM) it was 4.92 ft, so 0.71 ft higher yesterday. ' +
+      'Against the tide book, ΔH @ t is +0.30 ft and ΔH @ t−Δt was +0.85 ft, so ΔH Δt = −0.55 ft; today should be less bad vs the tide book.',
+  );
+});
+
+test('past time, rising anomaly, chosen comparison point', () => {
+  const s = compareTextPlain(compareText({ ...example, isLatest: false, matched: false, anomT: 0.9, anomC: 0.4, obsC: 4.0 }));
+  assert.match(s, /now|then rising/);
+  assert.match(s, /At 7:00 AM the water level was 4\.21 ft\./);
+  assert.match(s, /At the comparison point yesterday \(~6:30 AM\) it was 4\.00 ft, so 0\.21 ft lower yesterday\./);
+  assert.match(s, /ΔH Δt = \+0\.50 ft; today should be worse vs the tide book\./);
+});
+
+test('missing readings', () => {
+  const s = compareTextPlain(compareText({ ...example, obsT: NaN, obsC: NaN, anomT: NaN, anomC: NaN, phaseT: null }));
+  assert.equal(s, 'At 7:00 AM there is no observed reading. At the same point in the tide cycle yesterday (~6:30 AM) there is no observed reading.');
+});

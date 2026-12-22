@@ -5,6 +5,7 @@
 import { HOUR, MINUTE, fmtDateTime, fmtTime, fmtDuration, fmtInterval, relativeDayWord, tzOffsetMs } from './time.js';
 import { signed, missingReason } from './analysis.js';
 import { EVENT_NAMES } from './tides.js';
+import { compareText, fmtDeltaT } from './comparetext.js';
 
 export { missingReason };
 
@@ -72,7 +73,7 @@ export function buildHeadline(m, tz) {
     out.push({ b: ftShort(now.obs) }, ` at ${fmtDateTime(T, tz)}`);
     if (Number.isFinite(prev.obs)) {
       out.push(' · ', { b: `${signed(now.dObs)} ft` }, since);
-      if (Number.isFinite(now.dNonTidal)) out.push(' · ', { b: `${signed(now.dNonTidal)} ft` }, ' non-tidal');
+      if (Number.isFinite(now.dNonTidal)) out.push(' · ΔH Δt ', { b: `${signed(now.dNonTidal)} ft` }, ` (Δt ${fmtDeltaT(T - C)})`);
     } else {
       out.push(` · no reading at the comparison point, ${whenPhrase(C, T, tz)}`);
     }
@@ -104,6 +105,23 @@ export function buildStatement(m, tz) {
   const now = m.moments[0];
   const prev = m.moments[1];
   const manual = m.method.key === 'manual';
+
+  // The comparison in plain words (shared with Focused View, see comparetext.js).
+  if (m.hasObsSource && (Number.isFinite(now.obs) || Number.isFinite(prev.obs))) {
+    const sentences = compareText({
+      T,
+      C: prevT,
+      tz,
+      obsT: now.obs,
+      obsC: prev.obs,
+      anomT: now.resid,
+      anomC: prev.resid,
+      phaseT: m.phaseT,
+      isLatest,
+      matched: !manual,
+    });
+    items.push(sentences.flatMap((s, i) => (i ? [' ', ...s] : s)));
+  }
 
   // Reading at the time of interest.
   const p1 = [];
@@ -137,7 +155,7 @@ export function buildStatement(m, tz) {
       p.push('; the tide only changed by ', { b: `${signed(now.dPred)} feet` }, ' over the same interval, so ');
       const nt = now.dNonTidal;
       if (Math.abs(nt) < 0.005) p.push('the change matches the astronomical tide.');
-      else p.push('about ', { b: `${signed(nt)} feet` }, ' of the change is not explained by the astronomical tide.');
+      else p.push('about ', { b: `${signed(nt)} feet` }, ' of the change is not explained by the astronomical tide (ΔH Δt).');
     } else p.push('.');
     items.push(p);
   } else if (Number.isFinite(now.pred) && Number.isFinite(prev.pred)) {

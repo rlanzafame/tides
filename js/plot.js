@@ -242,7 +242,18 @@ export function buildFigure(m, o) {
       visible: vis('momentsPred'),
     });
   } else if (view === 'diff') {
-    traces.push(line('Non-tidal (observed − tide)', xy(m.residual, tz), c.resid, { uid: 'resid', short: 'Non-tidal', visible: vis('resid') }));
+    traces.push(line('ΔH: anomaly (observed − tide only)', xy(m.residual, tz), c.resid, { uid: 'resid', short: 'ΔH', visible: vis('resid') }));
+    if (m.residPrev && m.residPrev.length) {
+      traces.push(
+        line(`ΔH, ${prevName}`, xy(m.residPrev, tz), c.resid, {
+          uid: 'residPrev',
+          dash: 'dot',
+          width: 1.6,
+          short: `ΔH ${prevShort}`,
+          visible: vis('residPrev'),
+        }),
+      );
+    }
     const mo = m.moments.filter((x) => Number.isFinite(x.resid));
     traces.push({
       type: 'scatter',
@@ -258,8 +269,7 @@ export function buildFigure(m, o) {
     });
   } else {
     traces.push(line(`Observed change ${changeName}`, xy(m.dObs, tz), c.obs, { uid: 'dObs', short: 'Obs. change', visible: vis('dObs'), hovertemplate: '%{y:+.2f} ft<extra>Obs. change</extra>' }));
-    traces.push(line(`tide-only change ${changeName}`, xy(m.dPred, tz, 2 * HOUR), c.pred, { uid: 'dPred', short: 'Tide change', visible: vis('dPred'), hovertemplate: '%{y:+.2f} ft<extra>Tide change</extra>' }));
-    traces.push(line('Non-tidal change (observed − tide-only change)', xy(m.dNonTidal, tz), c.resid, { uid: 'dNonTidal', short: 'Non-tidal', visible: vis('dNonTidal'), hovertemplate: '%{y:+.2f} ft<extra>Non-tidal change</extra>' }));
+    traces.push(line(`ΔH Δt: change in anomaly ${changeName}`, xy(m.dNonTidal, tz), c.resid, { uid: 'dNonTidal', short: 'ΔH Δt', visible: vis('dNonTidal'), hovertemplate: '%{y:+.2f} ft<extra>ΔH Δt</extra>' }));
     const mo = m.moments.filter((x) => Number.isFinite(x.dObs));
     if (mo.length) {
       traces.push({
@@ -498,7 +508,7 @@ export function buildFigure(m, o) {
   };
   const mainTitle = {
     abs: `Water level (${unitsLabel}${m.obsDatum ? ' ' + m.obsDatum : ''})`,
-    diff: `Non-tidal (observed − tide) (${unitsLabel})`,
+    diff: `ΔH: observed − tide only (${unitsLabel})`,
     change: manual ? `Change over ${lagText} (${unitsLabel})` : `Change from previous cycle (${unitsLabel})`,
   }[view];
   const layout = {

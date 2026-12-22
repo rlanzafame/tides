@@ -1128,3 +1128,27 @@ html.old-open, html.old-open body { overflow: hidden; overscroll-behavior: none;
 .old-high .old-high-level { font-size: 1.6rem; font-weight: 800; color: var(--text-primary); }
 /* Touch screens, Explorer plot: the fixed centre line (js/touch.js centerLine). */
 .tap-centerline { position: absolute; width: 0; border-left: 1.5px dashed var(--text-primary); transform: translateX(-0.75px); pointer-events: none; z-index: 2; }
+/* Explorer boxes (T65) */
+/* "Compare Data at Different Tidal Cycles": one titled box for the time of interest t and one
+   for the comparison point t−Δt. The boxes stay subgrids of .moments-grid, so the columns
+   still line up across them. "Plot Settings" is its own titled box. */
+#page-explorer .moments-grid { border-top: 0; padding-top: 0; row-gap: 0.6rem; }
+#page-explorer .xbox-heading { grid-column: 1 / -1; font-size: 1rem; margin: 0; }
+#page-explorer .xbox {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.6rem 0.75rem 0.7rem;
+  background: var(--surface-2, transparent);
+}
+#page-explorer .moment-block.xbox + .moment-block.xbox { margin-top: 0; padding-top: 0.6rem; border-top: 1px solid var(--border); }
+#page-explorer .xbox-title { grid-column: 1 / -1; font-size: 0.95rem; font-weight: 600; margin: 0 0 0.1rem; }
+#page-explorer .xbox-sym { font-style: italic; font-weight: 500; color: var(--text-secondary); margin-left: 0.25rem; }
+#page-explorer .xbox-dt { font-weight: 500; font-size: 0.88rem; font-variant-numeric: tabular-nums; color: var(--text-secondary); margin-left: 0.6rem; white-space: nowrap; }
+#page-explorer .xbox-plot > .xbox-title { margin-bottom: 0.5rem; }
+#page-explorer .moment-label { font-weight: 500; font-size: 0.85rem; color: var(--text-secondary); }
+@media (max-width: 700px) {
+  #page-explorer .moments-grid { gap: 0.6rem; }
+  #page-explorer .xbox { padding: 0.55rem 0.6rem 0.6rem; min-width: 0; }
+  #page-explorer .xbox-title { flex: 1 1 100%; }
+  #page-explorer .moment-label { display: none; }
+}
