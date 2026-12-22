@@ -5,7 +5,7 @@ Letters: F feedback · I idea · T task · Q question for you. The section an it
 
 Tags: `forecast` `mobile` `refactor` `general`
 Last capture: 2026-12-22T12:15:00Z
-Next number: 34
+Next number: 39
 
 ## Needs you
 
@@ -17,7 +17,13 @@ Next number: 34
 - **Q30** [general] Forced Mobile/Tablet layout runs the app in a centred frame: a browser reload goes back to the first page in it (Share still copies the right link). OK for a dev aid? Look: [dev, Settings → Layout](https://rlanzafame.github.io/tides/dev/) · `js/layout.js` *(12-22)*
 - **Q31** [mobile] Should Share open the phone's share sheet on touch devices instead of copying the link? No page: answer on the card *(12-22)*
 
+- **Q34** [mobile] Review the new Home on your phone: swipe the plot (bullseye stays put), reach the forecast end ("Limit of …" boxes), Covariate picker, calendar icon, title popup, sideways phone. Look: [Home on /dev/](https://rlanzafame.github.io/tides/dev/#home) · `js/homepage.js` *(12-22)*
+- **Q35** [mobile] Desktop mouse wheel over the Home plot slides time, so the page can't scroll while the pointer is on the plot. Keep, or slide only with Shift+wheel / sideways trackpad swipe? No page: answer on the card *(12-22)*
+- **Q36** [mobile] Forward "Limit of …" pauses: only for the water level forecast and the selected covariate's forecast (now), or for every forecast regardless of covariate? And the box says "10:00 Sat" instead of "DD:hh": OK? No page: answer on the card *(12-22)*
+- **Q37** [mobile] Forecast lines for the other covariates (Delta outflow, wind, coastal anomaly) aren't there yet: add them (e.g. Open-Meteo wind, CNRFC/DTO outlook)? No page: answer on the card *(12-22)*
+
 ## Claude can do
+
 
 - **T32** [mobile] On non-Home tabs on phones the header subtitle wraps to 3 lines: hide it as on Home. *(12-22)*
 - **T33** [general] Fix `scripts/shot.mjs` phone shots (Edge won't go below ~500 px wide): use a 390 px iframe or CDP device emulation. *(12-22)*
@@ -45,11 +51,15 @@ Next number: 34
 
 ## Doing
 
-- T17–T24 (Home plot and boxes): agent working, started 12-22 13:48Z. T25 ("I'm Old" mode) starts after the sliding plot is in.
+- T25 ("I'm Old" mode): agent working, started 12-22 14:07Z, in `js/oldmode.js`.
 
 ## Parked
 
 ## Done
+
+- **T17–T24** Home rework: fixed bullseye with sliding plot (`js/slideplot.js`, `js/slidewindow.js`), forecast limit pauses and loading back in time, fixed plot height (iPhone), title box + details popup, sticky controls (Level/Anomaly/Covariate/calendar icon/I'm Old), one-line landscape, covariate rolling picker (Barometer, Delta outflow, Wind, Coastal anomaly), sliding high-tide split bars, simpler legend, "Anomaly: Coast 52%, Ocean 29%", "Reset to most recent". *(12-22)* → done on dev 7d37633. Not on a real iPhone yet; only the barometer has a forecast line.
+- **T38** Sideways phone on Home: app header hidden so the time axis shows. *(12-22)* → done on dev
+- **T32** Phone header site line hidden on every tab. *(12-22)* → done on dev
 
 - **T26–T29** Share/Help/Settings icons, Layout switch in Settings (Auto/Mobile/Tablet/Desktop), phone tabs replaced by big links at the end of Home + "← Home" on each tab, button tabs on tablet, tide favicon, "Air Pressure Forecast". *(12-22)* → done on dev 6112641. Tablet vs desktop before this: only the Docs contents fold below 900 px, and touch changes plot interaction; the new tablet tab style is the first real tablet layout.
 

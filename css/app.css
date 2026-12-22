@@ -769,6 +769,10 @@ dialog.wide { width: min(920px, calc(100vw - 2rem)); }
    only), so the plot and its time axis fit under it. */
 @media (orientation: landscape) and (max-height: 500px) {
   .home-header { display: none; }
+  /* Sideways phone: the app header and tabs would push the plot's time axis off
+     screen; on Home they go (Share/Settings are back in portrait). */
+  body:has(#page-home:not([hidden])) .app-header,
+  body:has(#page-home:not([hidden])) .tabs { display: none; }
   .home-sticky { flex-direction: row; align-items: stretch; gap: 0.3rem; }
   .home-controls { flex: none; padding: 0.15rem 0.3rem; }
   .home-btn-k, .home-old span { display: none; }

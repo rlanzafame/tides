@@ -33,6 +33,7 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 - Forecasting tab: boxes renamed to "Water Level Forecast" and "Air Pressure Forecast"; the pressure plot also shows the GFS and ECMWF forecasts at Travis Air Force Base, with its lowest forecast pressure in the summary.
 - Wording everywhere: "predicted tide" is now "tide only"; "observed − predicted" is now "non-tidal (observed − tide)"; "Align predictions" is now "Align tide-only curve"; predicted highs and lows are now "high and low tides". NOAA product names (tide predictions, prediction station) are unchanged. The last few labels saying "prediction" (the high and low tides table title, the tide-only error message, the anomaly's source line) now say "tide only".
 - Phones: the header's site line is hidden on every tab (it wrapped to three lines), so the header stays one line.
+- Sideways phone on Home: the app header is hidden too, so the plot's time axis is on screen from the start.
 - Home: "Contributions to anomaly" is now "Anomaly" with short cause names (Coast, Ocean, Barometer, Outflow, Unexplained), on one line on a phone (T17).
 - Home: the calendar is an icon; its box has "Reset to most recent" (T22).
 - Home: a simpler legend under the plot: a colour per series (water level, tide only, the covariate) and solid = observed, dashed = forecast (T24).
