@@ -264,6 +264,7 @@ function table(columns, rows, { cls = '', empty = 'No data' } = {}) {
     cells.forEach((c, i) => {
       const cell = el(i === 0 ? 'th' : 'td', columns[i] && columns[i].num ? 'num' : '');
       if (i === 0) cell.scope = 'row';
+      else if (columns[i]) cell.dataset.label = columns[i].label; // phone card layout (css)
       if (c instanceof Node) cell.append(c);
       else if (Array.isArray(c)) cell.append(...c);
       else cell.textContent = c == null ? '—' : String(c);

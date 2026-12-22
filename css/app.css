@@ -622,6 +622,21 @@ dialog.wide { width: min(920px, calc(100vw - 2rem)); }
 .forecast .fc-plot-small { height: 230px; }
 .forecast .data-table.fc-res { min-width: 900px; }
 .forecast .data-table .sub .lvl { font-size: 0.72rem; }
+/* Phone: each table row becomes a card, one labelled line per value (labels from data-label). */
+@media (max-width: 700px) {
+  .forecast .data-table, .forecast .data-table.fc-res, .forecast .data-table.compact { min-width: 0; width: 100%; }
+  .forecast .data-table thead { display: none; }
+  .forecast .data-table, .forecast .data-table tbody, .forecast .data-table tr,
+  .forecast .data-table th, .forecast .data-table td { display: block; }
+  .forecast .data-table tbody tr { border: 1px solid var(--border); border-radius: 10px; margin-bottom: 0.6rem; padding: 0.3rem 0; background: var(--surface-1); }
+  .forecast .data-table tbody th { white-space: normal; border-bottom: 1px solid var(--grid); }
+  .forecast .data-table tbody th .sub { max-width: none; }
+  .forecast .data-table td { display: flex; justify-content: space-between; gap: 0.8rem; border-bottom: 0; padding-block: 0.25rem; text-align: right; }
+  .forecast .data-table td::before { content: attr(data-label); color: var(--text-secondary); font-size: 0.8rem; text-align: left; flex: 0 1 45%; }
+  .forecast .data-table td.empty { display: block; text-align: center; }
+  .forecast .data-table td.empty::before { content: none; }
+  .forecast .data-table tbody tr:hover { background: var(--surface-1); }
+}
 .forecast .sub.fc-up { color: var(--text-primary); font-weight: 600; }
 .forecast .sub.fc-up::before { content: '▲ '; color: var(--warning); }
 .forecast .fc-links, .forecast .fc-attrib { font-size: 0.82rem; margin-top: 0.75rem; }
@@ -769,6 +784,10 @@ dialog.wide { width: min(920px, calc(100vw - 2rem)); }
    only), so the plot and its time axis fit under it. */
 @media (orientation: landscape) and (max-height: 500px) {
   .home-header { display: none; }
+  /* Sideways phone: the app header and tabs would push the plot's time axis off
+     screen; on Home they go (Share/Settings are back in portrait). */
+  body:has(#page-home:not([hidden])) .app-header,
+  body:has(#page-home:not([hidden])) .tabs { display: none; }
   .home-sticky { flex-direction: row; align-items: stretch; gap: 0.3rem; }
   .home-controls { flex: none; padding: 0.15rem 0.3rem; }
   .home-btn-k, .home-old span { display: none; }
