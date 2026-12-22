@@ -364,6 +364,7 @@ function addSplit(token, at, a, b) {
       renderMore();
       drawSplit();
       if (readState().cov === 'coastal') draw();
+      else notifyOld('data');
     })
     .catch((e) => {
       console.error(e);
@@ -713,6 +714,7 @@ function ensureSlidePlots() {
     markers: mainMarkers,
     onMove: (t) => {
       renderReadout(t);
+      notifyOld();
       if (splitSp && D && D.rows.length) {
         splitSp.setCenter(t);
         renderSplitReadout(t);
@@ -727,6 +729,7 @@ function ensureSlidePlots() {
       renderSplitReadout(t);
       mainSp.setCenter(t);
       renderReadout(t);
+      notifyOld();
     },
   });
 }
@@ -844,7 +847,74 @@ function draw(start) {
   renderLegend(cs);
   renderReadout();
   drawSplit();
+  notifyOld('data');
 }
+
+// ---------------------------------------------------------------------------
+// For the "I'm Old" mode (js/oldmode.js): the same data, time of interest and covariate
+// ---------------------------------------------------------------------------
+
+/** Tell the I'm Old mode that the time ('time') or the data ('data') changed. */
+function notifyOld(what = 'time') {
+  window.dispatchEvent(new CustomEvent('home:change', { detail: { what } }));
+}
+
+/** The split row at t: { row, cfg } or { reason }. */
+function splitAt(t) {
+  if (!D) return { reason: 'Loading…' };
+  if (readoutAt(t, { ...D, fc: D.live ? D.fc : null }).levelKind !== 'observed') return { reason: 'The anomaly is split for observed water levels only.' };
+  if (!D.decs.length) return { reason: D.splitState === 'loading' ? 'Working it out…' : 'The anomaly could not be split.' };
+  for (const d of D.decs) {
+    const row = valuesAt(d.dec, t);
+    if (row) return Number.isFinite(row.unexplained) ? { row, cfg: d.cfg } : { reason: 'Not split at this time (missing data).' };
+  }
+  return { reason: 'Not split at this time.' };
+}
+
+export const homeApi = {
+  data: () => D,
+  tz: () => (host ? host.tz() : 'America/Los_Angeles'),
+  state: () => readState(),
+  centre,
+  covariates: HOME_COVARIATES,
+  covAt,
+  covSeries,
+  covColor,
+  covAvailability,
+  limits,
+  loadMore,
+  xyOf,
+  hourTicks,
+  fromAxis,
+  splitAt,
+  short: SHORT,
+  readout: (t) => (D ? readoutAt(t, { ...D, fc: D.live ? D.fc : null }) : null),
+  /** Move Home's time of interest (no event back). */
+  setCentre(t) {
+    if (!mainSp || !Number.isFinite(t)) return;
+    mainSp.setCenter(t);
+    renderReadout(mainSp.center);
+    if (splitSp && D && D.rows.length) {
+      splitSp.setCenter(mainSp.center);
+      renderSplitReadout(mainSp.center);
+    }
+  },
+  setCov(k) {
+    if (!COV[k]) return;
+    const s = { ...readState(), cov: k };
+    writeState(s);
+    syncControls(s);
+    draw();
+  },
+  /** A day ("2026-12-20", from noon) or null for the latest reading. */
+  setDay(dateString) {
+    const t = dateString && host ? noonOf(dateString, host.tz()) : null;
+    const s = { ...readState(), t: t != null && t <= Date.now() ? t : null };
+    writeState(s);
+    syncControls(s);
+    return refresh();
+  },
+};
 
 /** The legend: colours for the series, solid vs dashed for observed vs forecast. */
 function renderLegend(cs) {
