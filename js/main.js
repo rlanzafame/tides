@@ -729,8 +729,8 @@ function render(m) {
   const headline = buildHeadline(m, zone);
   const bullets = buildStatement(m, zone);
   if (m.predError && !m.predWin.length) {
-    headline.push(' · ', { b: 'tide only unavailable' });
-    bullets.unshift([{ b: 'Tide only unavailable: ' }, m.predError.message]);
+    headline.push(' · ', { b: 'tide prediction unavailable' });
+    bullets.unshift([{ b: 'Tide prediction unavailable: ' }, m.predError.message]);
   }
   renderStatement(headline, bullets);
 

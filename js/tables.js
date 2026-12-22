@@ -214,7 +214,7 @@ export function eventsTable(m, view, tz) {
       { label: 'Observed time' },
       { label: `Observed (${u})`, num: true },
       { label: `Non-tidal (${u})`, num: true, title: 'Non-tidal height (observed minus tide) of the tide' },
-      { label: 'Non-tidal (min)', num: true, title: 'Observed minus tide-only time of the tide: positive when the tide came later than the tide only' },
+      { label: 'Non-tidal (min)', num: true, title: 'Observed minus tide-only time of the tide: positive when the observed high tide came later than expected' },
     ],
     diff: [{ label: 'Tide' }, { label: 'Tide time' }, { label: `Height: non-tidal (${u})`, num: true }, { label: 'Timing: non-tidal', num: true }],
     change: [
