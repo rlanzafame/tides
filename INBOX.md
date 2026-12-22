@@ -4,8 +4,8 @@ Every point from our chats, numbered, so nothing is lost. Managed by `/go` (see 
 Letters: F feedback · I idea · T task · Q question for you. The section an item is in is its status.
 
 Tags: `forecast` `mobile` `refactor` `general`
-Last capture: 2026-12-22T21:40:00Z
-Next number: 80
+Last capture: 2026-12-22T22:30:00Z
+Next number: 83
 
 ## Needs you
 
@@ -31,12 +31,13 @@ Next number: 80
 - **Q78** [mobile] Focused View by link: the Overview still says "Hey old man, …". Keep it now that the link may be shared with others, or neutral wording? Look: [Focused View](https://rlanzafame.github.io/tides/dev/focus/) · `js/oldmode.js` *(12-22)*
 - **Q79** [mobile] Compare Cycles choices: with "Also after the latest reading" off, the t−Δt lines stop at the latest reading (not at the bullseye, which moves); the default for both line checkboxes and "after" is on; a chosen high tide is lined up with the higher high nearest t and kept as a fixed Δt (max 7 days). OK? Look: [Home with Δt on](https://rlanzafame.github.io/tides/dev/#home?dt=phase) · no page change needed: answer on the card *(12-22)*
 
+- **Q80** [general] Review the Explorer rework (T65): titled boxes "Compare Data at Different Tidal Cycles", Plot Settings, ΔH view with previous-cycle line, new first summary sentence. Item said "Absolute values → ΔH"; the agent made the non-tidal view the ΔH view and kept the water level plot (renamed). OK? Look: [Explorer on /dev/](https://rlanzafame.github.io/tides/dev/) · open Summary · `js/comparetext.js` *(12-22)*
+- **Q81** [general] Summary wording: "…so ΔH Δt = −0.43 ft; today should be less bad vs the tide book." "Less bad / worse" assumes high water is bad; times in it are 12 h (2:00 PM) while Focused View elsewhere uses 24 h. Keep, or change wording / clock? Look: [Focused View Overview](https://rlanzafame.github.io/tides/dev/focus/) · [Explorer Summary](https://rlanzafame.github.io/tides/dev/) *(12-22)*
+- **Q82** [general] Explorer tables still have a "tide-only change" column, and older summary bullets repeat the new first sentence. Remove both? Look: [Explorer on /dev/](https://rlanzafame.github.io/tides/dev/) · Summary and tables *(12-22)*
+
 ## Claude can do
 
 - **I75** [forecast] Forecast quality box: read observations older than 45 days from the companion archive (`raw.githubusercontent.com/rlanzafame/tides-forecast-archive/main/data/observed/MAL_1/<YYYY>/MAL_1_<YYYY-MM>.csv`, UTC, from 2015-01, saved daily since 12-22), so the published site can show any range since 2015. *(12-22)*
-
-- **T60** [mobile] Tablet: if not already so, the Explorer plot uses Home's "fixed line, swipe figure" behaviour. *(12-22)*
-- **T63** [general] "Delta" always means the Δ symbol, everywhere (labels, docs). *(12-22)*
 
 - **T54** [forecast] **Check on or after 2027-01-12** (3 weeks after I49 started): is the forecast archive working? Look at the repo's Actions runs (failures, skipped/delayed schedules) and `data/issuances.csv`: issuances per day per point vs the expected 2–4, gaps longer than ~12 h, missed forecasts (compare MLIC1 with RVFSAC bulletin times on Iowa State), repo growth vs ~5 MB/month. Then revise: check frequency, points, storage (e.g. drop repeated observed rows or zip by month), and report to the user. *(12-22)*
 
@@ -46,14 +47,16 @@ Next number: 80
 
 ## Doing
 
-- **T65** [general] Explorer: new names + Δ symbols (docs too); time of interest and comparison point as titled boxes ("Compare Data at Different Tidal Cycles"); plot range etc. in a "Plot Settings" box; Absolute values plot → ΔH, keep the "previous cycle" line; draft a revised summary, worded the same as Focused View (user reviews); remove "tide-only change since previous cycle". *(12-22)* → running as a subagent in a worktree; merge into dev when it reports
-
 ## Parked
 
 - **T51** [forecast] Outsourced: digitize CNRFC forecast verification plots (MLIC1, since 2003). Images: `https://www.cnrfc.noaa.gov/archive2/YYYY/Mon/RVFverification/MLIC1.MMDDYYYY.CC_rvf.png`. Everything (scripts, README, pilot sample) is in `C:\code\rlanzafame\tides-data\cnrfc-rvf-package.zip`; not in the repo. Pilot CSV kept for app work: `C:\code\rlanzafame\tides-data\cnrfc-rvf\MLIC1\csv\`. Running in Claude Duet since 12-22 (Q53 done: package sent); the user will share the CSVs when ready. *(12-22)*
   Pilot done 12-22: 33 plots (3–4 issuances a day, posted ~1–2 AM, 7–9 AM, 1–2 PM, 7–8 PM PST; the middle tick = posting hour), all digitized (~95 forecast + ~190 observed points each). Blue line vs CDEC MAL gauge: median +0.01 ft, rms 0.12 ft after a 10-min time shift (0.15 unshifted). Forecast vs RVFSAC bulletin highs/lows: −0.42 ft mean, ±25 min, but the bulletin comes out ~2 h after the plot's forecast, so that gap is mostly product difference, not digitizing. Next: a winter's worth; teach any new hour digits (`--learn … --hour 11AM`); check the 10-min shift.
 
 ## Done
+
+- **T65** [general] Explorer: new names + Δ symbols (docs too); time of interest and comparison point as titled boxes ("Compare Data at Different Tidal Cycles"); plot range etc. in a "Plot Settings" box; Absolute values plot → ΔH, keep the "previous cycle" line; draft a revised summary, worded the same as Focused View (user reviews); remove "tide-only change since previous cycle". *(12-22)* → merged into dev 5c6510e (0a44c1c): non-tidal view became the ΔH view (Absolute values kept as "Water level"); Focused View Overview uses the same sentences (986f2e7)
+- **T60** [mobile] Tablet: if not already so, the Explorer plot uses Home's "fixed line, swipe figure" behaviour. *(12-22)* → done on dev 9f71354 (touch screens: fixed centre line, plot slides, values at the line)
+- **T63** [general] "Delta" always means the Δ symbol, everywhere (labels, docs). *(12-22)* → done: Δ symbol in all new labels and docs; no "Delta" was used as a symbol before
 
 - **F55** [general] Settings popup: fixed-width Layout button on desktop; clicking a layout (Mobile/Tablet/…) applies at once, no Save; Save button moves to the top next to ✕, floppy-disk icon. *(12-22)* → done on dev 0bb83da
 - **F56** [mobile] Phone Help/Docs popup: use the same ✕ as Settings. *(12-22)* → done on dev 0bb83da
