@@ -403,6 +403,7 @@ function table(columns, rows, empty = 'No data') {
       const c = cell && typeof cell === 'object' ? cell : { text: cell };
       const td = el('td', [columns[i].num ? 'num' : '', c.cls || ''].join(' ').trim(), c.text == null ? '—' : String(c.text));
       if (c.title) td.title = c.title;
+      td.dataset.label = columns[i].label || ''; // phone: rows become labelled cards (css/app.css)
       tr.append(td);
     });
     tb.append(tr);

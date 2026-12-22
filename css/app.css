@@ -582,7 +582,24 @@ dialog.wide { width: min(920px, calc(100vw - 2rem)); }
   .shift-group button { flex: 1 1 100%; }
   .shift-group select { flex: 1 1 40%; }
   .plot { min-height: 360px; }
+  /* Explorer and Mechanisms on phones: touch-sized controls (≥ 40 px), step buttons in tidy
+     rows of three, and the settings box folds (js/phonefold.js) so the result comes first. */
+  :is(#page-explorer, #page-mech) :is(.controls, .figure-head, .notes) :is(button, select, input:not([type=checkbox]):not([type=radio])) { min-height: 42px; }
+  :is(#page-explorer, #page-mech) .step-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  #page-mech .step-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :is(#page-explorer, #page-mech) .moment-actions button { flex: 1 1 0; }
+  :is(#page-explorer, #page-mech) .zoom-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  :is(#page-explorer, #page-mech) .zoom-buttons button { min-height: 40px; }
+  :is(#page-explorer, #page-mech) .cov-toggles .chip { min-height: 40px; }
+  .range-check { min-height: 40px; }
+  .range-check input, .mech-coef-options input { width: 1.2rem; height: 1.2rem; }
+  .mech-coef-options label { min-height: 40px; display: inline-flex; align-items: center; gap: 0.4rem; }
+  .controls .phone-fold { display: flex; width: 100%; justify-content: space-between; align-items: center; min-height: 44px; font-weight: 600; }
+  .controls.folded > :not(.phone-fold):not(.phone-keep) { display: none; }
+  .controls.folded .phone-keep .moment-shift, .controls.folded .phone-keep .moment-note,
+  .controls.folded .moments-grid > .moment-block + .moment-block { display: none; }
 }
+.phone-fold { display: none; }
 
 @media print {
   .controls, .status-box, .header-actions, .zoom-buttons, .cov-toggles, .hint, .notes-actions, .tabs { display: none !important; }
@@ -593,6 +610,26 @@ dialog.wide { width: min(920px, calc(100vw - 2rem)); }
 #mech-shift-type { min-width: 11.5em; font-variant-numeric: tabular-nums; }
 .moment-note.is-message { color: var(--text-primary); }
 /* The high tide at (or else before) the time of interest, marked like its line in the figure. */
+/* Phones: Explorer and Mechanisms tables become one labelled card per row, as on Forecasting
+   (each cell carries its column name in data-label). */
+@media (max-width: 700px) {
+  :is(#page-explorer, #page-mech) .data-table,
+  :is(#page-explorer, #page-mech) .tables-grid .wide .data-table { min-width: 0; width: 100%; }
+  :is(#page-explorer, #page-mech) .data-table thead { display: none; }
+  :is(#page-explorer, #page-mech) :is(.data-table, .data-table tbody, .data-table tr, .data-table th, .data-table td) { display: block; }
+  :is(#page-explorer, #page-mech) .data-table tbody tr { border: 1px solid var(--border); border-radius: 10px; margin-bottom: 0.6rem; padding: 0.3rem 0; background: var(--surface-1); }
+  :is(#page-explorer, #page-mech) .data-table tbody th,
+  #page-mech .data-table tbody td:first-child { white-space: normal; border-bottom: 1px solid var(--grid); font-weight: 600; text-align: left; }
+  #page-mech .data-table tbody td:first-child::before { content: none; }
+  :is(#page-explorer, #page-mech) .data-table tbody th .sub { max-width: none; }
+  :is(#page-explorer, #page-mech) .data-table td { display: flex; justify-content: space-between; gap: 0.8rem; border-bottom: 0; padding-block: 0.25rem; text-align: right; white-space: normal; }
+  :is(#page-explorer, #page-mech) .data-table td .sub { display: inline; margin-left: 0.3rem; }
+  :is(#page-explorer, #page-mech) .data-table td::before { content: attr(data-label); color: var(--text-secondary); font-size: 0.8rem; text-align: left; flex: 0 1 45%; }
+  :is(#page-explorer, #page-mech) .data-table td.empty { display: block; text-align: center; }
+  :is(#page-explorer, #page-mech) .data-table td.empty::before { content: none; }
+  :is(#page-explorer, #page-mech) .data-table tbody tr:hover { background: var(--surface-1); }
+  :is(#page-explorer, #page-mech) .data-table td:empty { display: none; }
+}
 .data-table tr.is-toi td { background: var(--surface-2); }
 .data-table tr.is-toi td:first-child { box-shadow: inset 3px 0 0 var(--text-primary); font-weight: 600; }
 .mech-coef-options { display: inline-flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; min-height: 34px; }

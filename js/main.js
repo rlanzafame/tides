@@ -34,6 +34,7 @@ import { detectEnvironment, cdecEnv, cdecLiveRoute, snapshotInfo, invalidateRece
 import { invalidateRecentNoaa } from './data/noaa.js';
 import { latestObserved, loadObserved, loadPredicted, loadCovariate } from './data/load.js';
 import { openCompareDialog, wireCompareDialog } from './compare.js';
+import { wirePhoneFolds } from './phonefold.js';
 import { showMechanisms, refresh as refreshMechanisms, redrawMechanisms, isMechHash, mechTabHash } from './mechpage.js';
 import { showHome, refresh as refreshHome, redrawHome, homeStale, isHomeHash, HOME_HASH } from './homepage.js';
 import { showForecast, refresh as refreshForecast, redrawForecast, forecastStale, isForecastHash, FORECAST_HASH, openForecastSection } from './forecastpage.js';
@@ -553,6 +554,7 @@ function wireControls() {
       else setComparison(C + Number(s) * MINUTE);
     });
   }
+  wirePhoneFolds();
   wireCompareDialog({
     onApply: (lag) => {
       state.cmpLag = lag;
