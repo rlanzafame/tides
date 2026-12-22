@@ -311,7 +311,7 @@ export const CYCLE_METHODS = {
     label: 'Tide-phase matching',
     short: 'tide-phase matching',
     help:
-      'Places the time of interest at the same fraction of the way between the surrounding predicted high and low tides, ' +
+      'Places the time of interest at the same fraction of the way between the surrounding high and low tide tides, ' +
       'then finds that point between the corresponding high/low tides one tidal day earlier (same kind of tide, about 24 h 50 min before).',
   },
   manual: {
@@ -335,7 +335,7 @@ export function clampComparison(T, C) {
   return { C, message: '' };
 }
 
-/** Where t falls between the predicted high/low events around it: { from, to, fraction } or null. */
+/** Where t falls between the high/low tide events around it: { from, to, fraction } or null. */
 export function phaseAt(events, t) {
   const ev = events.filter((e) => Number.isFinite(e.t)).sort((a, b) => a.t - b.t);
   const k = upperBound(ev.map((e) => e.t), t) - 1;
@@ -419,7 +419,7 @@ function fixedMapper(ms) {
 
 /**
  * @param {object} o
- * @param {Array} o.events classified predicted high/low events
+ * @param {Array} o.events classified high/low tide events
  * @param {number} [o.lag] interval to a comparison point chosen by the user (ms); when
  *   missing, the comparison point is found by tide-phase matching
  */

@@ -138,7 +138,7 @@ export function buildFigure(m, o) {
   const T = m.T;
   const unitsLabel = m.units;
   const obsName = `Observed — ${m.obsLabel}`;
-  const predName = `Predicted — NOAA ${m.site.noaa.station}${m.hiloOnly ? ' (from highs/lows)' : ''}`;
+  const predName = `Tide only — NOAA ${m.site.noaa.station}${m.hiloOnly ? ' (from highs/lows)' : ''}`;
   const momentsLabel = (i) => momentLabel(m, i);
   // A comparison point chosen by the user is a fixed interval; otherwise one tidal cycle.
   const manual = !!(m.method && m.method.key === 'manual');
@@ -155,7 +155,7 @@ export function buildFigure(m, o) {
 
   if (view === 'abs') {
     if (hasObs) traces.push(line(obsName, xy(m.obsWin, tz), c.obs, { uid: 'obs', short: 'Observed', visible: vis('obs') }));
-    traces.push(line(predName, xy(m.predWin, tz, 2 * HOUR), c.pred, { uid: 'pred', short: 'Predicted', visible: vis('pred') }));
+    traces.push(line(predName, xy(m.predWin, tz, 2 * HOUR), c.pred, { uid: 'pred', short: 'Tide only', visible: vis('pred') }));
     if (hasObs) {
       traces.push(
         line(`Observed, ${prevName}`, xy(m.obsPrev, tz), c.obs, {
@@ -168,7 +168,7 @@ export function buildFigure(m, o) {
       );
     }
     traces.push(
-      line(`Predicted, ${prevName}`, xy(m.predPrev, tz, 2 * HOUR), c.pred, {
+      line(`Tide only, ${prevName}`, xy(m.predPrev, tz, 2 * HOUR), c.pred, {
         uid: 'predPrev',
         dash: 'dot',
         width: 1.6,
@@ -182,7 +182,7 @@ export function buildFigure(m, o) {
       traces.push({
         type: 'scatter',
         mode: 'markers+text',
-        name: 'Predicted highs & lows',
+        name: 'High & low tides',
         uid: 'events',
         x: ev.map((e) => xs(e.t)),
         y: ev.map((e) => e.v),
@@ -192,7 +192,7 @@ export function buildFigure(m, o) {
         textfont: { color: c.text2, size: 11 },
         marker: { symbol: ev.map((e) => (e.kind === 'H' ? 'triangle-up' : 'triangle-down')), size: 10, color: c.pred, line: markerRing },
         customdata: ev.map((e) => [EVENT_NAMES[e.type], fmtTime(e.t, tz)]),
-        hovertemplate: `%{customdata[0]} %{customdata[1]}: %{y:.2f} ${unitsLabel}<extra>Predicted</extra>`,
+        hovertemplate: `%{customdata[0]} %{customdata[1]}: %{y:.2f} ${unitsLabel}<extra>Tide only</extra>`,
         cliponaxis: false,
         visible: vis('events'),
       });
@@ -207,7 +207,7 @@ export function buildFigure(m, o) {
           y: matched.map((e) => e.obs.v),
           marker: { symbol: 'circle', size: 9, color: c.obs, line: markerRing },
           customdata: matched.map((e) => [e.type, fmtTime(e.obs.t, tz), signed(e.dv), Math.round(e.dt / MINUTE)]),
-          hovertemplate: `Observed %{customdata[0]} %{customdata[1]}: %{y:.2f} ${unitsLabel} (%{customdata[2]} ft vs predicted, %{customdata[3]} min)<extra>Observed</extra>`,
+          hovertemplate: `Observed %{customdata[0]} %{customdata[1]}: %{y:.2f} ${unitsLabel} (%{customdata[2]} ft vs tide only, %{customdata[3]} min)<extra>Observed</extra>`,
           visible: vis('obsEvents'),
         });
       }
@@ -232,17 +232,17 @@ export function buildFigure(m, o) {
     traces.push({
       type: 'scatter',
       mode: 'markers',
-      name: `${eachName} (predicted)`,
+      name: `${eachName} (tide only)`,
       uid: 'momentsPred',
       x: mp.map((x) => xs(x.t)),
       y: mp.map((x) => x.pred),
       marker: { symbol: 'diamond', size: 12, color: c.pred, line: markerRing },
       customdata: mp.map((x) => [momentsLabel(x.i), fmtDateTime(x.t, tz)]),
-      hovertemplate: `%{customdata[0]} (%{customdata[1]}): %{y:.2f} ${unitsLabel}<extra>Predicted</extra>`,
+      hovertemplate: `%{customdata[0]} (%{customdata[1]}): %{y:.2f} ${unitsLabel}<extra>Tide only</extra>`,
       visible: vis('momentsPred'),
     });
   } else if (view === 'diff') {
-    traces.push(line('Observed − predicted', xy(m.residual, tz), c.resid, { uid: 'resid', short: 'Obs − pred', visible: vis('resid') }));
+    traces.push(line('Non-tidal (observed − tide)', xy(m.residual, tz), c.resid, { uid: 'resid', short: 'Non-tidal', visible: vis('resid') }));
     const mo = m.moments.filter((x) => Number.isFinite(x.resid));
     traces.push({
       type: 'scatter',
@@ -253,13 +253,13 @@ export function buildFigure(m, o) {
       y: mo.map((x) => x.resid),
       marker: { symbol: 'diamond', size: 12, color: c.resid, line: markerRing },
       customdata: mo.map((x) => [momentsLabel(x.i), fmtDateTime(x.t, tz)]),
-      hovertemplate: `%{customdata[0]} (%{customdata[1]}): %{y:+.2f} ft<extra>Obs − pred</extra>`,
+      hovertemplate: `%{customdata[0]} (%{customdata[1]}): %{y:+.2f} ft<extra>Non-tidal</extra>`,
       visible: vis('momentsResid'),
     });
   } else {
     traces.push(line(`Observed change ${changeName}`, xy(m.dObs, tz), c.obs, { uid: 'dObs', short: 'Obs. change', visible: vis('dObs'), hovertemplate: '%{y:+.2f} ft<extra>Obs. change</extra>' }));
-    traces.push(line(`Predicted change ${changeName}`, xy(m.dPred, tz, 2 * HOUR), c.pred, { uid: 'dPred', short: 'Pred. change', visible: vis('dPred'), hovertemplate: '%{y:+.2f} ft<extra>Pred. change</extra>' }));
-    traces.push(line('Non-tidal change (observed − predicted change)', xy(m.dNonTidal, tz), c.resid, { uid: 'dNonTidal', short: 'Non-tidal', visible: vis('dNonTidal'), hovertemplate: '%{y:+.2f} ft<extra>Non-tidal change</extra>' }));
+    traces.push(line(`tide-only change ${changeName}`, xy(m.dPred, tz, 2 * HOUR), c.pred, { uid: 'dPred', short: 'Tide change', visible: vis('dPred'), hovertemplate: '%{y:+.2f} ft<extra>Tide change</extra>' }));
+    traces.push(line('Non-tidal change (observed − tide-only change)', xy(m.dNonTidal, tz), c.resid, { uid: 'dNonTidal', short: 'Non-tidal', visible: vis('dNonTidal'), hovertemplate: '%{y:+.2f} ft<extra>Non-tidal change</extra>' }));
     const mo = m.moments.filter((x) => Number.isFinite(x.dObs));
     if (mo.length) {
       traces.push({
@@ -498,7 +498,7 @@ export function buildFigure(m, o) {
   };
   const mainTitle = {
     abs: `Water level (${unitsLabel}${m.obsDatum ? ' ' + m.obsDatum : ''})`,
-    diff: `Observed − predicted (${unitsLabel})`,
+    diff: `Non-tidal (observed − tide) (${unitsLabel})`,
     change: manual ? `Change over ${lagText} (${unitsLabel})` : `Change from previous cycle (${unitsLabel})`,
   }[view];
   const layout = {

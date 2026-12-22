@@ -15,7 +15,8 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 
 ### Changed
 
-- Forecasting tab: boxes renamed to "Predicted Water Level" and "Predicted Air Pressure"; the pressure plot also shows the GFS and ECMWF forecasts at Travis Air Force Base, with its lowest forecast pressure in the summary.
+- Forecasting tab: boxes renamed to "Water Level Forecast" and "Predicted Air Pressure"; the pressure plot also shows the GFS and ECMWF forecasts at Travis Air Force Base, with its lowest forecast pressure in the summary.
+- Wording everywhere: "predicted tide" is now "tide only"; "observed − predicted" is now "non-tidal (observed − tide)"; "Align predictions" is now "Align tide-only curve"; predicted highs and lows are now "high and low tides". NOAA product names (tide predictions, prediction station) are unchanged.
 
 ## [1.3.0] - 2026-12-15
 

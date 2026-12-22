@@ -317,7 +317,7 @@ async function loadLevel(site) {
   const highs = p.events.filter((e) => e.kind === 'H').map((e) => ({ t: e.t, v: e.v + offset, kind: e.type || 'HW' }));
   const obs = makeSeries(nw.observed.stage.filter((r) => r[0] >= t0));
   const ip = (s, t) => interp(s, t, 30 * MINUTE);
-  // Non-tidal level over the past 25 hours, observed − predicted, for comparison.
+  // Non-tidal level over the past 25 hours, non-tidal (observed − tide), for comparison.
   let sum = 0;
   let n = 0;
   for (let i = 0; i < obs.length; i++) {
@@ -354,25 +354,25 @@ function renderLevel(L, tz) {
   const p2 = el(
     'p',
     '',
-    `The non-tidal part of the forecast (forecast − predicted tide) averages ${sft(o.nonTidalMean)}; over the past 25 hours the observed water level was ${sft(L.recentNonTidal)} from the predicted tide. ` +
+    `The non-tidal part of the forecast (forecast − tide only) averages ${sft(o.nonTidalMean)}; over the past 25 hours the observed water level was ${sft(L.recentNonTidal)} from the tide only. ` +
       `The difference between the two is what CNRFC expects the weather and the rivers to add or take away.`
   );
   s.replaceChildren(p1, p2);
   $('fc-level-table').replaceChildren(
     table(
       [
-        { label: 'Predicted high water' },
+        { label: 'High water (tide only)' },
         { label: 'Tide' },
-        { label: 'Predicted (ft NAVD88)', num: true },
+        { label: 'Tide only (ft NAVD88)', num: true },
         { label: 'CNRFC forecast (ft NAVD88)', num: true },
-        { label: 'Non-tidal', num: true, title: 'CNRFC forecast − predicted tide' },
+        { label: 'Non-tidal', num: true, title: 'CNRFC forecast − tide only' },
         { label: 'Below the flooding level', num: true },
         { label: 'Status' },
       ],
       o.highs.map((h) => [fmtDateTime(h.t, tz), h.kind, h.pred.toFixed(2), h.fc.toFixed(2), sft(h.nonTidal), h.margin >= 0 ? ft(h.margin) : `${ft(-h.margin)} above`, chip(h.level)]),
-      { cls: 'compact', empty: 'No predicted high water in the forecast period' }
+      { cls: 'compact', empty: 'No high water in the forecast period' }
     ),
-    el('p', 'table-note', `Predicted tide: NOAA 9415112, ${L.offsetNote}. “Elevated” within ${FLOOD_MARGIN_FT} ft of the flooding level, “high” at or above it.`)
+    el('p', 'table-note', `Tide only: NOAA 9415112, ${L.offsetNote}. “Elevated” within ${FLOOD_MARGIN_FT} ft of the flooding level, “high” at or above it.`)
   );
   drawLevel(L, tz);
 }
@@ -415,7 +415,7 @@ function drawLevel(L, tz) {
   const obs = [];
   for (let i = 0; i < L.obs.length; i++) if (L.obs.t[i] >= t0) obs.push([L.obs.t[i], L.obs.v[i]]);
   const traces = [
-    { name: 'Predicted tide', x: x(pr), y: pr.map((r) => r[1]), mode: 'lines', line: { color: c.pred, width: 1.5 }, hovertemplate: '%{y:.2f} ft' },
+    { name: 'Tide only', x: x(pr), y: pr.map((r) => r[1]), mode: 'lines', line: { color: c.pred, width: 1.5 }, hovertemplate: '%{y:.2f} ft' },
     { name: 'Observed', x: x(obs), y: obs.map((r) => r[1]), mode: 'lines', line: { color: c.obs, width: 2 }, hovertemplate: '%{y:.2f} ft' },
     { name: 'CNRFC forecast', x: x(L.fc), y: L.fc.map((r) => r[1]), mode: 'lines', line: { color: c.obs, width: 2, dash: 'dash' }, hovertemplate: '%{y:.2f} ft' },
   ];

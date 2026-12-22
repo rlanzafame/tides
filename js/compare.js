@@ -1,6 +1,6 @@
 // Comparison point window: choose the moment the time of interest is compared with, by date
-// and time, by moving to a predicted high or low, in steps, by a number of hours, or as the
-// tide-phase match, with a preview of the predicted tide around the chosen point.
+// and time, by moving to a high or low tide, in steps, by a number of hours, or as the
+// tide-phase match, with a preview of the tide-only level around the chosen point.
 
 import { HOUR, MINUTE, DAY, fmtDateTime, fmtTime, fmtInterval, fmtSignedHM, toInputValue, parseWallString, wallString } from './time.js';
 import { EVENT_TYPES, EVENT_NAMES, MIN_LAG, MAX_LAG, clampComparison, createCycleMapper, findEvent, interp, phaseAt, sliceSeries } from './tides.js';
@@ -11,7 +11,7 @@ import { loadPredicted } from './data/load.js';
 const $ = (id) => document.getElementById(id);
 /** The preview shows this long either side of the comparison point. */
 const PREVIEW_HALF = 15 * HOUR;
-/** Predicted highs and lows needed either side of the point, for the tide list and the cycle steps. */
+/** high and low tides needed either side of the point, for the tide list and the cycle steps. */
 const NEED = 31 * HOUR;
 /** Predictions loaded either side of the point when it moves outside the loaded period. */
 const LOAD_HALF = 3 * DAY;
@@ -58,7 +58,7 @@ function tideAt(t, curve, events) {
   const v = interp(curve, t, 30 * MINUTE);
   const p = phaseAt(events, t);
   const parts = [];
-  if (Number.isFinite(v)) parts.push(`Predicted ${(v + ctx.offset).toFixed(2)} ft`);
+  if (Number.isFinite(v)) parts.push(`Tide only ${(v + ctx.offset).toFixed(2)} ft`);
   if (p) parts.push(p.fraction < 0.005 ? phasePhrase(p, ctx.tz, ctx.T) : `${p.from.kind === 'H' ? 'falling' : 'rising'}, ${phasePhrase(p, ctx.tz, ctx.T)}`);
   return parts.length ? parts.join(', ') + '.' : '';
 }
@@ -84,7 +84,7 @@ async function ensureData() {
   const C = draft.C;
   if (data && C - NEED >= data.from && C + NEED <= data.to) return;
   const token = ++loadToken;
-  loadMessage = 'Loading predictions for this period…';
+  loadMessage = 'Loading tides for this period…';
   renderMessage();
   let p;
   try {
@@ -97,7 +97,7 @@ async function ensureData() {
     data = { ...curveRange(p.curve), curve: p.curve, events: p.events };
     loadMessage = '';
   } else {
-    loadMessage = `Predictions for this period could not be loaded${p.error ? ': ' + p.error.message : ''}.`;
+    loadMessage = `Tides for this period could not be loaded${p.error ? ': ' + p.error.message : ''}.`;
   }
   renderDraft();
 }
@@ -141,7 +141,7 @@ function updateShiftOptions() {
     o.textContent = e ? `${o.value} (${fmtSignedHM(e.t - draft.C)})` : `${o.value} (—)`;
     o.disabled = !ok;
     o.title = !e
-      ? 'Not in the loaded predictions'
+      ? 'Not in the loaded tides'
       : `${EVENT_NAMES[o.value]} at ${fmtDateTime(e.t, ctx.tz)}` +
         (ok ? '' : lagE < MIN_LAG ? ', less than 1 hour before the time of interest' : ', more than 7 days before the time of interest');
   }
@@ -177,11 +177,11 @@ function drawPreview() {
       type: 'scatter',
       mode: 'lines',
       uid: 'cmp-pred',
-      name: 'Predicted tide',
+      name: 'Tide only',
       x: Array.from(here.t, xs),
       y: Array.from(here.v, (v) => v + off),
       line: { color: c.pred, width: 2 },
-      hovertemplate: '%{y:.2f} ft<extra>Predicted</extra>',
+      hovertemplate: '%{y:.2f} ft<extra>Tide only</extra>',
     },
     {
       type: 'scatter',
@@ -293,7 +293,7 @@ function drawPreview() {
   window.Plotly.react(el, traces, layout, { displayModeBar: false, responsive: true, scrollZoom: false, doubleClick: false });
   el.setAttribute(
     'aria-label',
-    `Predicted tide from ${fmtDateTime(x0, tz)} to ${fmtDateTime(x1, tz)}, with the comparison point at ${fmtDateTime(C, tz)} and the tide around the time of interest moved back ${fmtInterval(lag)} for comparison.`,
+    `Tide only from ${fmtDateTime(x0, tz)} to ${fmtDateTime(x1, tz)}, with the comparison point at ${fmtDateTime(C, tz)} and the tide around the time of interest moved back ${fmtInterval(lag)} for comparison.`,
   );
   if (!previewWired) {
     previewWired = true;
@@ -319,7 +319,7 @@ function drawPreview() {
  * @param {number} context.offset alignment added to the published predictions (ft)
  * @param {string} context.axisTitle y-axis title for the preview
  * @param {object} context.curve predicted curve around T (as published)
- * @param {Array} context.events classified predicted highs and lows around T
+ * @param {Array} context.events classified high and low tides around T
  */
 export function openCompareDialog(context) {
   ctx = context;
@@ -347,7 +347,7 @@ export function wireCompareDialog({ onApply }) {
     const e = findEvent(data.events, type, draft.C, dir);
     if (e) setDraft(e.t);
     else {
-      draftMessage = `There is no ${dir} ${type} in the loaded predictions.`;
+      draftMessage = `There is no ${dir} ${type} in the loaded tides.`;
       renderMessage();
     }
   });

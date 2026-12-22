@@ -186,7 +186,7 @@ test('leastSquares solves a small system and reports singular ones', () => {
   assert.equal(leastSquares([[1, 2], [2, 4]], [1, 2]), null);
 });
 
-test('highTideBreakdown: observed peak, mechanisms at the predicted time, remainder', () => {
+test('highTideBreakdown: observed peak, mechanisms at the tide time, remainder', () => {
   const { inp, cfg, t0 } = synthetic();
   const coeffs = reportCoefficients({ ...cfg, outflow: 1 });
   const d = decompose(inp, cfg, coeffs);

@@ -109,7 +109,7 @@ export function buildMechFigure(r, o) {
   // Panels, top to bottom: { key, height, title, short, unit, traces, legend, empty }.
   const panels = [];
 
-  // 1. Water level. The predicted tide is drawn over the whole window, past the latest reading.
+  // 1. Water level. The tide only is drawn over the whole window, past the latest reading.
   const recon = dec.predicted.map((p, i) => p + dec.explained[i]);
   const pred = r.predCurve && r.predCurve.length ? xy(r.predCurve.t, r.predCurve.v, tz) : xy(dec.t, dec.predicted, tz);
   panels.push({
@@ -120,21 +120,21 @@ export function buildMechFigure(r, o) {
     legend: true,
     traces: [
       line('Observed', xy(dec.t, dec.observed, tz), c.obs, { width: 2.2, uid: 'level-obs' }),
-      line('Predicted tide', pred, c.pred, { short: 'Predicted', uid: 'level-pred' }),
-      line('Predicted + mechanisms', xy(dec.t, recon, tz), c.text, { dash: 'dash', width: 1.4, short: 'Pred. + mech.', uid: 'level-recon' }),
+      line('Tide only', pred, c.pred, { short: 'Tide only', uid: 'level-pred' }),
+      line('Tide only + mechanisms', xy(dec.t, recon, tz), c.text, { dash: 'dash', width: 1.4, short: 'Tide + mech.', uid: 'level-recon' }),
     ],
   });
 
-  // 2. Observed − predicted and its parts.
+  // 2. Non-tidal (observed − tide) and its parts.
   panels.push({
     key: 'anomaly',
     height: 240,
-    title: 'Observed − predicted, split into mechanisms (ft)',
-    short: 'Observed − predicted, split (ft)',
+    title: 'Non-tidal (observed − tide), split into mechanisms (ft)',
+    short: 'Non-tidal (observed − tide), split (ft)',
     unit: 'ft',
     legend: true,
     traces: [
-      line('Observed − predicted', xy(dec.t, dec.anomaly, tz), c.anomaly, { width: 2.4, short: 'Anomaly', uid: 'anom-total' }),
+      line('Non-tidal (observed − tide)', xy(dec.t, dec.anomaly, tz), c.anomaly, { width: 2.4, short: 'Anomaly', uid: 'anom-total' }),
       ...mechs.map((m) =>
         line(m.legend, xy(dec.t, dec[m.key], tz), c[m.key], {
           short: m.short,
@@ -180,7 +180,7 @@ export function buildMechFigure(r, o) {
     type: 'scatter',
     mode: 'markers',
     uid: 'bars-peak',
-    name: 'Observed − predicted at the peak',
+    name: 'Non-tidal (observed − tide) at the peak',
     x: peaks.map((row) => xs(row.t)),
     y: peaks.map((row) => row.anomaly),
     marker: { symbol: 'diamond', size: 8, color: c.anomaly, line: { color: c.text, width: 1 } },

@@ -134,7 +134,7 @@ const cov = {
     fallback,
   }),
   /**
-   * NOAA observed minus NOAA predicted at another station (same datum, so exact): the
+   * NOAA observed minus NOAA tide only at another station (same datum, so exact): the
    * alternative site, shown only when a site has no water level anomaly of its own.
    */
   noaaSurge: (st = PORT_CHICAGO, datum = 'NAVD') => ({
@@ -150,13 +150,13 @@ const cov = {
     // A different place from the site, so its own colour (the site's anomaly is teal).
     colorKey: 'surge',
     panel: 'anomaly',
-    source: `NOAA ${st.id} ${st.name}: observed − predicted water level`,
+    source: `NOAA ${st.id} ${st.name}: non-tidal water level (observed − tide)`,
     units: 'ft',
     decimals: 2,
     maxGapMin: 60,
   }),
   /**
-   * Observed minus predicted at the site's own gauge, with the datum conversion (not the
+   * Non-tidal (observed minus tide) at the site's own gauge, with the datum conversion (not the
    * plotted-cycle mean), so it keeps its level like the bay anomaly. Derived in analysis.js
    * from the series already loaded.
    */
@@ -170,7 +170,7 @@ const cov = {
     panel: 'anomaly',
     source:
       site.obs.source === 'noaa' && site.obs.station === site.noaa.station
-        ? `NOAA ${site.noaa.station}: observed − predicted water level`
+        ? `NOAA ${site.noaa.station}: non-tidal water level (observed − tide)`
         : `${obsSourceLabel(site)} ${site.obs.source === 'noaa' ? 'water level' : site.obs.label} − NOAA ${site.noaa.station} prediction; ` +
           (site.datumOffset ? site.datumOffset.label : 'relative to the plotted range (no datum conversion known)'),
     units: 'ft',
@@ -210,7 +210,7 @@ function baySite(id, name, longName, { reference = SAN_FRANCISCO } = {}) {
     noaa: { station: id, name, datum: 'MLLW' },
     datumOffset: {
       value: 0,
-      label: 'Same datum (NOAA observed and predicted, MLLW)',
+      label: 'Same datum (NOAA observed and tide only, MLLW)',
       note: `Observed water level and predictions both come from NOAA ${id}, relative to MLLW, so no conversion is needed.`,
     },
     // Show the predictions as published, so values match NOAA's own pages.
@@ -222,7 +222,7 @@ function baySite(id, name, longName, { reference = SAN_FRANCISCO } = {}) {
 /**
  * obs:    the observed series. { source: 'cdec', station, sensor, dur (E = event/15-min,
  *         H = hourly), timeZone } or { source: 'noaa', station, datum }, or null for a
- *         site with predictions only. CDEC timestamps for these DWR stations are local
+ *         site with tide only. CDEC timestamps for these DWR stations are local
  *         Pacific clock time (they skip the spring-forward hour), so they are read in
  *         America/Los_Angeles.
  * noaa:   NOAA CO-OPS tide-prediction station and the datum to request.
@@ -331,7 +331,7 @@ export function customSite(f) {
   }
   let datumOffset = null;
   if (obs && obs.source === 'noaa') {
-    datumOffset = { value: 0, label: `Same datum (NOAA observed and predicted, ${datumName(noaaDatum)})`, note: `Both series come from NOAA ${noaaStation}.` };
+    datumOffset = { value: 0, label: `Same datum (NOAA observed and tide only, ${datumName(noaaDatum)})`, note: `Both series come from NOAA ${noaaStation}.` };
   } else if (Number.isFinite(f.offset)) {
     const s = `${f.offset >= 0 ? '+' : '−'}${Math.abs(f.offset)} ft`;
     datumOffset = { value: f.offset, label: `User offset (${s})`, phrase: `shifted ${s} by the offset entered for this site`, note: 'Entered in the custom site form.' };

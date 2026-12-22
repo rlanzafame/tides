@@ -1,4 +1,4 @@
-// Mechanisms tab: loads the data for a window, splits observed − predicted into mechanisms
+// Mechanisms tab: loads the data for a window, splits non-tidal (observed − tide) into mechanisms
 // (js/mechanisms.js) and renders the figure, summary and tables. The window runs from the
 // chosen number of days before the time of interest to half a tidal cycle after it. State lives
 // in the hash: #mechanisms?t=2026-12-01T08:00Z&days=14&coef=fit&flood=7.9 (no t: the latest
@@ -136,7 +136,7 @@ function toiNote(L, tz) {
   const rel = relativeDayWord(L.T, Date.now(), tz);
   const day = ['today', 'yesterday', 'tomorrow'].includes(rel) ? `${weekday} (${rel})` : weekday;
   const at = L.events.find((e) => Math.abs(e.t - L.T) < MINUTE);
-  return [day, L.follow ? 'latest reading' : '', at ? `predicted ${at.type}` : ''].filter(Boolean).join(' · ');
+  return [day, L.follow ? 'latest reading' : '', at ? at.type : ''].filter(Boolean).join(' · ');
 }
 
 /** A short message in place of the time of interest's note, until the next load. */
@@ -157,7 +157,7 @@ function updateShiftOptions() {
     const late = !!e && Number.isFinite(L.latest) && e.t > L.latest;
     o.textContent = e && !late ? `${o.value} (${fmtSignedHM(e.t - L.T)})` : `${o.value} (—)`;
     o.disabled = !e || late;
-    o.title = !e ? 'Not in the loaded predictions' : `${EVENT_NAMES[o.value]} at ${fmtDateTime(e.t, tz)}${late ? ', after the latest reading' : ''}`;
+    o.title = !e ? 'Not in the loaded tides' : `${EVENT_NAMES[o.value]} at ${fmtDateTime(e.t, tz)}${late ? ', after the latest reading' : ''}`;
   }
   const cur = sel.selectedOptions[0];
   $('mech-shift').title = cur && !cur.disabled ? `Move the time of interest to the ${dir} ${cur.title}` : '';
@@ -180,7 +180,7 @@ function shiftToTide() {
   const dir = $('mech-shift-dir').value;
   const type = $('mech-shift-type').value;
   const e = findEvent(L.events, type, L.T, dir);
-  if (!e) say(`There is no ${dir} ${type} in the loaded predictions.`);
+  if (!e) say(`There is no ${dir} ${type} in the loaded tides.`);
   else if (Number.isFinite(L.latest) && e.t > L.latest) say(`The ${dir} ${type}, ${fmtDateTime(e.t, host.tz())}, is after the latest reading.`);
   else setToi(e.t);
 }
@@ -427,7 +427,7 @@ function renderSummary(L, R, tz) {
   const aboveBelow = (v) => `${Math.abs(v).toFixed(2)} ft ${v >= 0 ? 'above' : 'below'}`;
   const split = (r) => (Number.isFinite(r.unexplained) ? `Split: ${mechanismParts(r, mech)}.` : `Not split: no data for ${missingText(r.missing)} at that time.`);
   const tide = (r, lead) =>
-    `${lead} (${tideName(r)}), ${fmtDateTime(r.obsT, tz)}: observed ${f2(r.observed)} ft, ${aboveBelow(r.anomaly)} the predicted ${f2(r.predicted)} ft. ${split(r)}`;
+    `${lead} (${tideName(r)}), ${fmtDateTime(r.obsT, tz)}: observed ${f2(r.observed)} ft, ${aboveBelow(r.anomaly)} the tide-only ${f2(r.predicted)} ft. ${split(r)}`;
   const flood = (r) => {
     if (!R.flood || !r) return;
     const m = R.flood.value - r.observed;
@@ -443,7 +443,7 @@ function renderSummary(L, R, tz) {
   } else {
     if (R.at) {
       li(
-        `Time of interest, ${fmtDateTime(R.at.t, tz)}: observed ${f2(R.at.observed)} ft, ${aboveBelow(R.at.anomaly)} the predicted ${f2(R.at.predicted)} ft. ` +
+        `Time of interest, ${fmtDateTime(R.at.t, tz)}: observed ${f2(R.at.observed)} ft, ${aboveBelow(R.at.anomaly)} the tide-only ${f2(R.at.predicted)} ft. ` +
           (Number.isFinite(R.at.unexplained) ? `Split: ${mechanismParts(R.at, mech)}.` : `Not split: no data for ${missingText(R.at.missing)} at that time.`),
       );
     } else {
@@ -465,12 +465,12 @@ function renderSummary(L, R, tz) {
   const m = windowMeans(dec);
   if (!m) {
     const missing = dec.keys.filter((k) => dec.missing[k] === dec.t.length);
-    li(`Observed − predicted cannot be split into mechanisms in this window: ${missing.length ? `there is no data for ${missingText(missing)}` : 'no time has data for every mechanism'}.`, 'warn');
+    li(`Non-tidal (observed − tide) cannot be split into mechanisms in this window: ${missing.length ? `there is no data for ${missingText(missing)}` : 'no time has data for every mechanism'}.`, 'warn');
   } else {
     const lead =
       dec.offsetMode === 'relative'
-        ? `Averaged over the window, observed − predicted was ${sg(m.anomaly)} ft (its level set to match the mechanisms, as no datum conversion is known):`
-        : `Averaged over the window, observed − predicted was ${sg(m.anomaly)} ft:`;
+        ? `Averaged over the window, non-tidal (observed − tide) was ${sg(m.anomaly)} ft (its level set to match the mechanisms, as no datum conversion is known):`
+        : `Averaged over the window, non-tidal (observed − tide) was ${sg(m.anomaly)} ft:`;
     li(`${lead} ${mechanismParts(m, mech)}. The unexplained part varies by ±${m.unexplainedSd.toFixed(2)} ft (standard deviation) around its average.`);
   }
   box.append(list);
@@ -485,7 +485,7 @@ function renderNotes(L, R) {
   add(cfg.note);
   if (cfg.coastal != null) {
     add(
-      `The coastal sea level is ${COASTAL_STATION.name}’s observed − predicted, minus its pressure effect, averaged over the past 25 hours (which removes the tide). ` +
+      `The coastal sea level is ${COASTAL_STATION.name}’s non-tidal (observed − tide), minus its pressure effect, averaged over the past 25 hours (which removes the tide). ` +
         'It changes over days to months: El Niño and the coastal Kelvin waves it sends north raise it, upwelling lowers it, and it includes the rise in sea level since the 1983–2001 mean sea level NOAA’s predictions are based on. ' +
         (cfg.ocean != null
           ? `It reaches ${site.name} as part of the Golden Gate signal, so it takes that signal’s factor and delay; the Golden Gate term is then the rest of that signal.`
@@ -495,10 +495,10 @@ function renderNotes(L, R) {
   if (L.coastalNote) add(L.coastalNote);
   if (dec.offsetMode === 'relative') {
     add(
-      `No datum conversion is known for ${site.name}, so the level of its observed − predicted is unknown. It is set so that the unexplained part averages zero over the window ` +
-        `(predictions shifted ${sg(dec.offset)} ft): the mechanisms are taken to account for the average level, and the unexplained part shows departures from it. Observed levels, and the flood level, are as measured (${datumName(site.obs.datum)}).`,
+      `No datum conversion is known for ${site.name}, so the level of its non-tidal (observed − tide) is unknown. It is set so that the unexplained part averages zero over the window ` +
+        `(tide-only curve shifted ${sg(dec.offset)} ft): the mechanisms are taken to account for the average level, and the unexplained part shows departures from it. Observed levels, and the flood level, are as measured (${datumName(site.obs.datum)}).`,
     );
-  } else if (site.datumOffset && site.datumOffset.value) add(`Predictions are ${site.datumOffset.phrase || `shifted ${sg(site.datumOffset.value)} ft (${site.datumOffset.label})`}.`);
+  } else if (site.datumOffset && site.datumOffset.value) add(`The tide-only curve is ${site.datumOffset.phrase || `shifted ${sg(site.datumOffset.value)} ft (${site.datumOffset.label})`}.`);
   if (cfg.ocean != null) {
     const lagText = fmtInterval(L.lag);
     add(
@@ -511,7 +511,7 @@ function renderNotes(L, R) {
     if (!dec.keys.includes(k)) continue;
     const pct = Math.round((100 * dec.missing[k]) / Math.max(1, dec.t.length));
     // Short gaps are normal (sources publish on different schedules); mention longer ones.
-    if (pct >= 3) add(`No ${label} data for ${pct}% of the window: there, observed − predicted is not split into mechanisms.`);
+    if (pct >= 3) add(`No ${label} data for ${pct}% of the window: there, non-tidal (observed − tide) is not split into mechanisms.`);
   }
   if (L.pressureNote) add(L.pressureNote);
   if (R.flood && R.flood.note) add(R.flood.note);
@@ -553,7 +553,7 @@ function renderCoefficients(L, R) {
       `× ${f2(c.coastal)}`,
       cfg.ocean != null
         ? `Coastal sea level (${COASTAL_STATION.name}), ${lagText} earlier: it arrives with the Golden Gate signal`
-        : `${COASTAL_STATION.name} (NOAA ${COASTAL_STATION.id}) observed − predicted, minus its pressure effect, averaged over the past 25 hours`,
+        : `${COASTAL_STATION.name} (NOAA ${COASTAL_STATION.id}) non-tidal (observed − tide), minus its pressure effect, averaged over the past 25 hours`,
       cfg.ocean != null
         ? fit
           ? 'Fitted with the Golden Gate signal'
@@ -586,7 +586,7 @@ function renderCoefficients(L, R) {
   box.replaceChildren(table([{ label: 'Mechanism' }, { label: 'Coefficient' }, { label: 'Driver' }, { label: 'Source' }], rows));
   if (fit && R.fit && R.fit.ok) {
     const dropped = R.fit.dropped.length ? ` Left out (no variation in this window): ${R.fit.dropped.join(', ')}.` : '';
-    const what = R.fit.coastalFixed ? 'of observed − predicted minus the coastal sea level' : 'of observed − predicted and the drivers';
+    const what = R.fit.coastalFixed ? 'of non-tidal (observed − tide) minus the coastal sea level' : 'of non-tidal (observed − tide) and the drivers';
     box.append(
       el(
         'p',
@@ -600,9 +600,9 @@ function renderCoefficients(L, R) {
 function renderHighTides(L, R, tz) {
   const mech = mechanismList(L.cfg);
   const cols = [
-    { label: 'Predicted high tide' },
+    { label: 'High tide' },
     { label: 'Tide' },
-    { label: 'Predicted (ft)', num: true },
+    { label: 'Tide only (ft)', num: true },
     { label: 'Observed peak (ft)', num: true },
     { label: 'Obs. − pred. (ft)', num: true },
     ...mech.map((m) => ({ label: m.short + ' (ft)', num: true, title: m.label })),
@@ -653,13 +653,13 @@ function renderSources(L) {
   item(
     'Observed: ',
     o.source === 'cdec' ? link(cdecStationUrl(o.station), `CDEC ${o.station}`) : link(noaaStationUrl(o.station), `NOAA ${o.station}`),
-    '. Predicted: ',
+    '. Tide only: ',
     link(noaaStationUrl(site.noaa.station), `NOAA ${site.noaa.station}`),
     ` (${datumName(site.noaa.datum)}).`,
   );
   item('Golden Gate signal and San Francisco pressure: ', link(noaaStationUrl(SF_STATION.id), `NOAA ${SF_STATION.id} San Francisco`), '.');
   if (cfg.coastal != null || L.coastalNote) {
-    item('Coastal sea level: ', link(noaaStationUrl(COASTAL_STATION.id), `NOAA ${COASTAL_STATION.id} ${COASTAL_STATION.name}`), ' (observed and predicted water level, air pressure).');
+    item('Coastal sea level: ', link(noaaStationUrl(COASTAL_STATION.id), `NOAA ${COASTAL_STATION.id} ${COASTAL_STATION.name}`), ' (observed and tide only water level, air pressure).');
   }
   if (cfg.pressure === 'local' && L.pressureDef) item(`Pressure: ${L.pressureDef.source}.`);
   item('Delta outflow: ', link(cdecStationUrl('DTO'), 'CDEC DTO'), ' (daily net Delta outflow index).');
@@ -682,7 +682,7 @@ function draw(L, R, tz) {
       ? [{ key: 'coastal', title: `Coastal sea level: ${COASTAL_STATION.name}, 25-hour mean, pressure effect removed (ft)`, short: `Coastal sea level, ${COASTAL_STATION.name} (ft)`, unit: 'ft', series: L.inp.coastal, color: 'coastal', decimals: 2, name: 'Coastal' }]
       : []),
     ...(cfg.ocean != null
-      ? [{ key: 'ocean', title: 'Golden Gate signal: San Francisco observed − predicted, pressure effect removed (ft)', short: 'Golden Gate signal (ft)', unit: 'ft', series: L.inp.sfOcean, color: 'ocean', decimals: 2, name: 'Golden Gate' }]
+      ? [{ key: 'ocean', title: 'Golden Gate signal: San Francisco non-tidal (observed − tide), pressure effect removed (ft)', short: 'Golden Gate signal (ft)', unit: 'ft', series: L.inp.sfOcean, color: 'ocean', decimals: 2, name: 'Golden Gate' }]
       : []),
     { key: 'outflow', title: 'Delta outflow, daily (cfs)', short: 'Delta outflow (cfs)', unit: 'cfs', series: L.inp.outflow, color: 'outflow', decimals: 0, shape: 'hv', maxGap: 3 * DAY, name: 'Outflow' },
   ];
@@ -737,7 +737,7 @@ export async function refresh() {
   syncControls(s);
   const site = host.site();
   const tz = host.tz();
-  $('mech-title').textContent = `What makes ${site.name} differ from its predicted tide`;
+  $('mech-title').textContent = `What makes ${site.name} differ from its tide-only level`;
   if (!site.obs) {
     $('mech-summary').replaceChildren(el('p', 'muted', `${site.name} has no observed water level, so there is no anomaly to explain.`));
     return;
