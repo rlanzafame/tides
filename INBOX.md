@@ -4,8 +4,8 @@ Every point from our chats, numbered, so nothing is lost. Managed by `/go` (see 
 Letters: F feedback · I idea · T task · Q question for you. The section an item is in is its status.
 
 Tags: `forecast` `mobile` `refactor` `general`
-Last capture: 2026-12-22T21:00:00Z
-Next number: 76
+Last capture: 2026-12-22T21:40:00Z
+Next number: 80
 
 ## Needs you
 
@@ -26,27 +26,17 @@ Next number: 76
 
 - **Q52** [forecast] Email CNRFC (cnrfc.webmaster@noaa.gov) asking for archived MLIC1 forecast values (the database behind their historical forecast viewer, since 2003). Their archive folders block automated listing (403). The package's `README.md` (see T51) can go with it. *(12-22)*
 
+- **Q76** [mobile] Review Compare Cycles on Home (phone + desktop): H/ΔH button, Δt popup (default tide-phase match; earlier higher high with ◀ ▶ or a day), dotted/dash-dot lines at t−Δt, ⟳ readout toggle t / t−Δt / Δt with shading, grey shares at t−Δt, tide-cycle marks + shading, sticky highs/lows. Look: [Home with Δt on](https://rlanzafame.github.io/tides/dev/#home?dt=phase) · [anomaly + Δt](https://rlanzafame.github.io/tides/dev/#home?dt=phase&view=anomaly) · `js/homepage.js` *(12-22)*
+- **Q77** [general] T69 smoothing study recommends first: a 1 h exponential average (or trailing 2–3 h trend) applied the same way at t and t−Δt and to their difference, drawn over a faint raw line; optional hindsight 25 h mean where complete. Build it? Look: [research README](https://github.com/rlanzafame/tides/blob/dev/research/anomaly-smoothing/README.md) · images only on this computer: `research/anomaly-smoothing/img/` *(12-22)*
+- **Q78** [mobile] Focused View by link: the Overview still says "Hey old man, …". Keep it now that the link may be shared with others, or neutral wording? Look: [Focused View](https://rlanzafame.github.io/tides/dev/focus/) · `js/oldmode.js` *(12-22)*
+- **Q79** [mobile] Compare Cycles choices: with "Also after the latest reading" off, the t−Δt lines stop at the latest reading (not at the bullseye, which moves); the default for both line checkboxes and "after" is on; a chosen high tide is lined up with the higher high nearest t and kept as a fixed Δt (max 7 days). OK? Look: [Home with Δt on](https://rlanzafame.github.io/tides/dev/#home?dt=phase) · no page change needed: answer on the card *(12-22)*
 
 ## Claude can do
 
 - **I75** [forecast] Forecast quality box: read observations older than 45 days from the companion archive (`raw.githubusercontent.com/rlanzafame/tides-forecast-archive/main/data/observed/MAL_1/<YYYY>/MAL_1_<YYYY-MM>.csv`, UTC, from 2015-01, saved daily since 12-22), so the published site can show any range since 2015. *(12-22)*
 
-- **F55** [general] Settings popup: fixed-width Layout button on desktop; clicking a layout (Mobile/Tablet/…) applies at once, no Save; Save button moves to the top next to ✕, floppy-disk icon. *(12-22)*
-- **F56** [mobile] Phone Help/Docs popup: use the same ✕ as Settings. *(12-22)*
-- **F57** [mobile] Light mode: the bullseye line on the Home plot is black, not white. *(12-22)*
-- **F58** [mobile] Focused View: "1 of 6" text bigger, to fill its space. *(12-22)*
-- **T59** [mobile] Focused View Anomaly: jump to a high tide, not noon. After picking a day in the calendar, a popup to pick which high tide, showing the tide book time and level clearly. *(12-22)*
 - **T60** [mobile] Tablet: if not already so, the Explorer plot uses Home's "fixed line, swipe figure" behaviour. *(12-22)*
-- **I61** [mobile] Show where the tides are on the plot: light dashed lines (greyer/more transparent than the point-of-interest lines) at all 4 cycle points (HHW, LHW, HLW, LLW); very light background shading of tidal height to show the part of the cycle; Home scrolling "sticks" slightly at them (like hover on desktop Explorer). *(12-22)*
-- **T62** [mobile] "I'M OLD" → glasses icon only, named "Focused View"; short shareable URL `…github.io/tides/focus` for a bookmark that opens straight into it (read view 1, then other views or exit to Home). *(12-22)*
 - **T63** [general] "Delta" always means the Δ symbol, everywhere (labels, docs). *(12-22)*
-- **I64** [mobile] Compare Cycles on Home (the Explorer comparison point on Home; time of interest set by scrolling, comparison point only at prior higher high tides). Buttons right of Level/Anomaly, left of Covariate: phone "H"/"ΔH" and "Δt"; tablet name + symbol if it fits; "Barometer" button → "Cov.". Parts: T65–T68. *(12-22)*
-- **T65** [general] Explorer: new names + Δ symbols (docs too); time of interest and comparison point as titled boxes ("Compare Data at Different Tidal Cycles"); plot range etc. in a "Plot Settings" box; Absolute values plot → ΔH, keep the "previous cycle" line; draft a revised summary, worded the same as Focused View (user reviews); remove "tide-only change since previous cycle". *(12-22)*
-- **T66** [mobile] Home: ΔH button toggles anomaly, label switches H ↔ ΔH. Δt button opens a popup: checkboxes for tide-only and observation lines at the comparison point (same colours, dashed/dotted, distinct from forecast), lines also past the point of interest (a kind of forecast); default comparison = same cycle point 1 day earlier by tide-phase match; calendar + simple buttons to pick a high tide; show point-of-interest day/time, comparison day/time and gap (DD HH:mm). *(12-22)*
-- **T67** [mobile] Readout boxes: three views (t, comparison point, difference), toggled by a small circular-arrows box at the top right, which shows the view name; box keeps a fixed size; different shading per view for now. (Labels: Q71.) *(12-22)*
-- **T68** [mobile] Summary sentence under the readouts uses ΔH; each mechanism's % also shows its value at the reference point (lighter grey, as in the readouts). *(12-22)*
-- **T69** [general] Side project: how to show anomaly and comparison data better (lots of variation): smoothing, removing components (periodic signals; subtract the tide difference between t and comparison point from the anomaly first), local trend only within a quarter cycle; pick real time series and make screenshot sets comparing strategies (observed, tide only, anomaly) so we can choose quickly. Open to suggestions. (Q74.) *(12-22)*
-- **T70** [general] Document the target workflow (the Dec 22 AM example: low ~5:40, 4.21 ft at 7:00; same cycle point yesterday ~6:30 at 4.92 ft, so 0.71 ft higher yesterday, today not as bad) in README, planning files and the Documentation tab. The tool should do this for every point and time, then explain mechanisms. *(12-22)*
 
 - **T54** [forecast] **Check on or after 2027-01-12** (3 weeks after I49 started): is the forecast archive working? Look at the repo's Actions runs (failures, skipped/delayed schedules) and `data/issuances.csv`: issuances per day per point vs the expected 2–4, gaps longer than ~12 h, missed forecasts (compare MLIC1 with RVFSAC bulletin times on Iowa State), repo growth vs ~5 MB/month. Then revise: check frequency, points, storage (e.g. drop repeated observed rows or zip by month), and report to the user. *(12-22)*
 
@@ -56,12 +46,28 @@ Next number: 76
 
 ## Doing
 
+- **T65** [general] Explorer: new names + Δ symbols (docs too); time of interest and comparison point as titled boxes ("Compare Data at Different Tidal Cycles"); plot range etc. in a "Plot Settings" box; Absolute values plot → ΔH, keep the "previous cycle" line; draft a revised summary, worded the same as Focused View (user reviews); remove "tide-only change since previous cycle". *(12-22)* → running as a subagent in a worktree; merge into dev when it reports
+
 ## Parked
 
 - **T51** [forecast] Outsourced: digitize CNRFC forecast verification plots (MLIC1, since 2003). Images: `https://www.cnrfc.noaa.gov/archive2/YYYY/Mon/RVFverification/MLIC1.MMDDYYYY.CC_rvf.png`. Everything (scripts, README, pilot sample) is in `C:\code\rlanzafame\tides-data\cnrfc-rvf-package.zip`; not in the repo. Pilot CSV kept for app work: `C:\code\rlanzafame\tides-data\cnrfc-rvf\MLIC1\csv\`. Running in Claude Duet since 12-22 (Q53 done: package sent); the user will share the CSVs when ready. *(12-22)*
   Pilot done 12-22: 33 plots (3–4 issuances a day, posted ~1–2 AM, 7–9 AM, 1–2 PM, 7–8 PM PST; the middle tick = posting hour), all digitized (~95 forecast + ~190 observed points each). Blue line vs CDEC MAL gauge: median +0.01 ft, rms 0.12 ft after a 10-min time shift (0.15 unshifted). Forecast vs RVFSAC bulletin highs/lows: −0.42 ft mean, ±25 min, but the bulletin comes out ~2 h after the plot's forecast, so that gap is mostly product difference, not digitizing. Next: a winter's worth; teach any new hour digits (`--learn … --hour 11AM`); check the 10-min shift.
 
 ## Done
+
+- **F55** [general] Settings popup: fixed-width Layout button on desktop; clicking a layout (Mobile/Tablet/…) applies at once, no Save; Save button moves to the top next to ✕, floppy-disk icon. *(12-22)* → done on dev 0bb83da
+- **F56** [mobile] Phone Help/Docs popup: use the same ✕ as Settings. *(12-22)* → done on dev 0bb83da
+- **F57** [mobile] Light mode: the bullseye line on the Home plot is black, not white. *(12-22)* → done on dev 0bb83da
+- **F58** [mobile] Focused View: "1 of 6" text bigger, to fill its space. *(12-22)* → done on dev 0bb83da
+- **T62** [mobile] "I'M OLD" → glasses icon only, named "Focused View"; short shareable URL `…github.io/tides/focus` for a bookmark that opens straight into it (read view 1, then other views or exit to Home). *(12-22)* → done on dev 0bb83da (`focus/index.html`; Focused View also opens on desktop from the link, as a phone-width column)
+- **I61** [mobile] Show where the tides are on the plot: light dashed lines (greyer/more transparent than the point-of-interest lines) at all 4 cycle points (HHW, LHW, HLW, LLW); very light background shading of tidal height to show the part of the cycle; Home scrolling "sticks" slightly at them (like hover on desktop Explorer). *(12-22)* → done on dev f2ed5a7 (dotted lines + labels, shading behind the water-level panel, 7 px snap while dragging)
+- **I64** [mobile] Compare Cycles on Home (the Explorer comparison point on Home; time of interest set by scrolling, comparison point only at prior higher high tides). Buttons right of Level/Anomaly, left of Covariate: phone "H"/"ΔH" and "Δt"; tablet name + symbol if it fits; "Barometer" button → "Cov.". Parts: T65–T68. *(12-22)* → done on dev f2ed5a7 (T66–T68)
+- **T66** [mobile] Home: ΔH button toggles anomaly, label switches H ↔ ΔH. Δt button opens a popup: checkboxes for tide-only and observation lines at the comparison point (same colours, dashed/dotted, distinct from forecast), lines also past the point of interest (a kind of forecast); default comparison = same cycle point 1 day earlier by tide-phase match; calendar + simple buttons to pick a high tide; show point-of-interest day/time, comparison day/time and gap (DD HH:mm). *(12-22)* → done on dev f2ed5a7
+- **T67** [mobile] Readout boxes: three views (t, comparison point, difference), toggled by a small circular-arrows box at the top right, which shows the view name; box keeps a fixed size; different shading per view for now. (Labels: Q71.) *(12-22)* → done on dev f2ed5a7
+- **T68** [mobile] Summary sentence under the readouts uses ΔH; each mechanism's % also shows its value at the reference point (lighter grey, as in the readouts). *(12-22)* → done on dev f2ed5a7
+- **T59** [mobile] Focused View Anomaly: jump to a high tide, not noon. After picking a day in the calendar, a popup to pick which high tide, showing the tide book time and level clearly. *(12-22)* → done on dev ee139ef
+- **T69** [general] Side project: how to show anomaly and comparison data better (lots of variation): smoothing, removing components (periodic signals; subtract the tide difference between t and comparison point from the anomaly first), local trend only within a quarter cycle; pick real time series and make screenshot sets comparing strategies (observed, tide only, anomaly) so we can choose quickly. Open to suggestions. (Q74.) *(12-22)* → research/anomaly-smoothing/README.md (ff59a74; images local only). Recommendation: Q77
+- **T70** [general] Document the target workflow (the Dec 22 AM example: low ~5:40, 4.21 ft at 7:00; same cycle point yesterday ~6:30 at 4.92 ft, so 0.71 ft higher yesterday, today not as bad) in README, planning files and the Documentation tab. The tool should do this for every point and time, then explain mechanisms. *(12-22)* → README + notes/target-workflow.md (9d7e8ca); Documentation tab "Notation" comes with T65
 
 - **Q71–Q74** Answered 12-22: readout toggle labels "t" / "t−Δt" / "ΔH"-style difference (Q71); ΔH = anomaly (observed − tide only) everywhere (Q72), so Explorer's renamed "ΔH" plot is the anomaly plot and the difference view label needs a symbol that doesn't clash; the `/tides/focus/` link opens Focused View on any screen, button stays phone-only (Q73); T69 study goes on a `research/` page in the repo, images git-ignored, not committed (Q74). *(12-22)*
   Follow-up 12-22: notation "ΔH @ t" (anomaly at t), "ΔH @ t−Δt" (anomaly at comparison point), "ΔH Δt" (= ΔH@t − ΔH@t−Δt); explain in docs. Readout toggle t / t−Δt / Δt, shown only when Δt is on. T69 and T65 (worktree) run as subagents. T69 data: last 30 days, 3 picks (calm, storm/high anomaly, 12-21–12-22).
