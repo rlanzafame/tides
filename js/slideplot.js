@@ -241,7 +241,10 @@ export function createSlidePlot(node, o) {
   node.addEventListener(
     'wheel',
     (e) => {
-      const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      // A plain vertical wheel scrolls the page; Shift+wheel or a sideways trackpad swipe slides.
+      const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+      if (!sideways && !e.shiftKey) return;
+      const d = sideways ? e.deltaX : e.deltaY;
       if (!d) return;
       e.preventDefault();
       if (!gesture) begin();

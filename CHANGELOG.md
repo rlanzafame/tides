@@ -35,6 +35,8 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 - Wording everywhere: "predicted tide" is now "tide only"; "observed − predicted" is now "non-tidal (observed − tide)"; "Align predictions" is now "Align tide-only curve"; predicted highs and lows are now "high and low tides". NOAA product names (tide predictions, prediction station) are unchanged. The last few labels saying "prediction" (the high and low tides table title, the tide-only error message, the anomaly's source line) now say "tide only".
 - Phones: the header's site line is hidden on every tab (it wrapped to three lines), so the header stays one line.
 - Forecasting tab on a phone: each table row (high tides, lows, reservoirs, outlook, rivers) is a card with one labelled line per value, instead of a table to scroll sideways.
+- Home plot on a computer: a plain mouse wheel scrolls the page; Shift + wheel, a sideways trackpad swipe or dragging slides the plot.
+- Share opens the phone's share sheet on touch devices; on a computer it still copies the link.
 - Sideways phone on Home: the app header is hidden too, so the plot's time axis is on screen from the start.
 - `scripts/shot.mjs` uses device emulation, so phone shots are laid out at 390 px (headless Edge would not go below about 500 px); new sizes `land` and `tablet`.
 - Home: "Contributions to anomaly" is now "Anomaly" with short cause names (Coast, Ocean, Barometer, Outflow, Unexplained), on one line on a phone (T17).

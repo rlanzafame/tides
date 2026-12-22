@@ -5,7 +5,7 @@ Letters: F feedback · I idea · T task · Q question for you. The section an it
 
 Tags: `forecast` `mobile` `refactor` `general`
 Last capture: 2026-12-22T12:15:00Z
-Next number: 39
+Next number: 40
 
 ## Needs you
 
@@ -14,15 +14,13 @@ Next number: 39
 - **Q15** [mobile] Review the new Home tab (T14) on the phone and desktop: plot, fixed readout box, contributions line, Level/Anomaly switch, calendar, forecast boxes. Look: [Home on /dev/](https://rlanzafame.github.io/tides/dev/#home) · `js/homepage.js` *(12-22)*
 - **Q16** [mobile] Home choices to confirm: barometer forecast is the GFS/ECMWF mean (one dashed line); a second contribution is listed only at ≥20%; the readout box sticks to the top only while the plot card is on screen. Look: [Home on /dev/](https://rlanzafame.github.io/tides/dev/#home) · no page change needed: answer on the card *(12-22)*
 
-- **Q30** [general] Forced Mobile/Tablet layout runs the app in a centred frame: a browser reload goes back to the first page in it (Share still copies the right link). OK for a dev aid? Look: [dev, Settings → Layout](https://rlanzafame.github.io/tides/dev/) · `js/layout.js` *(12-22)*
-- **Q31** [mobile] Should Share open the phone's share sheet on touch devices instead of copying the link? No page: answer on the card *(12-22)*
-
 - **Q34** [mobile] Review the new Home on your phone: swipe the plot (bullseye stays put), reach the forecast end ("Limit of …" boxes), Covariate picker, calendar icon, title popup, sideways phone. Look: [Home on /dev/](https://rlanzafame.github.io/tides/dev/#home) · `js/homepage.js` *(12-22)*
-- **Q35** [mobile] Desktop mouse wheel over the Home plot slides time, so the page can't scroll while the pointer is on the plot. Keep, or slide only with Shift+wheel / sideways trackpad swipe? No page: answer on the card *(12-22)*
-- **Q36** [mobile] Forward "Limit of …" pauses: only for the water level forecast and the selected covariate's forecast (now), or for every forecast regardless of covariate? And the box says "10:00 Sat" instead of "DD:hh": OK? No page: answer on the card *(12-22)*
-- **Q37** [mobile] Forecast lines for the other covariates (Delta outflow, wind, coastal anomaly) aren't there yet: add them (e.g. Open-Meteo wind, CNRFC/DTO outlook)? No page: answer on the card *(12-22)*
+
+- **Q39** [mobile] Review "I'm Old" mode on your phone (glasses button on Home, or try pinching Home). Choices made: phone only (button hidden over 700 px); High Tides compares levels at the tide book's high time; its arrows move the shared time by one high; Covariates view uses the shared Covariate button; "3 of 6" between the arrows; Forecast boxes don't open Forecasting. Look: [Home on /dev/ → glasses](https://rlanzafame.github.io/tides/dev/#home) · `js/oldmode.js` *(12-22)*
 
 ## Claude can do
+
+- **T42** [mobile] Forecast lines for Wind (Open-Meteo) and Delta outflow (Forecasting outlook) on Home's covariate panel; coastal anomaly stays observed only (Q37). Limit pauses stay as now, "10:00 Sat" OK (Q36). *(12-22)*
 
 
 - **T32** [mobile] On non-Home tabs on phones the header subtitle wraps to 3 lines: hide it as on Home. *(12-22)*
@@ -49,11 +47,16 @@ Next number: 39
 
 ## Doing
 
-- T25 ("I'm Old" mode): agent working, started 12-22 14:07Z, in `js/oldmode.js`.
+- T2 (Forecasting phone headline view with folding sections): agent working, started 12-22 14:20Z.
 
 ## Parked
 
 ## Done
+
+- **T40** Desktop wheel scrolls the page; Shift+wheel / sideways trackpad / drag slides the Home plot (Q35). *(12-22)* → done on dev
+- **T41** Share opens the share sheet on touch devices, copies the link elsewhere (Q31; Q30 frame OK as is). *(12-22)* → done on dev
+
+- **T25** "I'm Old" mode: 6 views (Overview, Water Levels, High Tides, Forecast, Anomaly, Covariates), fixed header/footer, big arrows and swipes, shared Time and Covariate buttons, shared time with Home, pinch prompt on Home. *(12-22)* → done on dev 23169e6. Pinch prompt not tested on a real iPhone.
 
 - **T17–T24** Home rework: fixed bullseye with sliding plot (`js/slideplot.js`, `js/slidewindow.js`), forecast limit pauses and loading back in time, fixed plot height (iPhone), title box + details popup, sticky controls (Level/Anomaly/Covariate/calendar icon/I'm Old), one-line landscape, covariate rolling picker (Barometer, Delta outflow, Wind, Coastal anomaly), sliding high-tide split bars, simpler legend, "Anomaly: Coast 52%, Ocean 29%", "Reset to most recent". *(12-22)* → done on dev 7d37633. Not on a real iPhone yet; only the barometer has a forecast line.
 - **T3** Phone tables on Forecasting are stacked cards, one per row. *(12-21)* → done on dev

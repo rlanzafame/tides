@@ -991,6 +991,15 @@ function downloadCsv() {
 
 async function copyLink() {
   const url = new URL(urlForState() + location.hash, location.href).href;
+  // Touch devices: the system share sheet (Messages, Mail, …); elsewhere copy the link.
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try {
+      await navigator.share({ title: document.title, url });
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return; // the user closed the sheet
+    }
+  }
   try {
     await navigator.clipboard.writeText(url);
     note('Link copied', url, 'done');
