@@ -426,7 +426,7 @@ function drawPlot(node, key, wrap) {
   }
   const gap = k === 'outflow' ? 3 * DAY : 2 * 3600e3;
   tr.push(line(H.xyOf(cs.obs, tz(), t0, t1, (v) => v * sc, gap), H.covColor(k), { yaxis: cy, shape: cs.step ? 'hv' : 'linear' }));
-  if (cs.fc) tr.push(line(H.xyOf(cs.fc, tz(), t0, t1, (v) => v * sc), H.covColor(k), { yaxis: cy, dash: 'dash' }));
+  if (cs.fc) tr.push(line(H.xyOf(cs.fc, tz(), t0, t1, (v) => v * sc, gap), H.covColor(k), { yaxis: cy, dash: 'dash', shape: cs.step ? 'hv' : 'linear' }));
   const big = { size: 20, color: c.text };
   const vals = wrap.querySelector('.old-vals');
   const height = Math.max(200, wrap.clientHeight - (vals ? vals.offsetHeight : 0) - 12);

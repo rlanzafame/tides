@@ -24,6 +24,7 @@ import { loadForecastsFor, forecastSnapshot, onForecast, CHIP_TITLES, MODELS, TR
 import { noonOf, meanPressure, nwsPressure, minusTide, readoutAt } from './home.js';
 import { forwardLimits, mergeSeries, mergeRows } from './slidewindow.js';
 import { createSlidePlot } from './slideplot.js';
+import { loadWindForecast, loadOutflowInflows, joinAtLastObs, outflowForecastSeries } from './covforecast.js';
 
 export const HOME_HASH = '#home';
 const TRAVIS_STATION = 'KSUU'; // NWS observations at Travis Air Force Base
@@ -327,6 +328,8 @@ export async function refresh() {
     covErr: { outflow: c.outflow.error, wind: c.wind.error },
     fc: null,
     pFc: null,
+    wFc: null,
+    oFc: null,
     decs: [],
     rows: [],
     coastal: null,
@@ -343,7 +346,29 @@ export async function refresh() {
   renderBoxes();
   renderMore();
   if (live) loadForecastsFor(host);
+  if (live) addCovForecasts(token);
   addSplit(token, live ? T : b, a, b);
+}
+
+/** Wind (Open-Meteo) and Delta outflow (CNRFC outlook) forecasts, joined at the latest observation. */
+function addCovForecasts(token) {
+  const done = (k, s) => {
+    if (!D || token !== D.token) return;
+    D[k] = s && s.length ? s : null;
+    renderMore();
+    renderPicker();
+    const cov = readState().cov;
+    if ((k === 'wFc' && cov === 'wind') || (k === 'oFc' && cov === 'outflow')) draw();
+    else notifyOld('data');
+  };
+  const fail = (what) => (e) => console.warn(`${what} forecast not loaded:`, e);
+  const units = (D.windDef && D.windDef.units) || 'mph';
+  loadWindForecast(VAN_SICKLE.lat, VAN_SICKLE.lon, units)
+    .then((s) => done('wFc', joinAtLastObs(D.wind, s)))
+    .catch(fail('Wind'));
+  loadOutflowInflows()
+    .then((inflows) => done('oFc', outflowForecastSeries(D.outflow, inflows)))
+    .catch(fail('Delta outflow'));
 }
 
 /** The split (Mechanisms tab, report coefficients) for [a, b], merged into D. */
@@ -444,7 +469,9 @@ function limits() {
     { t: D.lastObs, label: 'Limit of observed data' },
     { t: lastT(D.fc), label: 'Limit of water level forecast (CNRFC)' },
   ];
-  if (cov === 'pressure') ends.push({ t: lastT(D.pFc), label: 'Limit of barometer forecast' });
+  if (cov === 'pressure') ends.push({ t: lastT(D.pFc), label: 'Limit of barometer forecast (GFS/ECMWF)' });
+  if (cov === 'wind') ends.push({ t: lastT(D.wFc), label: 'Limit of wind forecast (Open-Meteo)' });
+  if (cov === 'outflow') ends.push({ t: lastT(D.oFc), label: 'Limit of Delta outflow forecast (CNRFC outlook)' });
   const f = forwardLimits(ends, 2 * HOUR);
   // The latest reading is where the view starts, not a pause.
   return { min: D.t0, max: Number.isFinite(f.max) ? f.max : D.T, stops: f.stops.filter((s) => s.t > D.lastObs + MINUTE) };
@@ -477,6 +504,8 @@ function renderDetails() {
     items.push(li('Barometer', `${D.pModel ? 'Open-Meteo model analysis' : 'NWS observations at KSUU'}, Travis AFB; forecast: mean of GFS and ECMWF.`));
     if (Number.isFinite(lastT(D.fc))) items.push(li('Water level forecast', `CNRFC, until ${hmDate(lastT(D.fc), tz)}.`));
     if (Number.isFinite(lastT(D.pFc))) items.push(li('Barometer forecast', `until ${hmDate(lastT(D.pFc), tz)}.`));
+    if (Number.isFinite(lastT(D.wFc))) items.push(li('Wind forecast', `Open-Meteo (best model mix, 10 m) at Van Sickle Island, until ${hmDate(lastT(D.wFc), tz)}.`));
+    if (Number.isFinite(lastT(D.oFc))) items.push(li('Delta outflow forecast', `latest DTO + change in CNRFC flows at Freeport and Vernalis (as on the Forecasting tab), until ${hmDate(lastT(D.oFc), tz)}.`));
     items.push(li('Loaded', `${hmDate(D.t0, tz)} to ${hmDate(D.live ? Math.max(D.lastObs, lastT(D.fc), lastT(D.pFc)) || D.T : D.obsEnd, tz)}; drag back for earlier days.`));
   }
   items.push(li('Abbreviations', 'obs = observed, AFB = Air Force Base, mb = millibar, CNRFC = California Nevada River Forecast Center, cfs = cubic feet per second.'));
@@ -512,7 +541,7 @@ function renderPicker() {
       b.setAttribute('role', 'radio');
       b.setAttribute('aria-checked', String(c.key === cur));
       b.disabled = !av.ok;
-      b.append(el('b', '', c.name), el('span', '', av.ok ? `${c.sub}${c.key === 'pressure' ? ' · GFS/ECMWF forecast' : ''}` : av.reason));
+      b.append(el('b', '', c.name), el('span', '', av.ok ? `${c.sub}${{ pressure: ' · GFS/ECMWF forecast', wind: ' · Open-Meteo forecast', outflow: ' · CNRFC outlook' }[c.key] || ''}` : av.reason));
       b.addEventListener('click', () => {
         const s = { ...readState(), cov: c.key };
         writeState(s);
@@ -528,8 +557,8 @@ function renderPicker() {
 /** The selected covariate's series: { obs, fc, label, model }. */
 function covSeries(k) {
   if (k === 'pressure') return { obs: D.pObs, fc: D.live ? D.pFc : null };
-  if (k === 'outflow') return { obs: D.outflow, fc: null, step: true };
-  if (k === 'wind') return { obs: D.wind, fc: null };
+  if (k === 'outflow') return { obs: D.outflow, fc: D.live ? D.oFc : null, step: true };
+  if (k === 'wind') return { obs: D.wind, fc: D.live ? D.wFc : null };
   if (k === 'coastal') return { obs: D.coastal, fc: null };
   return { obs: null, fc: null };
 }
@@ -542,7 +571,13 @@ function covAt(k, t) {
   if (k === 'outflow' && s.obs && s.obs.length) {
     // Daily values: hold the last one for a day.
     const n = s.obs.length - 1;
-    if (t >= s.obs.t[n] && t - s.obs.t[n] <= DAY) return { v: s.obs.v[n], kind: 'observed' };
+    if (t >= s.obs.t[n] && t - s.obs.t[n] <= DAY && !(s.fc && s.fc.length > 1 && t >= s.fc.t[1])) return { v: s.obs.v[n], kind: 'observed' };
+  }
+  if (s.step && s.fc && s.fc.length && t >= s.fc.t[0] && t <= s.fc.t[s.fc.length - 1]) {
+    // Daily steps: the value of the day the time falls in.
+    let i = 0;
+    while (i < s.fc.length - 1 && s.fc.t[i + 1] <= t) i++;
+    return { v: s.fc.v[i], kind: 'forecast' };
   }
   const f = s.fc && s.fc.length ? interp(s.fc, t, gap) : NaN;
   if (Number.isFinite(f)) return { v: f, kind: 'forecast' };
@@ -773,7 +808,7 @@ function draw(start) {
   const line = (name, xy, color, o = {}) => ({ type: 'scatter', mode: 'lines', name, x: xy.x, y: xy.y, line: { color, width: o.width || 2, dash: o.dash || 'solid', shape: o.shape || 'linear' }, xaxis: 'x', yaxis: o.yaxis || 'y', hoverinfo: 'none', showlegend: false, connectgaps: false });
   const fcEnd = D.live ? lastT(D.fc) : NaN;
   // Tide only up to the end of the data shown (the forecast), not 10 days ahead.
-  const tideTo = D.live ? Math.max(D.lastObs, fcEnd || 0, lastT(D.pFc) || 0, D.T + DAY) : t1;
+  const tideTo = D.live ? Math.max(D.lastObs, fcEnd || 0, lastT(covSeries(s.cov).fc) || 0, D.T + DAY) : t1;
   if (anom) {
     tr.push(line('Anomaly, observed', xyOf(minusTide(D.obs, D.tide), tz, t0, t1), c.anomaly, { width: 2.4 }));
     if (D.live && D.fc) tr.push(line('Anomaly, forecast', xyOf(minusTide(D.fc, D.tide, 90 * MINUTE), tz, t0, t1), c.anomaly, { dash: 'dash' }));
@@ -787,7 +822,7 @@ function draw(start) {
   const sc = cv.scale || 1;
   const gap = s.cov === 'outflow' ? 3 * DAY : 2 * HOUR;
   tr.push(line(cv.name, xyOf(cs.obs, tz, t0, t1, (v) => v * sc, gap), covColor(s.cov), { yaxis: 'y2', width: 2, shape: cs.step ? 'hv' : 'linear' }));
-  if (cs.fc) tr.push(line(`${cv.name} forecast`, xyOf(cs.fc, tz, t0, t1, (v) => v * sc), covColor(s.cov), { yaxis: 'y2', dash: 'dash' }));
+  if (cs.fc) tr.push(line(`${cv.name} forecast`, xyOf(cs.fc, tz, t0, t1, (v) => v * sc, gap), covColor(s.cov), { yaxis: 'y2', dash: 'dash', shape: cs.step ? 'hv' : 'linear' }));
 
   const shapes = [];
   // After the last reading: shaded as the future.
