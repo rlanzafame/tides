@@ -22,10 +22,13 @@ const TAP_MS = 600;
 
 /**
  * Install the touch handling on a Plotly element (once per element). With onTap, a tap calls
- * onTap(x) with the tapped time (the x axis value) instead of showing the values box.
+ * onTap(x) with the tapped time (the x axis value) instead of showing the values box. With
+ * onPan, a sideways drag calls onPan(dx, phase) (phase 'start' | 'move' | 'end', dx in px
+ * from the start of the drag) instead of panning the axes (used by js/slideplot.js).
  */
-export function enableTapInspect(plotEl, { onTap } = {}) {
+export function enableTapInspect(plotEl, { onTap, onPan } = {}) {
   if (onTap) plotEl._onTap = onTap;
+  if (onPan) plotEl._onPan = onPan;
   if (plotEl.dataset.touchHandled) return;
   plotEl.dataset.touchHandled = '1';
   let g = null; // the current gesture
@@ -47,8 +50,14 @@ export function enableTapInspect(plotEl, { onTap } = {}) {
     const t = e.touches[0];
     const dx = t.clientX - g.x;
     const dy = t.clientY - g.y;
-    if (!g.mode && Math.hypot(dx, dy) > SLOP) g.mode = Math.abs(dx) > Math.abs(dy) ? 'pan' : 'scroll';
-    if (g.mode === 'pan') schedulePan(plotEl, g, dx);
+    if (!g.mode && Math.hypot(dx, dy) > SLOP) {
+      g.mode = Math.abs(dx) > Math.abs(dy) ? 'pan' : 'scroll';
+      if (g.mode === 'pan' && plotEl._onPan) plotEl._onPan(0, 'start');
+    }
+    if (g.mode === 'pan') {
+      if (plotEl._onPan) plotEl._onPan(dx, 'move');
+      else schedulePan(plotEl, g, dx);
+    }
   }, opts);
 
   plotEl.addEventListener('touchend', (e) => {
@@ -56,11 +65,15 @@ export function enableTapInspect(plotEl, { onTap } = {}) {
     e.stopPropagation();
     const t = e.changedTouches[0];
     const tap = !g.mode && e.timeStamp - g.t < TAP_MS;
+    if (g.mode === 'pan' && plotEl._onPan) plotEl._onPan(t.clientX - g.x, 'end');
     g = null;
     if (tap) inspectAt(plotEl, t.clientX, t.clientY);
   }, opts);
 
-  plotEl.addEventListener('touchcancel', () => { g = null; }, opts);
+  plotEl.addEventListener('touchcancel', () => {
+    if (g && g.mode === 'pan' && plotEl._onPan) plotEl._onPan(NaN, 'end');
+    g = null;
+  }, opts);
 
   // On phones the box is pinned to the screen: close it once the plot scrolls out of view.
   if (typeof IntersectionObserver === 'function') {
