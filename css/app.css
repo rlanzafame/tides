@@ -763,8 +763,7 @@ dialog.wide { width: min(920px, calc(100vw - 2rem)); }
 .slide-overlay { position: absolute; inset: 0; pointer-events: none; }
 .slide-vline { position: absolute; width: 0; border-left: 1.5px dashed var(--text-primary); transform: translateX(-0.75px); }
 .slide-ring { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border: 2px solid var(--ring); border-radius: 50%; }
-/* A thin white line through each bullseye and down to the time axis, to read the time off it. */
-.slide-ring::before { content: ""; position: absolute; left: 50%; top: -8px; bottom: -8px; width: 1px; margin-left: -0.5px; background: #fff; box-shadow: 0 0 1px rgba(0, 0, 0, 0.8); }
+/* A thin white line the full height of the plot, through the bullseyes and into the time axis. */
 .slide-axisline { position: absolute; width: 1px; transform: translateX(-0.5px); background: #fff; box-shadow: 0 0 1px rgba(0, 0, 0, 0.8); }
 .slide-ring::after { content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--ring); }
 .slide-note {
@@ -816,7 +815,12 @@ dialog.wide { width: min(920px, calc(100vw - 2rem)); }
 .home-stat-label { font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.03em; }
 .home-stat-value { font-size: 1.45rem; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.15; white-space: nowrap; }
 .home-stat-unit { font-size: 0.8rem; font-weight: 500; color: var(--text-secondary); }
-.home-stat-sub { font-size: 0.74rem; color: var(--text-secondary); overflow-wrap: anywhere; }
+/* Values change while the plot slides: keep every line one line high and every box its size,
+   so nothing shifts (sub-lines cut with … instead of wrapping; the Anomaly line keeps its height). */
+.home-stat-sub { font-size: 0.74rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-stat-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-readout-time { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-contrib { min-height: 1.35em; }
 .home-contrib { margin: 0.35rem 0 0; font-size: 0.86rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .home-contrib-link { color: inherit; text-decoration: none; }
 .home-contrib-link b { color: var(--text-primary); }
@@ -870,7 +874,8 @@ dialog.wide { width: min(920px, calc(100vw - 2rem)); }
   .home-readout { flex: 1; min-width: 0; padding: 0.15rem 0.5rem; display: flex; align-items: center; gap: 0.6rem; }
   .home-readout-time { margin: 0; white-space: nowrap; font-size: 0.78rem; }
   .home-stats { display: flex; gap: 0.6rem; }
-  .home-stat { padding-left: 0.3rem; }
+  .home-stat { padding-left: 0.3rem; min-width: 7.5ch; } /* fixed widths: no shifting as values change */
+  .home-readout-time { min-width: 13ch; }
   .home-stat-label, .home-stat-sub, .home-contrib { display: none; }
   .home-stat-value { font-size: 1.05rem; }
   .home-hero { padding: 0.3rem; }
@@ -961,7 +966,9 @@ html.old-open, html.old-open body { overflow: hidden; overscroll-behavior: none;
   display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 0.25rem 0.6rem;
   border: 3px solid var(--text-primary); border-radius: 12px; background: var(--surface-2); cursor: pointer; text-align: left;
 }
-.old-pill b { font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.old-pill { justify-content: center; min-height: 3.2rem; }
+.old-bar { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.old-pill b { font-size: 1.3rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .old-pill-k { font-size: 0.8rem; font-weight: 700; color: var(--text-secondary); }
 .old-main { display: block; width: 100%; box-sizing: border-box; position: relative; min-height: 0; overflow: hidden; padding: 0.3rem 0.8rem; }
 .old-view { height: 100%; display: flex; flex-direction: column; gap: 0.6rem; min-height: 0; }
@@ -970,14 +977,21 @@ html.old-open, html.old-open body { overflow: hidden; overscroll-behavior: none;
 .old-lead { font-size: 1.3rem; margin: 0; }
 .old-big { font-size: 1.7rem; font-weight: 700; margin: 1rem 0; }
 .old-note { font-size: 1.05rem; margin: 0; color: var(--text-secondary); }
+.old-nowrap { white-space: nowrap; }
+/* Values the user can change, as buttons inside the sentence (same look as the bar's buttons). */
 .old-inline {
-  display: inline; padding: 0 0.2rem; border: none; border-bottom: 4px solid var(--accent); border-radius: 0;
-  background: color-mix(in srgb, var(--accent) 12%, transparent); font-weight: 800 !important; cursor: pointer;
+  display: inline; padding: 0 0.35rem; margin: 0 0.1rem; border: 3px solid var(--text-primary); border-radius: 10px;
+  background: var(--surface-2); color: var(--text-primary); font: inherit; font-weight: 800 !important; cursor: pointer;
+  box-decoration-break: clone; -webkit-box-decoration-break: clone; line-height: 1.5;
 }
 .old-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.4rem 0.6rem; border-top: 3px solid var(--text-primary); }
 .old-arrow {
   width: 6.5rem; height: 4.2rem; border-radius: 16px; border: none; cursor: pointer;
   background: var(--text-primary); color: var(--surface-1) !important; font-size: 2.8rem !important; font-weight: 900; line-height: 1;
+}
+/* Never dimmed: full contrast whatever the state (hover, press, focus, disabled). */
+.old-arrow, .old-arrow:hover, .old-arrow:active, .old-arrow:focus, .old-arrow:disabled {
+  opacity: 1 !important; filter: none !important; background: var(--text-primary) !important; color: var(--surface-1) !important;
 }
 .old-count { font-size: 1rem; font-weight: 700; color: var(--text-secondary); }
 .old-turn { display: none; }

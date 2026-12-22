@@ -90,8 +90,8 @@ export function createSlidePlot(node, o) {
     vline.style.top = `${top}px`;
     vline.style.height = `${Math.max(0, bottom - top)}px`;
     axisline.style.left = `${x}px`;
-    axisline.style.top = `${bottom - 6}px`;
-    axisline.style.height = '14px';
+    axisline.style.top = `${top}px`; // full plot height, on into the time axis labels
+    axisline.style.height = `${Math.max(0, bottom - top + 8)}px`;
     for (const r of overlay.querySelectorAll('.slide-ring')) r.remove();
     const marks = o.markers ? o.markers(sp.center) : [];
     for (const m of marks) {

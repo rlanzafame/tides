@@ -41,7 +41,9 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 - Home plot on a computer: a plain mouse wheel scrolls the page; Shift + wheel, a sideways trackpad swipe or dragging slides the plot.
 - Share opens the phone's share sheet on touch devices; on a computer it still copies the link.
 - Forecasting: the flooding level box no longer shows a red "invalid" border at 7.84 ft (it accepted steps of 0.05 ft only).
-- Home plot: a thin white line through each bullseye and into the time axis, to read the time off the axis.
+- Home plot: a thin white line the full height of the plot, through the bullseyes and into the time axis, to read the time off the axis.
+- Home: the boxes above the plot keep their size while the values change as the plot slides (sub-lines cut with … instead of wrapping).
+- "I'm Old" mode: the Time and Covariate buttons show only their values, larger; on Overview the values you can change are buttons in the sentence, which now starts "Hey old man, you are viewing…"; the ← → arrows are never dimmed.
 - "I'M OLD" button: glasses next to large capital words; rounder lenses.
 - Every popup (Settings, Home details, covariate, comparison point, custom site) closes with the same circled ✕ at the top right, which stays in view while the popup scrolls; the bottom "Close" buttons are gone.
 - Sideways phone on Home: the app header is hidden too, so the plot's time axis is on screen from the start.

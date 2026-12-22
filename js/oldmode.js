@@ -132,8 +132,11 @@ function go(i) {
 
 /** The two repeated buttons: identical text format on every view. */
 function renderBar() {
-  root.querySelector('#old-time').replaceChildren(el('span', 'old-pill-k', 'Time'), el('b', '', oldStamp(T(), tz())));
-  root.querySelector('#old-cov').replaceChildren(el('span', 'old-pill-k', 'Covariate'), el('b', '', covDef().name));
+  // Values only (no "Time"/"Covariate" words), so they can be as big as the button allows.
+  root.querySelector('#old-time').replaceChildren(el('b', '', oldStamp(T(), tz())));
+  root.querySelector('#old-cov').replaceChildren(el('b', '', covDef().name));
+  root.querySelector('#old-time').setAttribute('aria-label', `Time: ${oldStamp(T(), tz())}. Change`);
+  root.querySelector('#old-cov').setAttribute('aria-label', `Covariate: ${covDef().name}. Change`);
 }
 
 function render() {
@@ -230,15 +233,19 @@ function overview() {
   const D = H.data();
   const latest = Number.isFinite(D.latest) ? D.latest : D.lastObs;
   const p = el('p', 'old-text');
-  const link = (text, fn) => btn('old-inline', text, fn);
+  // A button with the punctuation after it, kept on one line.
+  const link = (text, fn, after) => {
+    const s = el('span', 'old-nowrap');
+    s.append(btn('old-inline', text, fn), after);
+    return s;
+  };
   p.append(
-    'You are viewing a comparison at ',
+    'Hey old man, you are viewing a comparison at ',
     el('b', '', 'Mallard gauge'),
     ' (observed and tide book water levels). The most recent observed water level data is from ',
-    link(oldDayTime(latest, tz()), openTimeSheet),
-    '. The plot also shows ',
-    link(covDef().name, openCovSheet),
-    '.',
+    link(oldDayTime(latest, tz()), openTimeSheet, '.'),
+    ' The plot also shows ',
+    link(covDef().name, openCovSheet, '.'),
   );
   const wrap = el('div', 'old-view old-center');
   wrap.append(p);
