@@ -70,9 +70,9 @@
             <button type="button" id="home-latest">Reset to most recent</button>
           </div>
         </div>
-        <button type="button" class="home-btn home-old" id="home-old" title="I'm Old: bigger and simpler">
+        <button type="button" class="home-btn home-old" id="home-old" title="Focused View: bigger and simpler" aria-label="Focused View">
           <svg viewBox="0 0 42 20" aria-hidden="true"><circle cx="10" cy="11" r="7.5"/><circle cx="32" cy="11" r="7.5"/><path d="M17.5 10q3.5-3 7 0M2.5 9.5 0.8 5M39.5 9.5l1.7-4.5"/></svg>
-          <span>I’m Old</span>
+          <span>Focused View</span>
         </button>
       </div>
       <div class="home-readout" id="home-readout" aria-live="polite"><p class="muted">Loading…</p></div>
@@ -492,6 +492,7 @@
 
   <main id="page-docs" class="docs docs-layout" role="tabpanel" aria-labelledby="tab-docs" tabindex="-1" hidden>
     <a href="#home" class="back-home" data-home-tab="home">← Home</a>
+    <button type="button" class="dialog-x docs-x" id="docs-x" aria-label="Close Help" title="Close Help">✕</button>
     <nav class="docs-toc" aria-label="Documentation contents">
       <details class="docs-toc-box" open>
         <summary>Contents</summary>
@@ -540,7 +541,7 @@
           <li><b>Mechanisms</b>: non-tidal (observed − tide) over 3 to 30 days, split into the coastal sea level, the ocean signal through the Golden Gate, air pressure, Delta outflow and the rest (<a href="#docs/mech">details</a>).</li>
           <li><b>Forecasting</b>: the coming days at Van Sickle Island, from river forecasts, Pacific lows and reservoir releases (<a href="#docs/forecast">details</a>).</li>
         </ul>
-        <p>On a phone there is no row of tabs: the buttons at the end of the Home tab open the others, and <b>← Home</b> at the top of each leads back. Top right are <b>Share</b> (opens the phone's share sheet, or copies a link to this view on a computer), <b>Help</b> (this tab) and <b>Settings</b>; on a phone they show as icons only.</p>
+        <p>On a phone there is no row of tabs: the buttons at the end of the Home tab open the others, and <b>← Home</b> at the top of each leads back. Top right are <b>Share</b> (opens the phone's share sheet, or copies a link to this view on a computer), <b>Help</b> (this tab; on a phone its circled ✕ goes back to where you were) and <b>Settings</b> (Save sits at the top next to ✕; a Layout choice applies at once); on a phone they show as icons only.</p>
       </section>
 
       <section class="card" id="doc-use" aria-labelledby="use-title">
@@ -713,12 +714,13 @@
           <li><b>Level / Anomaly</b> switches the upper panel between the water level and the anomaly.</li>
           <li><b>Covariate</b> chooses the lower panel: Barometer (Travis AFB, with the GFS/ECMWF forecast), Delta outflow (CDEC DTO, daily, with the Forecasting tab’s outlook: latest DTO plus the change in CNRFC’s flows at Freeport and Vernalis), Wind (Mallard Island, with Open-Meteo’s hourly 10 m wind forecast at Van Sickle Island, in the same units) or Coastal anomaly (Monterey, pressure removed, 25 h mean, from the split; observed only). Forecasts are dashed, start at the latest observation, and the box marks a forecast value “fc”; going forward pauses at the end of the selected covariate’s forecast (for example “Limit of wind forecast (Open-Meteo) · 10:00 Sat”). One that cannot be loaded is shown greyed out with the reason.</li>
           <li><b>Calendar</b> (icon): choose an earlier day to show it from noon. Earlier days have no forecast; <b>Reset to most recent</b> goes back.</li>
-          <li><b>I’m Old</b> (glasses, phones only): opens a full-screen, larger and simpler mode, described below.</li>
+          <li><b>Focused View</b> (glasses, phones only): opens a full-screen, larger and simpler mode, described below.</li>
           <li><b>Anomaly split at each high tide</b>: under the plot, the Mechanisms tab’s bars for each high tide, sliding with the main plot; the boxes above it give the values at the high tide nearest the bullseye.</li>
           <li><b>Forecast</b>: the Forecasting tab’s three boxes; each opens its section there.</li>
         </ul>
         <p>Air pressure at Travis: NWS observations at KSUU (sea-level pressure, hourly) for the past 7 days; for earlier days, Open-Meteo’s model analysis (labelled “model”). The forecast is the mean of the GFS and ECMWF forecasts at Travis (38.26° N 121.93° W). The link <code>#home?t=2026-12-10T20:00Z&amp;view=anomaly&amp;cov=wind</code> opens a day in the anomaly view with wind in the lower panel. Addresses with the Explorer’s settings but no <code>#</code> still open the Explorer.</p>
-        <h3 id="doc-old">I’m Old mode</h3>
+        <h3 id="doc-old">Focused View</h3>
+        <p>A short address to bookmark or share opens the app straight in Focused View, on any screen: <a href="focus/"><code>rlanzafame.github.io/tides/focus</code></a> (on a computer it shows as a phone-width column). Leaving it (✕) goes to the Home tab.</p>
         <p>On a phone held upright, the glasses button opens a full-screen mode with very large type and nothing to scroll (held sideways it asks you to turn the phone upright). The header gives the view’s name and a circled ✕ to leave; the big ← → arrows at the bottom, or a sideways swipe, move between six views. On every view the same two buttons sit under the header: <b>Time</b> (the time of interest; tap to jump to a day from noon, or back to the most recent) and <b>Covariate</b> (tap for the list). The time is shared with every view and with the Home tab.</p>
         <ol>
           <li><b>Overview</b>: what is shown and when the latest reading was.</li>
@@ -843,7 +845,7 @@
         <h3>New in this version</h3>
         <ul>
           <li>The <b>Home</b> tab, the new start page, made for a phone first: the water level with a covariate (barometer, wind, Delta outflow or coastal anomaly) in one plot that slides behind a fixed bullseye, with forecasts, a box with the values there, what makes up the anomaly, and the three forecast boxes.</li>
-          <li><b>“I’m Old” mode</b> on phones: very large, simple views one at a time, with big arrows.</li>
+          <li><b>Focused View</b> on phones: very large, simple views one at a time, with big arrows.</li>
           <li>Phones: no row of tabs (Home links to the others); Forecasting leads with its headline and folds its sections; tables become cards; Explorer and Mechanisms fit the screen.</li>
           <li>Share (the phone’s share sheet), Help and Settings icons; Settings → Layout to show the phone, tablet or desktop layout on any screen; one ✕ to close every popup; a tide-shaped icon.</li>
         </ul>
@@ -866,7 +868,10 @@
 
   <dialog id="settings-dialog" aria-labelledby="settings-title">
     <form method="dialog" class="dialog-body">
-      <h2 id="settings-title">Settings</h2>
+      <div class="dialog-head">
+        <h2 id="settings-title">Settings</h2>
+        <button value="save" class="primary save-top" id="settings-save" title="Save the CDEC settings" aria-label="Save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3"/><rect x="7" y="13" width="10" height="6" rx="1"/></svg><span>Save</span></button>
+      </div>
       <section>
         <h3>Layout</h3>
         <div class="seg layout-seg" role="group" aria-label="Layout">
@@ -875,7 +880,7 @@
           <button type="button" data-layout="tablet" aria-pressed="false">Tablet</button>
           <button type="button" data-layout="desktop" aria-pressed="false">Desktop</button>
         </div>
-        <p class="muted small">Auto follows the screen. The others show the phone, tablet or desktop layout on any screen (saved in this browser); the page reloads.</p>
+        <p class="muted small">Auto follows the screen. The others show the phone, tablet or desktop layout on any screen (saved in this browser). A click applies it at once; no need to save.</p>
       </section>
       <section>
         <h3>CDEC data access</h3>
@@ -905,10 +910,6 @@
         <h3>Cache</h3>
         <button type="button" id="btn-clear-cache">Clear cached data and reload</button>
       </section>
-      <div class="dialog-actions">
-        <button value="cancel">Close</button>
-        <button value="save" class="primary" id="settings-save">Save</button>
-      </div>
     </form>
   </dialog>
 

@@ -13,6 +13,14 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 
 ## [Unreleased]
 
+- "I'm Old" is now **Focused View**: the Home button is the glasses icon only, and the short
+  address `…/tides/focus` opens the app straight in it, on any screen.
+- Settings: Save sits at the top next to ✕ (floppy-disk icon); the Layout buttons have one
+  width and a choice applies at once (it did not reload inside a forced-layout frame).
+- Phones: Help (Documentation) closes with the same circled ✕ as the popups, back to where
+  you were. Focused View's "1 of 6" is larger. Light mode: the line through the Home
+  bullseye is black.
+
 - Documentation, Forecasting: how the water level forecast's quality will be judged
   (archived CNRFC forecasts: text bulletins, verification plots, our own archive; short- and
   long-term plan). MLIC1 is forecast two to four times a day, not once.

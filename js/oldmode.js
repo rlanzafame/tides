@@ -1,4 +1,4 @@
-// "I'm Old" mode: a full-screen, very large and simple version of the Home tab for phones held
+// Focused View (was "I'm Old"): a full-screen, very large and simple version of the Home tab for phones held
 // upright. A fixed header (view title, a big circled X to leave), a fixed bar with the two
 // repeated buttons (time of interest, covariate), one view at a time, and a fixed footer with
 // big ← → arrows (a sideways swipe does the same, except on a plot, where the data slides).
@@ -6,7 +6,7 @@
 // Also: on the Home tab on a phone, a pinch or two-finger touch offers this mode.
 // The calculations are in js/old.js.
 
-import { homeApi as H } from './homepage.js';
+import { homeApi as H, isFocusHash, HOME_HASH } from './homepage.js';
 import { DAY, wallString, localDateString } from './time.js';
 import { themeColors } from './plot.js';
 import { mechColors } from './mechplot.js';
@@ -59,8 +59,8 @@ function build() {
   root.innerHTML = `
     <div class="old-turn" aria-live="polite"><span class="old-turn-icon" aria-hidden="true">📱</span>Turn your phone upright</div>
     <header class="old-head">
-      <h2 id="old-title">I’m Old</h2>
-      <button type="button" class="old-x" id="old-x" aria-label="Leave I’m Old">✕</button>
+      <h2 id="old-title">Focused View</h2>
+      <button type="button" class="old-x" id="old-x" aria-label="Leave Focused View">✕</button>
     </header>
     <div class="old-bar">
       <button type="button" class="old-pill" id="old-time" aria-haspopup="dialog"></button>
@@ -123,6 +123,8 @@ function close() {
   closeSheet();
   document.documentElement.classList.remove('old-open');
   document.getElementById('home-old')?.focus({ preventScroll: true });
+  // Opened from the short …/focus address: leaving goes to the ordinary Home tab.
+  if (isFocusHash()) history.replaceState(null, '', location.pathname + location.search + HOME_HASH);
 }
 
 function go(i) {
@@ -547,3 +549,7 @@ function watchPinch() {
 
 window.openOldMode = openOldMode;
 watchPinch();
+if (isFocusHash()) openOldMode();
+window.addEventListener('hashchange', () => {
+  if (isFocusHash() && !open) openOldMode();
+});

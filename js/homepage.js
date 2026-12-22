@@ -59,7 +59,12 @@ let lastWidth = 0;
 // ---------------------------------------------------------------------------
 
 export function isHomeHash(hash = location.hash) {
-  return hash === HOME_HASH || hash.startsWith(HOME_HASH + '?');
+  return hash === HOME_HASH || hash.startsWith(HOME_HASH + '?') || isFocusHash(hash);
+}
+
+/** #focus (from the short …/focus address) opens Home in Focused View (js/oldmode.js). */
+export function isFocusHash(hash = location.hash) {
+  return hash === '#focus' || hash.startsWith('#focus?');
 }
 
 function readState() {

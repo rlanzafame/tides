@@ -1101,8 +1101,14 @@ function wireSettings() {
         /* ignore */
       }
       const top = window.top || window;
-      // The outer page reopens at the frame's address, so the view is kept.
-      top.location.href = location.href;
+      // The outer page reopens at the frame's address, so the view is kept. Setting href to
+      // an address that differs only in its #hash does not reload, so set it, then reload.
+      try {
+        top.history.replaceState(null, '', location.href);
+      } catch {
+        /* ignore */
+      }
+      top.location.reload();
     });
   }
   dlg.addEventListener('close', () => {
@@ -1302,7 +1308,13 @@ function setTab(tab) {
 
 function wireTabs() {
   $('tab-home').addEventListener('click', () => setTab('home'));
-  $('btn-help').addEventListener('click', () => setTab('docs'));
+  // Help remembers the tab it was opened from; its ✕ (phones) goes back there.
+  let helpFrom = 'home';
+  $('btn-help').addEventListener('click', () => {
+    if (currentTab() !== 'docs') helpFrom = currentTab();
+    setTab('docs');
+  });
+  $('docs-x').addEventListener('click', () => setTab(helpFrom));
   for (const b of document.querySelectorAll('[data-open-settings]')) b.addEventListener('click', () => $('btn-settings').click());
   for (const a of document.querySelectorAll('[data-home-tab]')) {
     a.addEventListener('click', (e) => {
