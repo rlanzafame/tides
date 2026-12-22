@@ -5,7 +5,7 @@ Letters: F feedback · I idea · T task · Q question for you. The section an it
 
 Tags: `forecast` `mobile` `refactor` `general`
 Last capture: 2026-12-22T12:15:00Z
-Next number: 44
+Next number: 46
 
 ## Needs you
 
@@ -20,6 +20,8 @@ Next number: 44
 
 - **Q43** [forecast] Review Forecasting on your phone: headline first, folding boxes. Fold choices are remembered between visits, so a closed Water Level stays closed: keep, or always open Water Level? Look: [Forecasting on /dev/](https://rlanzafame.github.io/tides/dev/#forecast) · `js/forecastpage.js` *(12-22)*
 
+- **Q45** [mobile] Wind and Delta outflow forecasts on Home: outflow data (DTO) is ~2 days behind, so right of the latest reading the outflow panel is all forecast from the last DTO day; the wind forecast (model, 10 m, hourly) can jump where it joins gusty observations. OK? Look: [Home, Delta outflow](https://rlanzafame.github.io/tides/dev/#home?cov=outflow) · [Home, wind](https://rlanzafame.github.io/tides/dev/#home?cov=wind) · `js/covforecast.js` *(12-22)*
+
 ## Claude can do
 
 - **T1** [mobile] Responsive phone version of the app (same site, one codebase, layout below 700 px, `map-dashboard-ui` patterns); Forecasting tab first, then the others. *(12-21)*
@@ -29,11 +31,14 @@ Next number: 44
 
 ## Doing
 
-- T42 (wind + outflow forecast lines on Home): agent working, started 12-22 14:35Z.
+- T1 (phone layout for Explorer and Mechanisms): agent working, started 12-22 14:32Z.
 
 ## Parked
 
 ## Done
+
+- **T44** Quick fixes (12-22 chat): conda/node approvals (added `Bash(C:\code\…\node.exe *)` forms; no more piped test runs); thin white line through the bullseye into the time axis; "I'M OLD" button with glasses beside big capitals, rounder lenses; one circled ✕ at the top right of every popup, bottom Close buttons gone. *(12-22)* → done on dev
+- **T42** Wind (Open-Meteo) and Delta outflow (Forecasting outlook) forecast lines on Home and in I'm Old; limit pauses per covariate. *(12-22)* → done on dev (`js/covforecast.js`)
 
 - **T2** Forecasting on phones: headline first (water level big, other two as rows that open their section), Background and sections fold (Water Level open). Also fixed the red border on the flooding level box. *(12-21)* → done on dev
 
