@@ -197,7 +197,7 @@ function anomalyStatus({ site, cov, anomaly, anomalyOffset, obs, from, to, obsEr
     reason = `${name} has no observed data for this period`;
     detail = ' ' + missingReason(obsError, cdecSnapshot, site.obs.source);
   } else if (!anomalyOffset) reason = `${name} has too few observed readings in the plotted range to set the anomaly’s level (no datum conversion is known)`;
-  else if (!hasValueIn(anomaly, from, to)) reason = `there is no tide prediction for ${name} to compare with for this period`;
+  else if (!hasValueIn(anomaly, from, to)) reason = `there is no tide-only level for ${name} to compare with for this period`;
   const def = cov.def;
   if (def.kind === 'gauge-anomaly') {
     if (reason) {
@@ -564,7 +564,7 @@ export function analyze(o) {
     hasObsSource: !!site.obs,
     obsSource: obsSourceLabel(site),
     obsLabel: site.obs ? `${site.obs.label} (${obsSourceLabel(site)})` : '',
-    predLabel: `NOAA ${site.noaa.station} prediction`,
+    predLabel: `NOAA ${site.noaa.station} tide only`,
     units: (site.obs && site.obs.units) || 'ft',
     // With no observed series the plot shows predictions in their own datum (when aligned
     // "as published"); otherwise values are in the observed datum.

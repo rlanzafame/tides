@@ -328,6 +328,15 @@ async function load(site, s) {
   };
 }
 
+/**
+ * The split for the Home tab: the anomaly and each mechanism (the report's coefficients) over
+ * the 3 days before T and half a tidal cycle after it, as the Mechanisms tab works it out.
+ */
+export async function splitAround(site, T) {
+  const L = await load(site, { t: T, days: 3, coef: 'report', flood: null });
+  return { dec: decompose(L.inp, L.cfg, reportCoefficients(L.cfg)), cfg: L.cfg, errors: L.errors };
+}
+
 function compute(L, s) {
   const { cfg, inp, site } = L;
   let coeffs = reportCoefficients(cfg);

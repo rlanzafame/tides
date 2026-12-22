@@ -50,12 +50,12 @@ export const FORECAST_HASH = '#forecast';
 const NWPS = 'https://api.water.noaa.gov/nwps/v1/gauges/';
 const OPEN_METEO = 'https://api.open-meteo.com/v1/forecast';
 const NWS_API = 'https://api.weather.gov/';
-const MODELS = [
+export const MODELS = [
   { key: 'gfs_seamless', name: 'GFS', long: 'NOAA GFS' },
   { key: 'ecmwf_ifs025', name: 'ECMWF', long: 'ECMWF IFS (0.25°)' },
 ];
 const SF_POINT = { lat: 37.8, lon: -122.4 };
-const TRAVIS_POINT = { lat: 38.26, lon: -121.93 }; // Travis Air Force Base (KSUU), Fairfield
+export const TRAVIS_POINT = { lat: 38.26, lon: -121.93 }; // Travis Air Force Base (KSUU), Fairfield
 const PORT_CHICAGO = '9415144';
 const RIVER_POINTS = [
   { lid: 'FPOC1', name: 'Sacramento River at Freeport', what: 'flow' },
@@ -76,6 +76,23 @@ const status = { level: null, weather: null, rivers: null };
 
 export function isForecastHash(hash = location.hash) {
   return hash === FORECAST_HASH || hash.startsWith(FORECAST_HASH + '?');
+}
+
+/** Callbacks run whenever a part of the forecast loads or fails (used by the Home tab). */
+const listeners = new Set();
+export function onForecast(cb) {
+  listeners.add(cb);
+}
+/** What has loaded so far: the three statuses and the water level and weather data. */
+export function forecastSnapshot() {
+  return { status: { ...status }, level: last.level, weather: last.weather, loadedAt };
+}
+/** Load the forecasts without showing the tab (the Home tab); reloads only stale data. */
+export function loadForecastsFor(h) {
+  host = h;
+  wire();
+  if (!loadedAt || Date.now() - loadedAt > RELOAD_MS) return refresh({ background: true });
+  return Promise.resolve();
 }
 
 /** Show the tab (called by main.js whenever it becomes visible). */
@@ -102,8 +119,8 @@ function wire() {
 }
 
 /** Reload everything and redraw, if the tab is visible. */
-export async function refresh({ force = false } = {}) {
-  if (!host || $('page-forecast').hidden) return;
+export async function refresh({ force = false, background = false } = {}) {
+  if (!host || (!background && $('page-forecast').hidden)) return;
   const token = ++busy;
   loadedAt = Date.now();
   await host.ready;
@@ -285,7 +302,7 @@ const dayLabel = (dn, tz) => fmtDate(dayTime(dn, tz), tz);
 // Status cards at the top
 // ---------------------------------------------------------------------------
 
-const CHIP_TITLES = { level: 'Water level', weather: 'Pacific lows', rivers: 'Reservoirs and rivers' };
+export const CHIP_TITLES = { level: 'Water level', weather: 'Pacific lows', rivers: 'Reservoirs and rivers' };
 
 function renderChips() {
   for (const key of Object.keys(CHIP_TITLES)) {
@@ -297,6 +314,7 @@ function renderChips() {
     head.append(el('span', 'fc-status-title', CHIP_TITLES[key]), s ? chip(lvl) : el('span', 'muted', 'loading…'));
     card.replaceChildren(head, el('p', 'fc-status-text', s ? s.text : ''));
   }
+  for (const cb of listeners) cb();
 }
 
 // ---------------------------------------------------------------------------

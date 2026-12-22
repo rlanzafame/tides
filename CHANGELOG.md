@@ -15,12 +15,13 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 
 ### Added
 
+- Home tab, the new start page, made for a phone first: one plot of the water level at Mallard Island (observed, tide only, CNRFC forecast) above the air pressure at Travis Air Force Base (observed and forecast), 1 day back and 2 ahead. A dashed line and rings mark the time of interest (the latest reading by default; tap or click to move it). A box that stays in view gives the water level, anomaly and barometer there, and "Contributions to anomaly" from the Mechanisms tab's split, which opens that tab. A Level/Anomaly switch, a calendar to show an earlier day from noon, the Forecasting tab's three boxes (each opens its section), and a line from each other tab.
 - `scripts/shot.mjs`: one-command headless Edge screenshot of a page (phone or desktop size) for development.
 
 ### Changed
 
 - Forecasting tab: boxes renamed to "Water Level Forecast" and "Predicted Air Pressure"; the pressure plot also shows the GFS and ECMWF forecasts at Travis Air Force Base, with its lowest forecast pressure in the summary.
-- Wording everywhere: "predicted tide" is now "tide only"; "observed − predicted" is now "non-tidal (observed − tide)"; "Align predictions" is now "Align tide-only curve"; predicted highs and lows are now "high and low tides". NOAA product names (tide predictions, prediction station) are unchanged.
+- Wording everywhere: "predicted tide" is now "tide only"; "observed − predicted" is now "non-tidal (observed − tide)"; "Align predictions" is now "Align tide-only curve"; predicted highs and lows are now "high and low tides". NOAA product names (tide predictions, prediction station) are unchanged. The last few labels saying "prediction" (the high and low tides table title, the tide-only error message, the anomaly's source line) now say "tide only".
 
 ## [1.3.0] - 2026-12-15
 

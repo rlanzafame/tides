@@ -20,8 +20,12 @@ export function plotlyConfig(base) {
 const SLOP = 10; // px a finger may move and still count as a tap
 const TAP_MS = 600;
 
-/** Install the touch handling on a Plotly element (once per element). */
-export function enableTapInspect(plotEl) {
+/**
+ * Install the touch handling on a Plotly element (once per element). With onTap, a tap calls
+ * onTap(x) with the tapped time (the x axis value) instead of showing the values box.
+ */
+export function enableTapInspect(plotEl, { onTap } = {}) {
+  if (onTap) plotEl._onTap = onTap;
   if (plotEl.dataset.touchHandled) return;
   plotEl.dataset.touchHandled = '1';
   let g = null; // the current gesture
@@ -115,6 +119,7 @@ function inspectAt(plotEl, clientX, clientY) {
   }
   const xa = plots[hit].xaxis;
   const xval = xa.p2c(px - xa._offset); // Fx.hover wants a number (ms for a date axis)
+  if (plotEl._onTap) return plotEl._onTap(xval);
   const same = Object.keys(plots).filter((id) => plots[id].xaxis === xa);
   Plotly.Fx.hover(plotEl, { xval }, same);
   showReadout(plotEl);

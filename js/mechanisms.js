@@ -624,3 +624,21 @@ export function windowMeans(dec) {
   out.n = n;
   return out;
 }
+
+/**
+ * The mechanisms that contribute most to the anomaly in a split row (from valuesAt or
+ * highTideBreakdown): each one's share of the summed sizes of all of them, unexplained
+ * included, largest first. The first is always listed; later ones only with at least minShare.
+ * Empty when the split is incomplete.
+ * @returns {{key: string, name: string, value: number, share: number}[]}
+ */
+export function topContributions(row, list = MECHANISMS, { max = 2, minShare = 0.2 } = {}) {
+  if (!row || !Number.isFinite(row.unexplained)) return [];
+  const ms = Array.isArray(list) ? list : mechanismList(list);
+  const parts = ms.filter((m) => Number.isFinite(row[m.key])).map((m) => ({ key: m.key, name: m.label.split(' (')[0], value: row[m.key] }));
+  const total = parts.reduce((s, p) => s + Math.abs(p.value), 0);
+  if (!(total > 0)) return [];
+  for (const p of parts) p.share = Math.abs(p.value) / total;
+  parts.sort((a, b) => b.share - a.share);
+  return parts.filter((p, i) => i === 0 || (i < max && p.share >= minShare));
+}

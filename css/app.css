@@ -633,3 +633,72 @@ dialog.wide { width: min(920px, calc(100vw - 2rem)); }
 .fc-afd summary { cursor: pointer; font-weight: 600; }
 .fc-afd ul { margin: 0.4rem 0; }
 .fc-afd p { margin: 0.2rem 0 0.4rem; }
+
+/* Home tab: one plot made for a phone first, a readout box that stays in view, then the
+   forecast boxes and a line from each other tab. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.home { max-width: 1100px; }
+.home-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem 0.75rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+.home-tools { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; }
+.seg button { border: none; border-radius: 0; min-height: 30px; padding: 0.2rem 0.65rem; font-size: 0.85rem; background: transparent; color: var(--text-secondary); }
+.seg button + button { border-left: 1px solid var(--border-strong); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.home-date { display: inline-flex; align-items: center; gap: 0.3rem; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 0.4rem; min-height: 32px; color: var(--text-secondary); }
+.home-date svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.4; flex: none; }
+.home-date input { border: none; background: transparent; color: var(--text-primary); font: inherit; font-size: 0.85rem; padding: 0.15rem 0; min-width: 0; width: 8.6rem; }
+.home-readout {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px;
+  padding: 0.5rem 0.7rem; margin: 0 0 0.4rem; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
+.home-readout-time { font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 0.25rem; }
+.home-readout-time b { color: var(--text-primary); }
+.home-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.home-stat { min-width: 0; border-left: 3px solid var(--axis); padding-left: 0.45rem; }
+.home-stat.is-level { border-left-color: var(--series-obs); }
+.home-stat.is-anomaly { border-left-color: var(--series-anomaly); }
+.home-stat.is-pressure { border-left-color: var(--series-pressure); }
+.home-stat-label { font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.03em; }
+.home-stat-value { font-size: 1.45rem; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.15; white-space: nowrap; }
+.home-stat-unit { font-size: 0.8rem; font-weight: 500; color: var(--text-secondary); }
+.home-stat-sub { font-size: 0.74rem; color: var(--text-secondary); overflow-wrap: anywhere; }
+.home-contrib { margin: 0.35rem 0 0; font-size: 0.86rem; color: var(--text-secondary); }
+.home-contrib-link { color: inherit; text-decoration: none; }
+.home-contrib-link b { color: var(--text-primary); }
+.home-contrib-link:hover b, .home-contrib-link:focus b { text-decoration: underline; }
+.home-plot { min-height: 380px; }
+.home-plot.is-loading { opacity: 0.55; }
+.home-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 0.6rem; }
+.home-tile { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.6rem 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); color: inherit; text-decoration: none; min-width: 0; }
+.home-tile:hover { background: var(--surface-2); }
+.home-tile span { font-size: 0.86rem; color: var(--text-secondary); }
+@media (max-width: 700px) {
+  .home-hero { padding: 0.75rem 0.6rem; }
+  .home-head h2 { font-size: 1.05rem; }
+  .home-stat-value { font-size: 1.3rem; }
+  .home-stats { gap: 0.35rem; }
+  .home-readout { padding: 0.45rem 0.5rem; }
+}
+@media (max-width: 700px) {
+  /* Five tabs: tighter, and the row scrolls sideways if it still does not fit. */
+  .tabs { overflow-x: auto; scrollbar-width: none; gap: 0; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { padding: 0.45rem 0.55rem; flex: none; }
+}
+@media (max-width: 700px) {
+  /* Home on a phone: the plot comes first, so the header is one line. */
+  body:has(#page-home:not([hidden])) .subtitle { display: none; }
+  body:has(#page-home:not([hidden])) .app-header { padding-block: 0.5rem; }
+  body:has(#page-home:not([hidden])) .brand h1 { font-size: 1.05rem; }
+  body:has(#page-home:not([hidden])) .brand-mark { width: 28px; height: 28px; }
+  .home-head { margin-bottom: 0.35rem; }
+  .home-head .figure-sub { font-size: 0.78rem; }
+  .home-tools { flex-wrap: nowrap; width: 100%; }
+  .home-date input { width: 7.4rem; }
+  .home-stat-sub { font-size: 0.7rem; }
+}
+@media (max-width: 700px) {
+  body:has(#page-home:not([hidden])) .app-header { flex-wrap: nowrap; gap: 0.4rem; }
+  body:has(#page-home:not([hidden])) .header-actions button { padding: 0.2rem 0.45rem; min-height: 30px; font-size: 0.85rem; }
+}

@@ -35,6 +35,7 @@ import { invalidateRecentNoaa } from './data/noaa.js';
 import { latestObserved, loadObserved, loadPredicted, loadCovariate } from './data/load.js';
 import { openCompareDialog, wireCompareDialog } from './compare.js';
 import { showMechanisms, refresh as refreshMechanisms, redrawMechanisms, isMechHash, mechTabHash } from './mechpage.js';
+import { showHome, refresh as refreshHome, redrawHome, homeStale, isHomeHash, HOME_HASH } from './homepage.js';
 import { showForecast, refresh as refreshForecast, redrawForecast, forecastStale, isForecastHash, FORECAST_HASH } from './forecastpage.js';
 
 const $ = (id) => document.getElementById(id);
@@ -729,8 +730,8 @@ function render(m) {
   const headline = buildHeadline(m, zone);
   const bullets = buildStatement(m, zone);
   if (m.predError && !m.predWin.length) {
-    headline.push(' · ', { b: 'tide prediction unavailable' });
-    bullets.unshift([{ b: 'Tide prediction unavailable: ' }, m.predError.message]);
+    headline.push(' · ', { b: 'tide only unavailable' });
+    bullets.unshift([{ b: 'Tide only unavailable: ' }, m.predError.message]);
   }
   renderStatement(headline, bullets);
 
@@ -1019,6 +1020,7 @@ function applyTheme(theme) {
   if (lastModel) drawPlot(lastModel);
   redrawMechanisms();
   redrawForecast();
+  redrawHome();
 }
 
 /** Enter in a dialog's text field submits with its primary button (the first button is Cancel). */
@@ -1072,6 +1074,7 @@ function wireSettings() {
     if (document.documentElement.hasAttribute('data-theme')) return;
     if (lastModel) drawPlot(lastModel);
     redrawForecast();
+    redrawHome();
   });
 }
 
@@ -1158,10 +1161,11 @@ function wireCustomDialog() {
 }
 
 // ---------------------------------------------------------------------------
-// Page tabs (Explorer | Mechanisms | Forecasting | Documentation)
+// Page tabs (Home | Explorer | Mechanisms | Forecasting | Documentation)
 // ---------------------------------------------------------------------------
 
 function currentTab() {
+  if (isHomeHash()) return 'home';
   if (location.hash === '#docs' || location.hash.startsWith('#docs/')) return 'docs';
   if (isForecastHash()) return 'forecast';
   return isMechHash() ? 'mech' : 'explorer';
@@ -1181,6 +1185,15 @@ const mechHost = {
     invalidateRecentCdec();
     invalidateRecentNoaa();
   },
+  openForecast(sectionId) {
+    setTab('forecast');
+    requestAnimationFrame(() => document.getElementById(sectionId).scrollIntoView({ block: 'start' }));
+  },
+  openMech(hash) {
+    history.pushState(null, '', urlForState() + hash);
+    showTab('mech');
+    window.scrollTo(0, 0);
+  },
   setSite(id) {
     if (id === state.siteId || !allSites().some((s) => s.id === id)) return;
     state.siteId = id;
@@ -1196,18 +1209,22 @@ function renderDocsPage() {
 }
 
 function showTab(tab) {
+  const home = tab === 'home';
   const docs = tab === 'docs';
   const mech = tab === 'mech';
   const forecast = tab === 'forecast';
-  $('page-explorer').hidden = docs || mech || forecast;
+  $('page-home').hidden = !home;
+  $('tab-home').setAttribute('aria-selected', String(home));
+  $('page-explorer').hidden = home || docs || mech || forecast;
   $('page-mech').hidden = !mech;
   $('page-forecast').hidden = !forecast;
   $('page-docs').hidden = !docs;
-  $('tab-explorer').setAttribute('aria-selected', String(!docs && !mech && !forecast));
+  $('tab-explorer').setAttribute('aria-selected', String(!home && !docs && !mech && !forecast));
   $('tab-mech').setAttribute('aria-selected', String(mech));
   $('tab-forecast').setAttribute('aria-selected', String(forecast));
   $('tab-docs').setAttribute('aria-selected', String(docs));
-  if (docs) {
+  if (home) showHome(mechHost);
+  else if (docs) {
     renderDocsPage();
     scrollToDocsSection();
   }
@@ -1226,12 +1243,19 @@ function scrollToDocsSection() {
 
 function setTab(tab) {
   if (tab === currentTab()) return showTab(tab);
-  history.pushState(null, '', urlForState() + (tab === 'docs' ? '#docs' : tab === 'mech' ? mechTabHash() : tab === 'forecast' ? FORECAST_HASH : ''));
+  history.pushState(null, '', urlForState() + (tab === 'home' ? HOME_HASH : tab === 'docs' ? '#docs' : tab === 'mech' ? mechTabHash() : tab === 'forecast' ? FORECAST_HASH : ''));
   showTab(tab);
   window.scrollTo(0, 0);
 }
 
 function wireTabs() {
+  $('tab-home').addEventListener('click', () => setTab('home'));
+  for (const a of document.querySelectorAll('[data-home-tab]')) {
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      setTab(a.dataset.homeTab);
+    });
+  }
   $('tab-explorer').addEventListener('click', () => setTab('explorer'));
   $('tab-mech').addEventListener('click', () => setTab('mech'));
   $('tab-forecast').addEventListener('click', () => setTab('forecast'));
@@ -1263,6 +1287,7 @@ function waitForPlotly(timeoutMs = 20000) {
 function autoRefresh() {
   // The Forecasting tab reloads once its data are 30 minutes old.
   if (!document.hidden && forecastStale()) refreshForecast();
+  if (!document.hidden && homeStale()) refreshHome();
   if (!document.hidden && currentTab() === 'mech' && !/[?&](t|end)=/.test(location.hash)) {
     // The Mechanisms tab follows the latest reading unless its time of interest is set.
     invalidateRecentCdec();
@@ -1295,6 +1320,9 @@ async function init() {
   // The documentation contents start closed on narrow screens, where they sit above the text.
   if (matchMedia('(max-width: 900px)').matches) document.querySelector('.docs-toc-box').open = false;
   initStatus();
+  // The bare address opens the Home tab; links with the Explorer's settings but no # still
+  // open the Explorer, as before the Home tab existed.
+  if (!location.hash && !location.search) history.replaceState(null, '', location.pathname + HOME_HASH);
   readUrl();
   if (!state.alignExplicit) state.align = defaultAlign(currentSite());
   buildStaticSelects();

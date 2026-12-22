@@ -32,7 +32,8 @@
   </header>
 
   <nav class="tabs" role="tablist" aria-label="Pages">
-    <button type="button" class="tab" role="tab" id="tab-explorer" aria-controls="page-explorer" aria-selected="true">Explorer</button>
+    <button type="button" class="tab" role="tab" id="tab-home" aria-controls="page-home" aria-selected="true">Home</button>
+    <button type="button" class="tab" role="tab" id="tab-explorer" aria-controls="page-explorer" aria-selected="false">Explorer</button>
     <button type="button" class="tab" role="tab" id="tab-mech" aria-controls="page-mech" aria-selected="false">Mechanisms</button>
     <button type="button" class="tab" role="tab" id="tab-forecast" aria-controls="page-forecast" aria-selected="false">Forecasting</button>
     <button type="button" class="tab" role="tab" id="tab-docs" aria-controls="page-docs" aria-selected="false">Documentation</button>
@@ -44,7 +45,46 @@
     <a href="http://localhost:8080/">http://localhost:8080/</a>.
   </div>
 
-  <main id="page-explorer" role="tabpanel" aria-labelledby="tab-explorer">
+  <main id="page-home" class="home" role="tabpanel" aria-labelledby="tab-home" tabindex="-1">
+    <section class="card home-hero" aria-labelledby="home-title">
+      <div class="home-head">
+        <div>
+          <h2 id="home-title">Van Sickle Island</h2>
+          <p class="figure-sub" id="home-sub">Mallard Island gauge · air pressure at Travis AFB</p>
+        </div>
+        <div class="home-tools">
+          <div class="seg" role="group" aria-label="Water level shown as">
+            <button type="button" data-home-view="level" aria-pressed="true" title="Water level, ft NAVD88">Level</button>
+            <button type="button" data-home-view="anomaly" aria-pressed="false" title="Observed (or forecast) minus tide only">Anomaly</button>
+          </div>
+          <label class="home-date" title="Show an earlier day (from noon)">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="12" rx="2"/><path d="M1.5 6.5h13M5 1v3M11 1v3"/></svg>
+            <span class="visually-hidden">Day</span>
+            <input type="date" id="home-date" aria-label="Show an earlier day">
+          </label>
+          <button type="button" class="ghost" id="home-latest" title="Back to the latest reading" hidden>Latest</button>
+        </div>
+      </div>
+      <div class="home-readout" id="home-readout" aria-live="polite"><p class="muted">Loading…</p></div>
+      <div id="home-plot" class="plot home-plot" role="img" aria-label="Water level at Mallard Island and air pressure at Travis Air Force Base, with the time of interest marked"></div>
+      <p class="hint" data-touch-hint="Tap the plot to read the values at that time · drag sideways to move in time · tap the contributions line to open the Mechanisms tab">Hover over the plot to read values · click to move the dashed line · scroll to zoom in time, drag to move · click the contributions line to open the Mechanisms tab</p>
+    </section>
+
+    <section class="card" aria-labelledby="home-fc-title">
+      <h2 id="home-fc-title">Forecast</h2>
+      <p class="hint" id="home-fc-note" hidden>The forecasts are for the coming days, not the day shown above.</p>
+      <div class="fc-status-grid" id="home-fc"></div>
+    </section>
+
+    <section class="card home-more" aria-label="The other tabs">
+      <a href="?" class="home-tile" data-home-tab="explorer"><b>Explorer ›</b><span id="home-more-explorer">Compare the water level with one tidal cycle earlier.</span></a>
+      <a href="#mech" class="home-tile" data-home-tab="mech"><b>Mechanisms ›</b><span id="home-more-mech">What raises or lowers the water level.</span></a>
+      <a href="#forecast" class="home-tile" data-home-tab="forecast"><b>Forecasting ›</b><span>Water level, Pacific lows, reservoirs and rivers for the coming days.</span></a>
+      <a href="#docs" class="home-tile" data-home-tab="docs"><b>Documentation ›</b><span>How the app works and where the data come from.</span></a>
+    </section>
+  </main>
+
+  <main id="page-explorer" role="tabpanel" aria-labelledby="tab-explorer" hidden>
     <section class="card controls" aria-label="Analysis controls">
       <div class="control-row">
         <label class="field site-field">
@@ -187,7 +227,7 @@
           <p class="table-note">* the extreme falls at a cycle boundary, so the true high or low may lie just outside the cycle.</p>
         </div>
         <div class="card wide">
-          <h2>High and low tides: predicted vs observed</h2>
+          <h2>High and low tides: tide only vs observed</h2>
           <div id="table-events"></div>
         </div>
       </section>
@@ -391,6 +431,7 @@
               <li><a href="#docs/calc-other">Other quantities</a></li>
             </ol>
           </li>
+          <li><a href="#docs/home">Home tab</a></li>
           <li><a href="#docs/mech">Mechanisms tab</a></li>
           <li><a href="#docs/forecast">Forecasting tab</a></li>
           <li><a href="#docs/sites">Sites and their sources</a></li>
@@ -408,8 +449,9 @@
           <li><b>San Francisco Bay sites</b> (San Francisco, Richmond, Alameda, Redwood City): observed water level and predictions both from the same NOAA station, in feet MLLW. These need no CDEC data.</li>
           <li><b>Your own sites</b> (Site → Add a custom site…): any NOAA prediction station, with observed data from NOAA water level at that station, a CDEC sensor, or none.</li>
         </ul>
-        <p>Three tabs share the site and time zone:</p>
+        <p>Four tabs share the site and time zone, after the Home tab:</p>
         <ul>
+          <li><b>Home</b>, the start page: Van Sickle Island at a glance (<a href="#docs/home">details</a>).</li>
           <li><b>Explorer</b>: the comparison above, with a plot, a summary and tables.</li>
           <li><b>Mechanisms</b>: non-tidal (observed − tide) over 3 to 30 days, split into the coastal sea level, the ocean signal through the Golden Gate, air pressure, Delta outflow and the rest (<a href="#docs/mech">details</a>).</li>
           <li><b>Forecasting</b>: the coming days at Van Sickle Island, from river forecasts, Pacific lows and reservoir releases (<a href="#docs/forecast">details</a>).</li>
@@ -571,6 +613,20 @@
           <li><b>High and low tides table</b>: the selected covariates at each tide only time. In the change view, each tide is compared with the same tide one tidal day earlier, whichever comparison point is chosen.</li>
           <li><b>Times</b>: NOAA data are requested in UTC, and CDEC timestamps are Pacific clock time (PST or PDT). The app shows Pacific time, PST all year, or UTC. Across a daylight-saving change, “earlier in the day” compares clock times, and the summary mentions the clock change.</li>
         </ul>
+      </section>
+
+      <section class="card" id="doc-home" aria-labelledby="home-docs-title">
+        <h2 id="home-docs-title">Home tab</h2>
+        <p>The start page, made for a phone first. One plot shows the water level at the Mallard Island gauge (CDEC MAL, ft NAVD88: observed, tide only and the CNRFC forecast) above the air pressure at Travis Air Force Base (mb), from 1 day before the time of interest to 2 days after it. The time after the latest reading is shaded.</p>
+        <ul>
+          <li><b>Time of interest</b>: by default the latest reading, marked by a dashed line and rings on both panels. Tap the plot (or click it on a computer) to move it; on a computer the box also follows the mouse.</li>
+          <li><b>The box above the plot</b> stays in view while you scroll: the time, the water level (observed, or the forecast after the latest reading), the anomaly (observed or forecast − tide only) and the barometer.</li>
+          <li><b>Contributions to anomaly</b>: the one or two mechanisms with the largest share of the anomaly at that time, as the Mechanisms tab splits it (report coefficients, 3 days before the time of interest). A share is that part’s size divided by the summed sizes of all parts, the unexplained part included; a second part is listed only with at least 20%. Tap the line to open the Mechanisms tab at that time. Only for observed readings.</li>
+          <li><b>Level / Anomaly</b> switches the upper panel between the water level and the anomaly.</li>
+          <li><b>Calendar</b>: choose an earlier day to show it from noon. Earlier days have no forecast; <b>Latest</b> goes back.</li>
+          <li><b>Forecast</b>: the Forecasting tab’s three boxes; each opens its section there.</li>
+        </ul>
+        <p>Air pressure at Travis: NWS observations at KSUU (sea-level pressure, hourly) for the past 7 days; for earlier days, Open-Meteo’s model analysis (labelled “model”). The forecast is the mean of the GFS and ECMWF forecasts at Travis (38.26° N 121.93° W). The link <code>#home?t=2026-12-10T20:00Z&amp;view=anomaly</code> opens a day in the anomaly view. Addresses with the Explorer’s settings but no <code>#</code> still open the Explorer.</p>
       </section>
 
       <section class="card" id="doc-mech" aria-labelledby="mech-docs-title">

@@ -171,7 +171,7 @@ const cov = {
     source:
       site.obs.source === 'noaa' && site.obs.station === site.noaa.station
         ? `NOAA ${site.noaa.station}: non-tidal water level (observed − tide)`
-        : `${obsSourceLabel(site)} ${site.obs.source === 'noaa' ? 'water level' : site.obs.label} − NOAA ${site.noaa.station} prediction; ` +
+        : `${obsSourceLabel(site)} ${site.obs.source === 'noaa' ? 'water level' : site.obs.label} − NOAA ${site.noaa.station} tide only; ` +
           (site.datumOffset ? site.datumOffset.label : 'relative to the plotted range (no datum conversion known)'),
     units: 'ft',
     decimals: 2,

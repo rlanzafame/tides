@@ -5,7 +5,7 @@ section you need there instead of the whole codebase. This file adds only what a
 
 ## The app
 
-Plain HTML/JS, no build step, no dependencies (Plotly from a CDN). Tabs: **Explorer**
+Plain HTML/JS, no build step, no dependencies (Plotly from a CDN). Tabs: **Home** (`js/homepage.js`, start page), **Explorer**
 (`js/main.js`), **Mechanisms** (`js/mechpage.js`, `js/mechplot.js`), **Forecasting**
 (`js/forecastpage.js`), **Documentation** (`#docs`, in `index.html` + `js/docs.js`),
 Settings. Calculations live in page-free modules (`tides.js`, `analysis.js`,
