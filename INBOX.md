@@ -4,8 +4,8 @@ Every point from our chats, numbered, so nothing is lost. Managed by `/go` (see 
 Letters: F feedback · I idea · T task · Q question for you. The section an item is in is its status.
 
 Tags: `forecast` `mobile` `refactor` `general`
-Last capture: 2026-12-22T12:15:00Z
-Next number: 46
+Last capture: 2026-12-22T14:45:00Z
+Next number: 48
 
 ## Needs you
 
@@ -22,20 +22,23 @@ Next number: 46
 
 - **Q45** [mobile] Wind and Delta outflow forecasts on Home: outflow data (DTO) is ~2 days behind, so right of the latest reading the outflow panel is all forecast from the last DTO day; the wind forecast (model, 10 m, hourly) can jump where it joins gusty observations. OK? Look: [Home, Delta outflow](https://rlanzafame.github.io/tides/dev/#home?cov=outflow) · [Home, wind](https://rlanzafame.github.io/tides/dev/#home?cov=wind) · `js/covforecast.js` *(12-22)*
 
+- **Q46** [mobile] Review Explorer and Mechanisms on your phone. Mechanisms: fold its long summary list too? High-tide cards are ~10 lines each, long over 14 days: scroll box or fewer rows on phones? Look: [Explorer on /dev/](https://rlanzafame.github.io/tides/dev/) · `js/phonefold.js` *(12-22)*
+
 ## Claude can do
 
-- **T1** [mobile] Responsive phone version of the app (same site, one codebase, layout below 700 px, `map-dashboard-ui` patterns); Forecasting tab first, then the others. *(12-21)*
+- **T47** [general] Opening `#mech` directly in the address bar doesn't switch to the Mechanisms tab (found while screenshotting). Check all tab hashes. *(12-22)*
 - **T4** [forecast] Some minor formatting on the Forecasting tab (now T9–T11). *(12-21)*
 - **T5** [general] Review each round with phone + desktop screenshots in chat first, then on `/dev/` on the phone. *(12-21)*
 - **T6** [refactor] Split the big JS files (`main.js`, `forecastpage.js`, `mechpage.js`) when an area is already being changed; no separate rewrite. *(12-21)*
 
 ## Doing
 
-- T1 (phone layout for Explorer and Mechanisms): agent working, started 12-22 14:32Z.
 
 ## Parked
 
 ## Done
+
+- **T1** Phone layout for Explorer and Mechanisms: settings fold behind "More settings", touch-sized controls, tables as labelled cards, no clipped columns (`js/phonefold.js`). *(12-21)* → done on dev
 
 - **T44** Quick fixes (12-22 chat): conda/node approvals (added `Bash(C:\code\…\node.exe *)` forms; no more piped test runs); thin white line through the bullseye into the time axis; "I'M OLD" button with glasses beside big capitals, rounder lenses; one circled ✕ at the top right of every popup, bottom Close buttons gone. *(12-22)* → done on dev
 - **T42** Wind (Open-Meteo) and Delta outflow (Forecasting outlook) forecast lines on Home and in I'm Old; limit pauses per covariate. *(12-22)* → done on dev (`js/covforecast.js`)
