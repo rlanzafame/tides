@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tide Cycle Explorer</title>
   <meta name="description" content="Compare observed water level (CDEC or NOAA) with NOAA tide predictions over complete tidal cycles.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23257de0'/%3E%3Cpath d='M3 19c3.2 0 3.2-5 6.5-5s3.3 5 6.5 5 3.2-5 6.5-5 3.3 5 6.5 5' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="css/app.css">
   <script>
     // Apply the saved theme before first paint.
@@ -19,7 +20,7 @@
   <a class="skip-link" href="#results">Skip to results</a>
   <header class="app-header">
     <div class="brand">
-      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7"/><path d="M3 19c3.2 0 3.2-5 6.5-5s3.3 5 6.5 5 3.2-5 6.5-5 3.3 5 6.5 5"/></svg>
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7"/><path d="M2.0 9.5L2.9 11.9L3.9 14.6L4.8 17.3L5.7 19.5L6.7 20.9L7.6 21.3L8.5 20.8L9.5 19.4L10.4 17.5L11.3 15.5L12.3 13.9L13.2 12.9L14.1 12.7L15.1 13.5L16.0 15.0L16.9 17.1L17.9 19.4L18.8 21.3L19.7 22.6L20.7 23.0L21.6 22.2L22.5 20.5L23.5 18.0L24.4 15.0L25.3 12.0L26.3 9.6L27.2 7.9L28.1 7.3L29.1 7.9L30.0 9.5"/></svg>
       <div>
         <h1>Tide Cycle Explorer</h1>
         <p class="subtitle" id="site-subtitle">Observed water level vs tide only, cycle by cycle</p>
@@ -380,7 +381,7 @@
         <h2 id="fc-weather-title">Weather: lows over the North Pacific</h2>
         <div id="fc-weather-summary" aria-live="polite"><p class="muted">Loading…</p></div>
         <div id="fc-weather-table"></div>
-        <h3>Predicted Air Pressure</h3>
+        <h3>Air Pressure Forecast</h3>
         <div id="fc-pressure-summary"></div>
         <div id="fc-pressure-plot" class="plot fc-plot fc-plot-small" role="img" aria-label="Observed and forecast air pressure"></div>
         <div id="fc-nws"></div>
@@ -675,7 +676,7 @@
           <li><b>Between the low and California.</b> The highest pressure along the straight line from Van Sickle Island two thirds of the way to the low’s centre (interpolated in the grid), including the pressure at San Francisco itself. “Near the coast” when it lies in the first fifth of the way.</li>
           <li><b>Colour of a low</b>: <span class="lvl lvl-high">High</span> at 960 mb or deeper, <span class="lvl lvl-elevated">Elevated</span> at 980 mb or deeper; one step lower if the highest pressure in between is 1020 mb or more, and one step lower if the low is more than 3,000 km away. Each day shows the low with the highest colour (then the deepest) in either model; the tab’s colour is the highest over the 7 days.</li>
           <li><b>Models agree</b> when their lows on that day are within 8 mb and 1,000 km of each other. Disagreement means the forecast is uncertain.</li>
-          <li><b>Predicted Air Pressure</b>: the forecast from both models at San Francisco and at Travis Air Force Base (Fairfield, 38.26° N 121.93° W), with the observed pressure at NOAA 9415144 Port Chicago. The effect on the water level at Van Sickle Island is the Mechanisms tab’s: −0.009449 m per mb from 1023.9 mb, × 0.89 × 0.98, about 0.027 ft per mb.</li>
+          <li><b>Air Pressure Forecast</b>: the forecast from both models at San Francisco and at Travis Air Force Base (Fairfield, 38.26° N 121.93° W), with the observed pressure at NOAA 9415144 Port Chicago. The effect on the water level at Van Sickle Island is the Mechanisms tab’s: −0.009449 m per mb from 1023.9 mb, × 0.89 × 0.98, about 0.027 ft per mb.</li>
           <li><b>NWS.</b> Active watches, warnings and advisories for the island’s location, and the key messages (or else the synopsis) of the latest forecast discussions from the NWS offices in Sacramento and the San Francisco Bay Area, from <code>api.weather.gov</code>.</li>
         </ul>
 

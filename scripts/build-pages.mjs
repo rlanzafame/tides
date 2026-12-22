@@ -33,7 +33,7 @@ const days = Number(opt('--days', SNAPSHOT_DAYS));
 const withData = !args.includes('--no-data');
 const previous = opt('--previous', '').replace(/\/?$/, '/');
 
-const STATIC_FILES = ['index.html', 'css', 'js'];
+const STATIC_FILES = ['index.html', 'favicon.svg', 'apple-touch-icon.png', 'css', 'js'];
 const TZ = 'America/Los_Angeles'; // CDEC dates for these stations are Pacific clock dates
 const USER_AGENT = 'tide-cycle-explorer/1.0 (static site snapshot)';
 const inActions = !!process.env.GITHUB_ACTIONS;
