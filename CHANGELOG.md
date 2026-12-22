@@ -13,6 +13,10 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 
 ## [Unreleased]
 
+- Explorer on touch screens (tablets, phones): a fixed dashed line in the middle of the plot;
+  a sideways drag slides the plot behind it and the values box shows the values at the line,
+  as on the Home tab. A tap still shows the values at the tapped time.
+
 - Focused View, Anomaly: the Time button leads from a day to its high tides (tide book time
   and level, large) and jumps to the one you pick, instead of to noon.
 

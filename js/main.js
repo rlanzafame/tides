@@ -834,7 +834,7 @@ function drawPlot(m) {
   window.Plotly.react(plotEl, fig.traces, fig.layout, plotConfig());
   if (!plotReady) {
     plotReady = true;
-    enableTapInspect(plotEl);
+    enableTapInspect(plotEl, { centerLine: true }); // touch: fixed centre line, the plot slides behind it
     plotEl.on('plotly_restyle', (ev) => {
       const [update, indices] = ev || [];
       if (!update || !('visible' in update)) return;

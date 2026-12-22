@@ -1126,3 +1126,5 @@ html.old-open, html.old-open body { overflow: hidden; overscroll-behavior: none;
 /* Focused View: high tides of a day (T59): tide book time and level as large as possible. */
 .old-high .old-high-time { font-size: 2.1rem; }
 .old-high .old-high-level { font-size: 1.6rem; font-weight: 800; color: var(--text-primary); }
+/* Touch screens, Explorer plot: the fixed centre line (js/touch.js centerLine). */
+.tap-centerline { position: absolute; width: 0; border-left: 1.5px dashed var(--text-primary); transform: translateX(-0.75px); pointer-events: none; z-index: 2; }
