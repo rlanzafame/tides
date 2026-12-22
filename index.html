@@ -676,11 +676,22 @@
           <li><b>Level / Anomaly</b> switches the upper panel between the water level and the anomaly.</li>
           <li><b>Covariate</b> chooses the lower panel: Barometer (Travis AFB, with the GFS/ECMWF forecast), Delta outflow (CDEC DTO, daily), Wind (Mallard Island) or Coastal anomaly (Monterey, pressure removed, 25 h mean, from the split). One that cannot be loaded is shown greyed out with the reason.</li>
           <li><b>Calendar</b> (icon): choose an earlier day to show it from noon. Earlier days have no forecast; <b>Reset to most recent</b> goes back.</li>
-          <li><b>I’m Old</b> (glasses): opens a larger, simpler view (coming soon).</li>
+          <li><b>I’m Old</b> (glasses, phones only): opens a full-screen, larger and simpler mode, described below.</li>
           <li><b>Anomaly split at each high tide</b>: under the plot, the Mechanisms tab’s bars for each high tide, sliding with the main plot; the boxes above it give the values at the high tide nearest the bullseye.</li>
           <li><b>Forecast</b>: the Forecasting tab’s three boxes; each opens its section there.</li>
         </ul>
         <p>Air pressure at Travis: NWS observations at KSUU (sea-level pressure, hourly) for the past 7 days; for earlier days, Open-Meteo’s model analysis (labelled “model”). The forecast is the mean of the GFS and ECMWF forecasts at Travis (38.26° N 121.93° W). The link <code>#home?t=2026-12-10T20:00Z&amp;view=anomaly&amp;cov=wind</code> opens a day in the anomaly view with wind in the lower panel. Addresses with the Explorer’s settings but no <code>#</code> still open the Explorer.</p>
+        <h3 id="doc-old">I’m Old mode</h3>
+        <p>On a phone held upright, the glasses button opens a full-screen mode with very large type and nothing to scroll (held sideways it asks you to turn the phone upright). The header gives the view’s name and a circled ✕ to leave; the big ← → arrows at the bottom, or a sideways swipe, move between six views. On every view the same two buttons sit under the header: <b>Time</b> (the time of interest; tap to jump to a day from noon, or back to the most recent) and <b>Covariate</b> (tap for the list). The time is shared with every view and with the Home tab.</p>
+        <ol>
+          <li><b>Overview</b>: what is shown and when the latest reading was.</li>
+          <li><b>Water Levels</b>: the Home plot with big axes; slide it sideways to move in time. Tap a value box to show it as large as possible; tap again to close.</li>
+          <li><b>High Tides</b>: the two high tides before and the two after the time: tide book level, the observed (or, in red italics, forecast) level, their difference and the covariate. “N/A” where there is no value. Earlier / Later move by one high tide; Reset goes back to the latest reading.</li>
+          <li><b>Forecast</b>: the three forecast boxes.</li>
+          <li><b>Anomaly</b>: the parts the anomaly is split into at the time, as bars with their size and share (observed readings only).</li>
+          <li><b>Covariates</b>: the chosen covariate alone, sliding like the plot.</li>
+        </ol>
+        <p>On the Home tab on a phone, trying to zoom in (two fingers) shows “Are you having trouble reading this?” with the same button; “No thanks” hides it until the browser is closed.</p>
       </section>
 
       <section class="card" id="doc-mech" aria-labelledby="mech-docs-title">
