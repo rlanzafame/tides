@@ -13,6 +13,10 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 
 ## [Unreleased]
 
+### Added
+
+- `scripts/shot.mjs`: one-command headless Edge screenshot of a page (phone or desktop size) for development.
+
 ### Changed
 
 - Forecasting tab: boxes renamed to "Water Level Forecast" and "Predicted Air Pressure"; the pressure plot also shows the GFS and ECMWF forecasts at Travis Air Force Base, with its lowest forecast pressure in the summary.
