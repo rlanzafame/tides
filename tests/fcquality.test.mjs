@@ -92,6 +92,24 @@ test('matches forecasts to observations, groups them by target and bins them by 
   assert.equal(s[0].L.n, 0);
 });
 
+test('finds the largest error and the longest stretch of misses', async () => {
+  const { stats, missEpisodes } = await import('../js/fcquality.js');
+  const H = 3600e3;
+  const mk = (t, err, lead = 10) => ({ kind: 'H', obsT: t, err, lead, dtMin: 0 });
+  const s = stats([mk(0, 0.1), mk(H, -0.6), mk(2 * H, 0.4)]);
+  assert.equal(s.maxAbs, 0.6);
+  assert.equal(s.worst.err, -0.6);
+  // Targets every 6 h; the latest forecast (shortest lead) counts.
+  const groups = [0.1, -0.4, -0.5, -0.35, 0.2, 0.4].map((e, i) => ({ obsT: i * 6 * H, rows: [mk(i * 6 * H, 0, 40), mk(i * 6 * H, e, 5)] }));
+  const ep = missEpisodes(groups, 0.3);
+  assert.equal(ep.length, 2);
+  assert.equal(ep[0].n, 3);
+  assert.equal(ep[0].hours, 12);
+  assert.equal(ep[0].sign, -1);
+  assert.equal(ep[0].maxErr, -0.5);
+  assert.equal(ep[1].n, 1);
+});
+
 test('builds the Iowa Environmental Mesonet URL', () => {
   assert.equal(
     bulletinUrl('2023-01-02', '2023-01-04'),

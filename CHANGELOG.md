@@ -21,7 +21,9 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
   days by default): height and timing error of each forecast high and low against lead time,
   bias and mean absolute error per lead-time band, points coloured by non-tidal level, Delta
   outflow, pressure or wind, and every bulletin's forecast for one chosen high or low.
-  Calculations in `js/fcquality.js` (tested).
+  Calculations in `js/fcquality.js` (tested). Also the largest single misses (max error per
+  lead band, top five) and the longest stretches when the latest forecast stayed off by a
+  chosen amount.
 
 ## [2.0.0] - 2026-12-22
 

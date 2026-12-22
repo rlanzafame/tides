@@ -135,15 +135,52 @@ export function groupTargets(rows) {
 /** Count, bias (mean error) and mean absolute error of height and timing errors for a set of rows. */
 export function stats(rows) {
   const n = rows.length;
-  if (!n) return { n: 0, bias: NaN, mae: NaN, dtBias: NaN, dtMae: NaN };
+  if (!n) return { n: 0, bias: NaN, mae: NaN, dtBias: NaN, dtMae: NaN, maxAbs: NaN, worst: null };
   let s = 0, a = 0, ds = 0, da = 0;
+  let worst = rows[0];
   for (const r of rows) {
+    if (Math.abs(r.err) > Math.abs(worst.err)) worst = r;
     s += r.err;
     a += Math.abs(r.err);
     ds += r.dtMin;
     da += Math.abs(r.dtMin);
   }
-  return { n, bias: s / n, mae: a / n, dtBias: ds / n, dtMae: da / n };
+  return { n, bias: s / n, mae: a / n, dtBias: ds / n, dtMae: da / n, maxAbs: Math.abs(worst.err), worst };
+}
+
+/**
+ * Stretches when the forecast stayed off: walking through the observed highs and lows in time
+ * and taking for each the latest forecast made for it (shortest lead), a run of consecutive ones
+ * all off by at least `threshold` ft in the same direction. Returns
+ * [{ start, end, hours, n, sign (+1 too high, −1 too low), maxErr, meanErr }], longest first.
+ */
+export function missEpisodes(groups, threshold = 0.3) {
+  const pts = groups
+    .map((g) => {
+      const r = g.rows.reduce((a, b) => (b.lead < a.lead ? b : a));
+      return { t: g.obsT, err: r.err };
+    })
+    .sort((a, b) => a.t - b.t);
+  const out = [];
+  let run = null;
+  const close = () => {
+    if (run) {
+      const errs = run.errs;
+      out.push({ start: run.start, end: run.end, hours: (run.end - run.start) / HOUR, n: errs.length, sign: run.sign, maxErr: errs.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a)), meanErr: errs.reduce((a, b) => a + b, 0) / errs.length });
+    }
+    run = null;
+  };
+  for (const p of pts) {
+    const sign = p.err >= threshold ? 1 : p.err <= -threshold ? -1 : 0;
+    // A gap of more than 14 h (a missing high or low) also ends a run.
+    if (run && (sign !== run.sign || p.t - run.end > 14 * HOUR)) close();
+    if (!sign) continue;
+    if (!run) run = { start: p.t, end: p.t, sign, errs: [] };
+    run.end = p.t;
+    run.errs.push(p.err);
+  }
+  close();
+  return out.sort((a, b) => b.hours - a.hours || Math.abs(b.maxErr) - Math.abs(a.maxErr));
 }
 
 /** Statistics per lead-time bin, for highs and lows apart: [{ bin: [h0, h1], H: stats, L: stats }]. */

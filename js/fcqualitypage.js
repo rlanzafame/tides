@@ -8,7 +8,7 @@ import { loadObserved, loadPredicted, loadCovariate } from './data/load.js';
 import { fetchText } from './data/net.js';
 import { themeColors } from './plot.js';
 import { plotlyConfig, enableTapInspect } from './touch.js';
-import { bulletinUrl, parseBulletins, matchForecasts, groupTargets, statsByLead, stats, LEAD_BINS } from './fcquality.js';
+import { bulletinUrl, parseBulletins, matchForecasts, groupTargets, statsByLead, stats, missEpisodes, LEAD_BINS } from './fcquality.js';
 
 const $ = (id) => document.getElementById(id);
 const PT = 'America/Los_Angeles';
@@ -56,6 +56,7 @@ function wire() {
   $('fc-q-from').value = addDaysToDateString(today, -DEFAULT_DAYS);
   $('fc-q-load').addEventListener('click', () => load());
   $('fc-q-colour').addEventListener('change', () => redrawQuality());
+  $('fc-q-thr').addEventListener('change', () => data && renderMisses());
   $('fc-q-target').addEventListener('change', (e) => {
     target = Number(e.target.value);
     drawHistory();
@@ -161,12 +162,13 @@ function renderQuality() {
     rows.length
       ? `${data.bulletins} bulletins, ${rows.length} forecast highs and lows matched with the observed ones (${data.groups.length} highs and lows). ` +
           `On average the forecast highs were ${ft(hi.bias)} from what happened (mean absolute error ${ft(hi.mae).replace('+', '')}), the lows ${ft(lo.bias)} (${ft(lo.mae).replace('+', '')}); ` +
-          `the times were off by ${Math.round(all.dtMae)} minutes on average. Positive: forecast too high or too late.`
+          `the times were off by ${Math.round(all.dtMae)} minutes on average. The largest miss was ${ft(all.worst.err)} (${all.worst.kind === 'H' ? 'high' : 'low'} of ${fmtDateTime(all.worst.obsT, tz)}, forecast ${Math.round(all.worst.lead)} h ahead). Positive: forecast too high or too late.`
       : 'No forecast highs or lows could be matched with the observed water level for these dates.'
   );
   $('fc-quality-summary').replaceChildren(p);
+  renderMisses();
   // Bins table.
-  const cols = ['Lead time', 'Highs', 'Bias', 'Mean abs. error', 'Timing bias', 'Lows', 'Bias', 'Mean abs. error', 'Timing bias'];
+  const cols = ['Lead time', 'Highs', 'Bias', 'Mean abs. error', 'Max error', 'Timing bias', 'Lows', 'Bias', 'Mean abs. error', 'Max error', 'Timing bias'];
   const t = el('table', 'data-table compact');
   const hr = el('tr');
   cols.forEach((c, i) => {
@@ -183,7 +185,7 @@ function renderQuality() {
     th.scope = 'row';
     tr.append(th);
     for (const [k, s] of [['Highs', b.H], ['Lows', b.L]]) {
-      for (const [i, v] of [String(s.n), ft(s.bias), ft(s.mae).replace('+', ''), mins(s.dtBias)].entries()) {
+      for (const [i, v] of [String(s.n), ft(s.bias), ft(s.mae).replace('+', ''), s.worst ? ft(s.worst.err) : '—', mins(s.dtBias)].entries()) {
         const td = el('td', 'num', s.n || i === 0 ? v : '—');
         td.dataset.label = i === 0 ? `${k} (count)` : `${k}: ${cols[1 + i].toLowerCase()}`;
         tr.append(td);
@@ -194,7 +196,7 @@ function renderQuality() {
   t.append(thead, tbody);
   const wrap = el('div', 'table-wrap');
   wrap.append(t);
-  $('fc-q-table').replaceChildren(wrap, el('p', 'table-note', 'Lead time: from the bulletin’s issue to the forecast time. Bias: mean of forecast − observed; mean abs. error: mean of its size. Observed highs and lows: the highest or lowest of the half-hour mean within 2 hours of the forecast time.'));
+  $('fc-q-table').replaceChildren(wrap, el('p', 'table-note', 'Lead time: from the bulletin’s issue to the forecast time. Bias: mean of forecast − observed; mean abs. error: mean of its size; max error: the largest single miss. Observed highs and lows: the highest or lowest of the half-hour mean within 2 hours of the forecast time.'));
   // Target picker.
   const sel = $('fc-q-target');
   sel.replaceChildren(
@@ -208,6 +210,74 @@ function renderQuality() {
   );
   if (target >= 0) sel.value = String(target);
   redrawQuality();
+}
+
+/** The largest single misses, and the longest stretches when the latest forecasts stayed off. */
+function renderMisses() {
+  const tz = host.tz();
+  const thr = Number($('fc-q-thr').value) || 0.3;
+  const box = $('fc-q-misses');
+  if (!data.rows.length) {
+    box.replaceChildren();
+    return;
+  }
+  const worst = [...data.rows].sort((a, b) => Math.abs(b.err) - Math.abs(a.err));
+  const seen = new Set();
+  const top = [];
+  for (const r of worst) {
+    const g = data.groups.findIndex((x) => x.rows.includes(r));
+    if (seen.has(g)) continue; // one row per high/low
+    seen.add(g);
+    top.push(r);
+    if (top.length === 5) break;
+  }
+  const word = (r) => (r.kind === 'H' ? 'High' : 'Low');
+  const t1 = mkTable(
+    ['High or low', 'Observed', 'Forecast', 'Error', 'Made', 'Issued'],
+    top.map((r) => [`${word(r)} ${fmtDateTime(r.obsT, tz)}`, `${r.obs.toFixed(2)} ft`, `${r.fc.toFixed(2)} ft`, ft(r.err), `${Math.round(r.lead)} h ahead`, fmtDateTime(r.issued, tz)])
+  );
+  const eps = missEpisodes(data.groups, thr).slice(0, 5);
+  const dur = (e) => (e.n === 1 ? 'one high or low' : `${Math.round(e.hours)} h (${e.n} highs and lows)`);
+  const t2 = eps.length
+    ? mkTable(
+        ['From', 'To', 'Lasted', 'Forecast was', 'Largest', 'Mean'],
+        eps.map((e) => [fmtDateTime(e.start, tz), fmtDateTime(e.end, tz), dur(e), e.sign > 0 ? 'too high' : 'too low', ft(e.maxErr), ft(e.meanErr)])
+      )
+    : el('p', 'muted', `The latest forecast was never off by ${thr} ft or more in these dates.`);
+  box.replaceChildren(
+    el('h4', '', 'Largest single misses'),
+    t1,
+    el('h4', '', `Longest stretches with the latest forecast off by ${thr} ft or more`),
+    t2,
+    el('p', 'table-note', 'A stretch: consecutive observed highs and lows whose latest forecast (the bulletin just before) missed by at least the chosen amount in the same direction. Its length runs from the first to the last of them.')
+  );
+}
+
+function mkTable(cols, rows) {
+  const t = el('table', 'data-table compact');
+  const hr = el('tr');
+  cols.forEach((c) => {
+    const th = el('th', '', c);
+    th.scope = 'col';
+    hr.append(th);
+  });
+  const thead = el('thead');
+  thead.append(hr);
+  const tbody = el('tbody');
+  for (const r of rows) {
+    const tr = el('tr');
+    r.forEach((v, i) => {
+      const cell = el(i ? 'td' : 'th', '', v);
+      if (i) cell.dataset.label = cols[i];
+      else cell.scope = 'row';
+      tr.append(cell);
+    });
+    tbody.append(tr);
+  }
+  t.append(thead, tbody);
+  const w = el('div', 'table-wrap');
+  w.append(t);
+  return w;
 }
 
 /** Redraw the plots (theme, resize, colour choice). */
