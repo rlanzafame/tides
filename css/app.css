@@ -687,8 +687,9 @@ dialog.wide { width: min(920px, calc(100vw - 2rem)); }
   .tab { padding: 0.45rem 0.55rem; flex: none; }
 }
 @media (max-width: 700px) {
-  /* Home on a phone: the plot comes first, so the header is one line. */
-  body:has(#page-home:not([hidden])) .subtitle { display: none; }
+  /* Phone: the header is one line (the subtitle wraps to 3 lines, so it is hidden on
+     every tab); on Home it is also smaller because the plot comes first. */
+  .subtitle { display: none; }
   body:has(#page-home:not([hidden])) .app-header { padding-block: 0.5rem; }
   body:has(#page-home:not([hidden])) .brand h1 { font-size: 1.05rem; }
   body:has(#page-home:not([hidden])) .brand-mark { width: 28px; height: 28px; }

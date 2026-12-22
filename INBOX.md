@@ -5,7 +5,7 @@ Letters: F feedback · I idea · T task · Q question for you. The section an it
 
 Tags: `forecast` `mobile` `refactor` `general`
 Last capture: 2026-12-22T12:15:00Z
-Next number: 30
+Next number: 34
 
 ## Needs you
 
@@ -14,7 +14,13 @@ Next number: 30
 - **Q15** [mobile] Review the new Home tab (T14) on the phone and desktop: plot, fixed readout box, contributions line, Level/Anomaly switch, calendar, forecast boxes. Look: [Home on /dev/](https://rlanzafame.github.io/tides/dev/#home) · `js/homepage.js` *(12-22)*
 - **Q16** [mobile] Home choices to confirm: barometer forecast is the GFS/ECMWF mean (one dashed line); a second contribution is listed only at ≥20%; the readout box sticks to the top only while the plot card is on screen. Look: [Home on /dev/](https://rlanzafame.github.io/tides/dev/#home) · no page change needed: answer on the card *(12-22)*
 
+- **Q30** [general] Forced Mobile/Tablet layout runs the app in a centred frame: a browser reload goes back to the first page in it (Share still copies the right link). OK for a dev aid? Look: [dev, Settings → Layout](https://rlanzafame.github.io/tides/dev/) · `js/layout.js` *(12-22)*
+- **Q31** [mobile] Should Share open the phone's share sheet on touch devices instead of copying the link? No page: answer on the card *(12-22)*
+
 ## Claude can do
+
+- **T32** [mobile] On non-Home tabs on phones the header subtitle wraps to 3 lines: hide it as on Home. *(12-22)*
+- **T33** [general] Fix `scripts/shot.mjs` phone shots (Edge won't go below ~500 px wide): use a 390 px iframe or CDP device emulation. *(12-22)*
 
 - **T17** [mobile] Home: "Contributions to anomaly" → "Anomaly"; short cause names ("Coast", "Unexplained", "Barometer") so it fits on one line. *(12-22)*
 - **T18** [mobile] Home plot: bullseye and vertical dashed line stay fixed mid-screen; axes, lines, gridlines slide behind on swipe and the readout box updates. Preload more data than fits. At the forecast end: pause with a small box ("limit of X forecast DD:hh"), a further swipe goes on until "limit of forecast data". Tap elsewhere or the box dismisses. Going back: "loading data" box, then scroll continues once loaded. *(12-22)*
@@ -39,9 +45,13 @@ Next number: 30
 
 ## Doing
 
+- T17–T24 (Home plot and boxes): agent working, started 12-22 13:48Z. T25 ("I'm Old" mode) starts after the sliding plot is in.
+
 ## Parked
 
 ## Done
+
+- **T26–T29** Share/Help/Settings icons, Layout switch in Settings (Auto/Mobile/Tablet/Desktop), phone tabs replaced by big links at the end of Home + "← Home" on each tab, button tabs on tablet, tide favicon, "Air Pressure Forecast". *(12-22)* → done on dev 6112641. Tablet vs desktop before this: only the Docs contents fold below 900 px, and touch changes plot interaction; the new tablet tab style is the first real tablet layout.
 
 - **T14** [mobile] New Home tab, the new start page, with a bit from each tab. Front and centre: an iPhone-first plot of observed + tide-only water level and Travis barometer, including the forecast; water level, barometer and day/hour easy to read. Dashed line / bullseye at the last observed reading by default; a fixed readout box with water level, anomaly and barometer; boxes/icons/colours for the most likely cause of the anomaly (from the Mechanisms bar chart), clicking jumps to Mechanisms. Small calendar to jump to a prior day (noon default); small toggle absolute ↔ anomaly. Below: the 3 forecast boxes, each linking to its section on Forecasting. iPad/desktop same but bigger; desktop may use hover and a different scroll. Ask questions up front, then work overnight. *(12-22)* → done on dev. Answers: window 1 day back / 2 ahead; no colours for the cause, use the text "Contributions to anomaly: A (xx%), B (xx%)" with only the top 1–2; Home first, other tabs kept, old #links still work. T13 applies only to labels users see (code names and the forecast box titles stay).
 - **T13** [general] Replace the word "prediction" with "tide only" (for the astronomical tide series). *(12-22)* → done on dev
