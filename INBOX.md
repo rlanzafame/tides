@@ -26,7 +26,6 @@ Next number: 48
 
 ## Claude can do
 
-- **T47** [general] Opening `#mech` directly in the address bar doesn't switch to the Mechanisms tab (found while screenshotting). Check all tab hashes. *(12-22)*
 - **T4** [forecast] Some minor formatting on the Forecasting tab (now T9–T11). *(12-21)*
 - **T5** [general] Review each round with phone + desktop screenshots in chat first, then on `/dev/` on the phone. *(12-21)*
 - **T6** [refactor] Split the big JS files (`main.js`, `forecastpage.js`, `mechpage.js`) when an area is already being changed; no separate rewrite. *(12-21)*
@@ -37,6 +36,8 @@ Next number: 48
 ## Parked
 
 ## Done
+
+- **T47** `#mech` didn't open Mechanisms. *(12-22)* → not a bug: the tab's hash is `#mechanisms`; `#mech` was a wrong guess in a screenshot script.
 
 - **T1** Phone layout for Explorer and Mechanisms: settings fold behind "More settings", touch-sized controls, tables as labelled cards, no clipped columns (`js/phonefold.js`). *(12-21)* → done on dev
 
