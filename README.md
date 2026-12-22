@@ -158,6 +158,8 @@ The calculations are in modules without page code, so they can be tested: `js/ti
 `js/analysis.js`, `js/mechanisms.js`, `js/forecast.js` and others. User-facing explanations
 go in the Documentation tab (in `index.html`), not here.
 
+Feedback: write it in `feedback.md`; it is processed into `INBOX.md` and then cleared.
+
 ### Branches
 
 - **`dev`**: work in progress. Push it to see it at `/dev/` on the published site (see
