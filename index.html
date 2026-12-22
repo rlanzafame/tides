@@ -726,7 +726,7 @@
 
         <h3 id="doc-forecast-level">1. Water level</h3>
         <ul>
-          <li><b>Forecast.</b> The NWS California Nevada River Forecast Center (CNRFC) forecasts the water level at Mallard Island (forecast point MLIC1) hourly, about 5 days ahead, usually once a day. It is the same gauge as CDEC MAL, in ft NAVD88. The forecast includes the tide, the river flows CNRFC forecasts (including the reservoir releases it expects), and its own view of the weather. It is read from the NWS National Water Prediction Service (<code>api.water.noaa.gov/nwps</code>).</li>
+          <li><b>Forecast.</b> The NWS California Nevada River Forecast Center (CNRFC) forecasts the water level at Mallard Island (forecast point MLIC1) hourly, about 5 days ahead, two to four times a day. It is the same gauge as CDEC MAL, in ft NAVD88. The forecast includes the tide, the river flows CNRFC forecasts (including the reservoir releases it expects), and its own view of the weather. It is read from the NWS National Water Prediction Service (<code>api.water.noaa.gov/nwps</code>).</li>
           <li><b>Tide only.</b> NOAA’s astronomical tide for 9415112 Mallard Island, converted to NAVD88 as in the Explorer (+1.34 ft, estimated).</li>
           <li><b>Non-tidal part</b> = CNRFC forecast − tide only. The tab compares its mean over the forecast with the observed non-tidal level over the past 25 hours.</li>
           <li><b>High waters.</b> For each high water of the tide only in the forecast period, the highest forecast value within 1.5 hours of it.</li>
@@ -734,6 +734,14 @@
           <li><b>Colour</b>: <span class="lvl lvl-high">High</span> when the forecast peak reaches the flooding level; <span class="lvl lvl-elevated">Elevated</span> within 0.5 ft below it; otherwise <span class="lvl lvl-low">Low</span>.</li>
           <li>NOAA’s San Francisco Bay Operational Forecast System (SFBOFS) is linked as a second, independent forecast; it is not read by the app.</li>
         </ul>
+        <h3 id="doc-forecast-quality">How good is the water level forecast? (planned)</h3>
+        <p>To judge the forecast, we need the forecasts made <em>before</em> a moment, not only the latest one: for a high tide on Friday, what did Monday’s, Tuesday’s … Thursday’s forecasts say, and how far off were they? CNRFC and the NWS service publish only the latest hourly forecast as data. Past forecasts survive in three places:</p>
+        <ul>
+          <li><b>Delta Tide Forecast bulletin</b> (text product RVFSAC): the forecast times and heights of the highs and lows at Mallard Island, about 2.5 days ahead, one to three times a day. It is archived from 2010 by CNRFC, and from at least 2015 by the <a href="https://mesonet.agron.iastate.edu/wx/afos/" target="_blank" rel="noopener">Iowa Environmental Mesonet</a>, which a web page can read directly.</li>
+          <li><b>CNRFC forecast verification plots</b> (<a href="https://www.cnrfc.noaa.gov/histRVFinterface_loop.php" target="_blank" rel="noopener">historical forecast viewer</a>): every forecast since 2003, with the full 5-day hourly curve, but only as images.</li>
+          <li><b>Our own archive</b>: saving each new forecast as it is issued. This only covers the time since saving began.</li>
+        </ul>
+        <p><b>Short term</b>: compare the bulletin highs and lows with the observed water level, as forecast error against lead time (0–2.5 days), and start saving every new hourly forecast. <b>Long term</b>: the full 5-day forecasts since 2003, either digitized from the verification plots (tested on the January 2023 storm: within about 0.1 ft of the gauge) or obtained from CNRFC as data. With them, the forecast error can be set against the mechanisms in the Mechanisms tab (river outflow, air pressure, wind, spring–neap tide) to see when the forecast does well and when it does not.</p>
 
         <h3 id="doc-forecast-weather">2. Weather: lows over the North Pacific</h3>
         <p>A deep low moving in from the Gulf of Alaska raises the water level directly (lower air pressure, about 1 cm per mb), drives wind and waves, and often brings an atmospheric river and with it high river flows. A ridge of high pressure between California and the low often steers it north or holds it off.</p>

@@ -5,7 +5,7 @@ Letters: F feedback · I idea · T task · Q question for you. The section an it
 
 Tags: `forecast` `mobile` `refactor` `general`
 Last capture: 2026-12-22T14:45:00Z
-Next number: 49
+Next number: 55
 
 ## Needs you
 
@@ -24,7 +24,13 @@ Next number: 49
 
 - **Q46** [mobile] Review Explorer and Mechanisms on your phone. Mechanisms: fold its long summary list too? High-tide cards are ~10 lines each, long over 14 days: scroll box or fewer rows on phones? Look: [Explorer on /dev/](https://rlanzafame.github.io/tides/dev/) · `js/phonefold.js` *(12-22)*
 
+- **Q52** [forecast] Email CNRFC (cnrfc.webmaster@noaa.gov) asking for archived MLIC1 forecast values (the database behind their historical forecast viewer, since 2003). Their archive folders block automated listing (403). The package's `README.md` (see T51) can go with it. *(12-22)*
+
 ## Claude can do
+
+- **T54** [forecast] **Check on or after 2027-01-12** (3 weeks after I49 started): is the forecast archive working? Look at the repo's Actions runs (failures, skipped/delayed schedules) and `data/issuances.csv`: issuances per day per point vs the expected 2–4, gaps longer than ~12 h, missed forecasts (compare MLIC1 with RVFSAC bulletin times on Iowa State), repo growth vs ~5 MB/month. Then revise: check frequency, points, storage (e.g. drop repeated observed rows or zip by month), and report to the user. *(12-22)*
+
+- **I50** [forecast] Forecast skill view from the text bulletins: the Delta Tide Forecast (RVFSAC) lists MLIC1 high/low times and heights about 2.5 days ahead. Iowa State mirror with CORS, back to at least 2015: `mesonet.agron.iastate.edu/cgi-bin/afos/retrieve.py?pil=RVFSAC&sdate=…&edate=…&fmt=text`. Line up every bulletin for a target high/low → error vs lead time, then compare with the mechanisms. *(12-22)*
 
 - **T4** [forecast] Some minor formatting on the Forecasting tab (now T9–T11). *(12-21)*
 - **T5** [general] Review each round with phone + desktop screenshots in chat first, then on `/dev/` on the phone. *(12-21)*
@@ -32,10 +38,14 @@ Next number: 49
 
 ## Doing
 
-
 ## Parked
 
+- **T51** [forecast] Outsourced: digitize CNRFC forecast verification plots (MLIC1, since 2003). Images: `https://www.cnrfc.noaa.gov/archive2/YYYY/Mon/RVFverification/MLIC1.MMDDYYYY.CC_rvf.png`. Everything (scripts, README, pilot sample) is in `C:\code\rlanzafame\tides-data\cnrfc-rvf-package.zip`; not in the repo. Pilot CSV kept for app work: `C:\code\rlanzafame\tides-data\cnrfc-rvf\MLIC1\csv\`. Running in Claude Duet since 12-22 (Q53 done: package sent); the user will share the CSVs when ready. *(12-22)*
+  Pilot done 12-22: 33 plots (3–4 issuances a day, posted ~1–2 AM, 7–9 AM, 1–2 PM, 7–8 PM PST; the middle tick = posting hour), all digitized (~95 forecast + ~190 observed points each). Blue line vs CDEC MAL gauge: median +0.01 ft, rms 0.12 ft after a 10-min time shift (0.15 unshifted). Forecast vs RVFSAC bulletin highs/lows: −0.42 ft mean, ±25 min, but the bulletin comes out ~2 h after the plot's forecast, so that gap is mostly product difference, not digitizing. Next: a winter's worth; teach any new hour digits (`--learn … --hour 11AM`); check the 10-min shift.
+
 ## Done
+
+- **I49** Own forecast archive: repo [rlanzafame/tides-forecast-archive](https://github.com/rlanzafame/tides-forecast-archive) (public), hourly Action saves each new CNRFC issuance for MLIC1, ATIC1, RVBC1, FPOC1, VNSC1, LSBC1 to `data/<ID>/<YYYY>/<ID>_<issued UTC>Z.csv` + `data/issuances.csv`; readable by the app from raw.githubusercontent.com. ~5 MB/month. *(12-22)* → running since 12-22 (first test run green)
 
 - **T48** Quick fixes (12-22, 2nd batch): full-height white bullseye line; Home readout boxes don't shift while sliding; I'm Old: values-only Time/Covariate buttons (bigger), inline value buttons on Overview, "Hey old man, you are…", arrows never dimmed. *(12-22)* → done on dev
 

@@ -13,6 +13,10 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 
 ## [Unreleased]
 
+- Documentation, Forecasting: how the water level forecast's quality will be judged
+  (archived CNRFC forecasts: text bulletins, verification plots, our own archive; short- and
+  long-term plan). MLIC1 is forecast two to four times a day, not once.
+
 ## [2.0.0] - 2026-12-22
 
 A major version because the app now opens on the new Home tab instead of the Explorer, and on
