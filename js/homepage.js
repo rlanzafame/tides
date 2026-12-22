@@ -822,7 +822,7 @@ function draw(start) {
   const sc = cv.scale || 1;
   const gap = s.cov === 'outflow' ? 3 * DAY : 2 * HOUR;
   tr.push(line(cv.name, xyOf(cs.obs, tz, t0, t1, (v) => v * sc, gap), covColor(s.cov), { yaxis: 'y2', width: 2, shape: cs.step ? 'hv' : 'linear' }));
-  if (cs.fc) tr.push(line(`${cv.name} forecast`, xyOf(cs.fc, tz, t0, t1, (v) => v * sc), covColor(s.cov), { yaxis: 'y2', dash: 'dash', shape: cs.step ? 'hv' : 'linear' }));
+  if (cs.fc) tr.push(line(`${cv.name} forecast`, xyOf(cs.fc, tz, t0, t1, (v) => v * sc, gap), covColor(s.cov), { yaxis: 'y2', dash: 'dash', shape: cs.step ? 'hv' : 'linear' }));
 
   const shapes = [];
   // After the last reading: shaded as the future.
