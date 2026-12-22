@@ -54,7 +54,9 @@ export function createSlidePlot(node, o) {
   overlay.setAttribute('aria-hidden', 'true');
   const vline = document.createElement('div');
   vline.className = 'slide-vline';
-  overlay.append(vline);
+  const axisline = document.createElement('div'); // thin white line into the time axis labels
+  axisline.className = 'slide-axisline';
+  overlay.append(vline, axisline);
   const note = document.createElement('button');
   note.type = 'button';
   note.className = 'slide-note';
@@ -87,6 +89,9 @@ export function createSlidePlot(node, o) {
     vline.style.left = `${x}px`;
     vline.style.top = `${top}px`;
     vline.style.height = `${Math.max(0, bottom - top)}px`;
+    axisline.style.left = `${x}px`;
+    axisline.style.top = `${bottom - 6}px`;
+    axisline.style.height = '14px';
     for (const r of overlay.querySelectorAll('.slide-ring')) r.remove();
     const marks = o.markers ? o.markers(sp.center) : [];
     for (const m of marks) {

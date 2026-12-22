@@ -40,6 +40,9 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 - Home plot on a computer: a plain mouse wheel scrolls the page; Shift + wheel, a sideways trackpad swipe or dragging slides the plot.
 - Share opens the phone's share sheet on touch devices; on a computer it still copies the link.
 - Forecasting: the flooding level box no longer shows a red "invalid" border at 7.84 ft (it accepted steps of 0.05 ft only).
+- Home plot: a thin white line through each bullseye and into the time axis, to read the time off the axis.
+- "I'M OLD" button: glasses next to large capital words; rounder lenses.
+- Every popup (Settings, Home details, covariate, comparison point, custom site) closes with the same circled ✕ at the top right, which stays in view while the popup scrolls; the bottom "Close" buttons are gone.
 - Sideways phone on Home: the app header is hidden too, so the plot's time axis is on screen from the start.
 - `scripts/shot.mjs` uses device emulation, so phone shots are laid out at 390 px (headless Edge would not go below about 500 px); new sizes `land` and `tablet`.
 - Home: "Contributions to anomaly" is now "Anomaly" with short cause names (Coast, Ocean, Barometer, Outflow, Unexplained), on one line on a phone (T17).

@@ -582,6 +582,29 @@ function wireControls() {
   $('btn-csv').addEventListener('click', downloadCsv);
   wireSettings();
   wireCustomDialog();
+  addDialogCloseX();
+}
+
+/** Every popup gets the same close button: a circled ✕ at the top right, so there is
+ *  no need to scroll to close it. Bottom buttons that only closed are hidden. */
+function addDialogCloseX() {
+  for (const d of document.querySelectorAll('dialog')) {
+    if (d.querySelector(':scope > .dialog-x')) continue;
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'dialog-x';
+    x.setAttribute('aria-label', 'Close');
+    x.title = 'Close';
+    x.textContent = '✕';
+    x.addEventListener('click', () => d.close('cancel'));
+    d.prepend(x);
+    for (const b of d.querySelectorAll('.dialog-actions button')) {
+      if (b.textContent.trim() === 'Close') b.hidden = true;
+    }
+    for (const a of d.querySelectorAll('.dialog-actions')) {
+      if (![...a.children].some((c) => !c.hidden)) a.hidden = true;
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
