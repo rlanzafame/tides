@@ -502,7 +502,7 @@ function anomaly() {
   const wrap = el('div', 'old-view');
   const r = H.readout(t);
   const top = el('p', 'old-lead');
-  top.append('Anomaly ', el('b', 'old-huge-inline', `${oldSigned(r.anomaly)} ft`), ` at ${oldShort(t, tz())}, made up of:`);
+  top.append('Anomaly ', el('b', 'old-huge-inline', `${oldSigned(r.anomalyRaw ?? r.anomaly)} ft`), ` at ${oldShort(t, tz())}, made up of:`);
   wrap.append(top);
   const s = H.splitAt(t);
   if (!s.row) {
