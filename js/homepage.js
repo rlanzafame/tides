@@ -28,6 +28,7 @@ import { createSlidePlot } from './slideplot.js';
 import { classifyEvents, phaseAt } from './tides.js';
 import { compareMapper, clampCycles, cyclesForLag, MAX_CYCLES, shiftedSeries, ddhhmm, RD_VIEWS, nextView, readoutDiff } from './cyclecompare.js';
 import { loadWindForecast, loadOutflowInflows, joinAtLastObs, outflowForecastSeries } from './covforecast.js';
+import { anomalyAt, anomalySeries, getAveraging, setAveraging, onAveragingChange, averagingPicker, avgInfo, DEFAULT_AVG } from './smoothing.js';
 
 export const HOME_HASH = '#home';
 const TRAVIS_STATION = 'KSUU'; // NWS observations at Travis Air Force Base
@@ -70,6 +71,19 @@ export function isFocusHash(hash = location.hash) {
   return hash === '#focus' || hash.startsWith('#focus?');
 }
 
+/**
+ * readoutAt with the anomaly ΔH averaged by the shared setting (js/smoothing.js): the same filter
+ * at t and at t−Δt, so ΔH Δt is the difference of two averaged values. anomalyRaw keeps the
+ * unaveraged value.
+ */
+function readAt(t, d) {
+  const r = readoutAt(t, d);
+  const mode = getAveraging();
+  if (mode === 'raw' || !r.levelKind) return { ...r, anomalyRaw: r.anomaly };
+  const a = r.levelKind === 'observed' ? anomalyAt(d.obs, d.tide, t, mode) : anomalyAt(d.fc, d.tide, t, mode, 90 * MINUTE);
+  return { ...r, anomaly: a, anomalyRaw: r.anomaly };
+}
+
 function readState() {
   const q = new URLSearchParams(isHomeHash() ? location.hash.slice(HOME_HASH.length + 1) : '');
   const t = q.get('t') ? Date.parse(q.get('t')) : NaN;
@@ -94,6 +108,7 @@ export function homeHash(s = readState()) {
   if (s.view === 'anomaly') q.set('view', 'anomaly');
   if (s.cov && s.cov !== 'pressure') q.set('cov', s.cov);
   if (s.dt) q.set('dt', s.dt.n > 1 ? `phase${s.dt.n}` : 'phase');
+  if (getAveraging() !== DEFAULT_AVG) q.set('avg', getAveraging());
   const qs = q.toString().replace(/%3A/gi, ':');
   return HOME_HASH + (qs ? '?' + qs : '');
 }
@@ -109,6 +124,9 @@ function writeState(s) {
 /** Show the tab (called by main.js whenever it becomes visible). */
 export function showHome(h) {
   host = h;
+  // A link's averaging (avg=raw|ema1|ema3|mean25) becomes the shared setting.
+  const avgQ = isHomeHash() ? new URLSearchParams(location.hash.slice(HOME_HASH.length + 1)).get('avg') : null;
+  if (avgQ) setAveraging(avgQ);
   wire();
   const s = readState();
   syncControls(s);
@@ -131,6 +149,14 @@ const key = (s) => String(s.t);
 function wire() {
   if (wired) return;
   wired = true;
+  // Averaging of ΔH: a compact picker next to the H/ΔH button; shared with the Explorer,
+  // Focused View and Settings. A change redraws and updates the link.
+  $('home-dh').after(averagingPicker({ id: 'home-avg', className: 'home-btn home-avg' }));
+  onAveragingChange(() => {
+    if ($('page-home').hidden) return;
+    writeState(readState());
+    if (D) draw();
+  });
   // H ↔ ΔH: one button toggles the upper panel between the water level and the anomaly.
   $('home-dh').addEventListener('click', () => {
     const cur = readState();
@@ -632,11 +658,15 @@ function stat(label, value, unit, sub, cls = '') {
 
 const centre = () => (mainSp && Number.isFinite(mainSp.center) ? mainSp.center : D ? D.T : NaN);
 
+/** ", 1 h avg" etc. after an anomaly label, nothing when raw. */
+const avgTag = () => (getAveraging() === 'raw' ? '' : `, ${avgInfo(getAveraging()).short} ${getAveraging() === 'mean25' ? 'mean' : 'avg'}`);
+const anomSub = (r) => (r.levelKind === 'forecast' ? 'forecast − tide' : 'obs − tide') + avgTag();
+
 function renderReadout(t = centre()) {
   const box = $('home-readout');
   if (!D || !Number.isFinite(t)) return;
   const tz = host.tz();
-  const r = readoutAt(t, { ...D, fc: D.live ? D.fc : null });
+  const r = readAt(t, { ...D, fc: D.live ? D.fc : null });
   const which =
     Math.abs(t - D.lastObs) < 10 * MINUTE ? 'latest reading' : r.levelKind === 'forecast' ? 'forecast' : r.levelKind === 'observed' ? 'observed' : t > D.lastObs ? 'tide only' : 'no reading';
   const s = readState();
@@ -654,7 +684,7 @@ function renderReadout(t = centre()) {
     head.append(el('b', '', hmDate(c.tc, tz)), ` · t−Δt, Δt ${ddhhmm(t - c.tc)}`);
     stats.append(
       stat('H @ t−Δt', f2(rc.level), ' ft', `tide only ${f2(rc.tide)}`, 'is-level'),
-      stat('ΔH @ t−Δt', sf2(rc.anomaly), ' ft', rc.levelKind === 'forecast' ? 'forecast − tide' : 'obs − tide', 'is-anomaly'),
+      stat('ΔH @ t−Δt', sf2(rc.anomaly), ' ft', anomSub(rc), 'is-anomaly'),
       stat(cv.name, cvFmt(c.cov.v), unit, `${cv.sub} @ t−Δt`, `is-cov is-${cv.color}`),
     );
   } else if (view === 'd') {
@@ -662,14 +692,14 @@ function renderReadout(t = centre()) {
     head.append(el('b', '', `Δt ${ddhhmm(t - c.tc)}`), ' · change, t minus t−Δt');
     stats.append(
       stat('Change in H', sf2(d.level), ' ft', `tide only ${sf2(d.tide)}`, 'is-level'),
-      stat('ΔH Δt', sf2(d.anomaly), ' ft', 'ΔH @ t − ΔH @ t−Δt', 'is-anomaly'),
+      stat('ΔH Δt', sf2(d.anomaly), ' ft', `ΔH @ t − ΔH @ t−Δt${avgTag()}`, 'is-anomaly'),
       stat(`Change, ${cv.name.toLowerCase()}`, cvFmt(d.cov, true), unit, cv.sub, `is-cov is-${cv.color}`),
     );
   } else {
     head.append(el('b', '', hmDate(t, tz)), ` · ${which}`);
     stats.append(
       stat(c ? 'H @ t' : 'Water level H', f2(r.level), ' ft', `tide only ${f2(r.tide)}`, 'is-level'),
-      stat(c ? 'ΔH @ t' : 'Anomaly ΔH', sf2(r.anomaly), ' ft', r.levelKind === 'forecast' ? 'forecast − tide' : 'obs − tide', 'is-anomaly'),
+      stat(c ? 'ΔH @ t' : 'Anomaly ΔH', sf2(r.anomaly), ' ft', anomSub(r), 'is-anomaly'),
       stat(cv.name, cvFmt(ca.v), unit, `${cv.sub}${ca.kind === 'forecast' ? ', fc' : k === 'pressure' && ca.kind && D.pModel ? ', model' : ''}`, `is-cov is-${cv.color}`),
     );
   }
@@ -796,7 +826,7 @@ function cmpAt(t, s = readState()) {
   const m = cmpMapper(s);
   if (!m || !Number.isFinite(t)) return null;
   const tc = m.back(t);
-  return { tc, r: readoutAt(tc, { ...D, fc: D.live ? D.fc : null }), cov: covAt(s.cov, tc) };
+  return { tc, r: readAt(tc, { ...D, fc: D.live ? D.fc : null }), cov: covAt(s.cov, tc) };
 }
 
 function wireCompare() {
@@ -989,7 +1019,7 @@ function mainMarkers(t) {
   if (!D) return [];
   const c = themeColors();
   const anom = readState().view === 'anomaly';
-  const r = readoutAt(t, { ...D, fc: D.live ? D.fc : null });
+  const r = readAt(t, { ...D, fc: D.live ? D.fc : null });
   const k = readState().cov;
   const ca = covAt(k, t);
   const v = ca.v * (COV[k].scale || 1);
@@ -1068,8 +1098,11 @@ function draw(start) {
   // Tide only up to the end of the data shown (the forecast), not 10 days ahead.
   const tideTo = D.live ? Math.max(D.lastObs, fcEnd || 0, lastT(covSeries(s.cov).fc) || 0, D.T + DAY) : t1;
   if (anom) {
-    tr.push(line('Anomaly, observed', xyOf(minusTide(D.obs, D.tide), tz, t0, t1), c.anomaly, { width: 2.4 }));
-    if (D.live && D.fc) tr.push(line('Anomaly, forecast', xyOf(minusTide(D.fc, D.tide, 90 * MINUTE), tz, t0, t1), c.anomaly, { dash: 'dash' }));
+    // Averaged ΔH over a faint raw line (the raw line only when averaging is on).
+    const mode = getAveraging();
+    if (mode !== 'raw') tr.push({ ...line('Anomaly, raw', xyOf(minusTide(D.obs, D.tide), tz, t0, t1), c.anomaly, { width: 1 }), opacity: 0.3 });
+    tr.push(line(`Anomaly, observed (${avgInfo(mode).label})`, xyOf(anomalySeries(D.obs, D.tide, mode), tz, t0, t1), c.anomaly, { width: 2.4 }));
+    if (D.live && D.fc) tr.push(line('Anomaly, forecast', xyOf(anomalySeries(D.fc, D.tide, mode, 90 * MINUTE), tz, t0, t1), c.anomaly, { dash: 'dash' }));
   } else {
     tr.push(line('Tide only', xyOf(D.tide, tz, t0, tideTo), c.pred, { width: 1.5 }));
     tr.push(line('Observed', xyOf(D.obs, tz, t0, t1), c.obs, { width: 2.6 }));
@@ -1087,7 +1120,7 @@ function draw(start) {
     const cEnd = o.ahead ? tideTo : Number.isFinite(D.lastObs) ? D.lastObs : D.obsEnd;
     const back = (t) => m.back(t);
     if (anom) {
-      if (o.obs) tr.push(line('ΔH @ t−Δt', xyOf(shiftedSeries(minusTide(D.obs, D.tide), back, t0, cEnd), tz, t0, cEnd, undefined, HOUR), c.anomaly, { dash: 'dot', width: 2 }));
+      if (o.obs) tr.push(line('ΔH @ t−Δt', xyOf(shiftedSeries(anomalySeries(D.obs, D.tide), back, t0, cEnd), tz, t0, cEnd, undefined, HOUR), c.anomaly, { dash: 'dot', width: 2 }));
     } else {
       if (o.tide) tr.push(line('Tide only @ t−Δt', xyOf(shiftedSeries(D.tide, back, t0, cEnd), tz, t0, cEnd, undefined, HOUR), c.pred, { dash: 'dashdot', width: 1.5 }));
       if (o.obs) tr.push(line('Observed @ t−Δt', xyOf(shiftedSeries(D.obs, back, t0, cEnd), tz, t0, cEnd, undefined, HOUR), c.obs, { dash: 'dot', width: 2 }));
@@ -1238,7 +1271,7 @@ export const homeApi = {
   fromAxis,
   splitAt,
   short: SHORT,
-  readout: (t) => (D ? readoutAt(t, { ...D, fc: D.live ? D.fc : null }) : null),
+  readout: (t) => (D ? readAt(t, { ...D, fc: D.live ? D.fc : null }) : null),
   /** Move Home's time of interest (no event back). */
   setCentre(t) {
     if (!mainSp || !Number.isFinite(t)) return;
@@ -1274,7 +1307,7 @@ export const homeApi = {
     const m = cmpMapper(s.dt ? s : { ...s, dt: { kind: 'phase', n: 1 } });
     if (!m) return null;
     const C = m.back(t);
-    const at = (x) => readoutAt(x, { ...D, fc: null });
+    const at = (x) => readAt(x, { ...D, fc: null });
     const a = at(t);
     const b = at(C);
     const obs = (r) => (r.levelKind === 'observed' ? r.level : NaN);

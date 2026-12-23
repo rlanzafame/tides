@@ -249,6 +249,10 @@
           <select id="view-select"></select>
         </label>
         <label class="field">
+          <span class="field-label">ΔH averaging</span>
+          <span id="avg-slot"></span>
+        </label>
+        <label class="field">
           <span class="field-label">Align tide-only curve</span>
           <select id="align-select"></select>
         </label>
@@ -585,6 +589,7 @@
           <li><b>ΔH Δt</b> = ΔH @ t − ΔH @ t−Δt: how much the anomaly changed between them. Negative means the water is running less far above the tide book than at the comparison point.</li>
           <li><b>Δt</b>: the time from the comparison point to the time of interest.</li>
         </ul>
+        <p id="doc-use-averaging"><b>Averaging of ΔH.</b> The raw anomaly wobbles by a few tenths of a foot over 6–12 h (lows come higher and later than the tide book says), plus 15-minute jitter. By default ΔH is shown as a <b>1 h average</b> (an exponential average: each reading counts more the newer it is, so it works right up to the latest reading and lags about 45 minutes), drawn over a faint raw line so nothing is hidden. <b>3 h</b> smooths more and lags more. The <b>25 h mean</b> is centred and removes the tidal wobble entirely, but it needs 12½ h of data after each moment, so it stops about half a day before the latest reading (readouts show — there). <b>Raw</b> turns averaging off. The same averaging is used at t and at t−Δt, so ΔH Δt is the difference of two averaged values; comparing at the same point in the tide cycle already cancels most of the wobble, so averaging changes ΔH Δt by only a few hundredths of a foot. Choose it with the small menu next to the H/ΔH button on Home, under <b>View</b> in the Explorer, or in <b>Settings</b>; it is shared by Home, the Explorer and Focused View, saved in this browser and kept in copied links (<code>avg=raw</code>, <code>ema3</code> or <code>mean25</code>).</p>
         <p>Example, Dec 22: low tide ~5:40 AM, now rising. At 7:00 AM the water level was 4.21 ft. At the same point in the tide cycle yesterday (~6:30 AM, so Δt = 01 00:30) it was 4.92 ft, so 0.71 ft higher yesterday. If ΔH @ t is +0.30 ft and ΔH @ t−Δt was +0.85 ft, then ΔH Δt = −0.55 ft: today should be less bad vs the tide book. The summary starts with this comparison in the same words.</p>
         <h3>Time of interest</h3>
         <p>By default the latest reading; it follows new readings every 5 minutes until you choose another time. Set it with the date and time field, <b>Latest reading</b> or <b>Now</b>, <b>Shift time of interest to…</b> the next, prior or closest HHW, LLW, LHW or HLW (each choice shows how far away it is, for example “LHW (+06:29)”), or the step buttons (±15 min, ±1 h, ±1 tidal cycle). A time in the future shows tide only.</p>
@@ -937,6 +942,14 @@
           <input type="checkbox" id="public-proxy-input">
           <span>Also try free public CORS proxies (often down or rate-limited)</span>
         </label>
+      </section>
+      <section>
+        <h3>Averaging of the anomaly ΔH</h3>
+        <label class="field block">
+          <span class="field-label">Averaging window</span>
+          <span id="settings-avg-slot"></span>
+        </label>
+        <p class="muted small">Used on Home, the Explorer and Focused View, the same at t and t−Δt. 1 h (default) and 3 h are exponential averages that work up to the latest reading; the 25 h mean is centred, so it stops about 12½ h before the latest reading. Applies at once.</p>
       </section>
       <section>
         <h3>Appearance</h3>

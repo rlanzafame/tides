@@ -1152,3 +1152,5 @@ html.old-open, html.old-open body { overflow: hidden; overscroll-behavior: none;
 }
 /* Focused View Overview: the comparison in plain words (same text as the Explorer summary). */
 .old-compare { font-size: 20px; margin-top: 0.8rem; padding-top: 0.7rem; border-top: 2px solid var(--border-strong); }
+/* ΔH averaging picker (T88): compact select beside the H/ΔH button. */
+.home-avg { width: auto; min-width: 0; font: inherit; font-size: 0.8rem; color: var(--text); background: var(--surface-1); border: 1px solid var(--border, currentColor); padding: 0.1rem 0.25rem; }

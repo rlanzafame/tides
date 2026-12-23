@@ -13,6 +13,10 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 
 ## [Unreleased]
 
+### Added
+
+- Averaging of the anomaly ΔH (T88): Raw, 1 h average (default), 3 h average or 25 h mean (hindsight, only where its window is complete). The same filter is used at t and t−Δt, so ΔH Δt is the difference of two averaged values. Applied to the ΔH lines (over a faint raw line) and readouts on Home and the Explorer and to Focused View's values; picked by the ΔH button on Home, under View in the Explorer or in Settings; saved in the browser and kept in links (`avg=`). New page-free module `js/smoothing.js` with tests.
+
 - Home Δt popup: no choice of mode any more. The comparison point is always the same point
   in the tide cycle, 1 to 7 tidal days back (◀ ▶), matched tide by tide, so the lines stay
   lined up while the plot scrolls. The "earlier higher high" (fixed Δt) option is gone; old

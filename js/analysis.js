@@ -3,6 +3,7 @@
 
 import { HOUR, MINUTE, fmtInterval } from './time.js';
 import { datumName, obsSourceLabel } from './config.js';
+import { smoothSeries, normalizeAvg } from './smoothing.js';
 import {
   interp,
   stepValue,
@@ -312,6 +313,8 @@ export function plotRange(T, mapper, range) {
  * @param {boolean} o.hiloOnly predictions interpolated from highs/lows
  * @param {object} [o.obsError] why the observed series could not be loaded, if it could not
  * @param {boolean} [o.cdecSnapshot] CDEC data come from the snapshot published with the site
+ * @param {string} [o.avg] averaging of ΔH (js/smoothing.js: 'raw' default, 'ema1', 'ema3',
+ *   'mean25'); the same filter at t and t−Δt, so ΔH Δt = ΔHavg(t) − ΔHavg(t−Δt)
  */
 export function analyze(o) {
   const { site, T, mapper, obs, pred, events, alignMode, customOffset, latestObsT } = o;
@@ -356,25 +359,32 @@ export function analyze(o) {
   const predPrev = sampleSeries(windowTimes(predA, windowStart - pad, windowEnd + pad), (t) => predAt(mapper.back(t)));
 
   // Differences.
-  const residual = mapSeries(obsWin, (t, v) => v - predAt(t));
+  const avg = normalizeAvg(o.avg || 'raw');
+  const residualRaw = mapSeries(obsWin, (t, v) => v - predAt(t));
+  // Averaged ΔH over all observed data (so a causal average is warmed up at the window's start
+  // and the comparison point), then read at t and t−Δt with the same filter.
+  const residAll = avg === 'raw' ? null : smoothSeries(mapSeries(obs, (t, v) => v - predAt(t)), avg);
+  const residAt = residAll ? (t) => interp(residAll, t, OBS_GAP) : (t) => obsAt(t) - predAt(t);
+  const residual = residAll ? sliceSeries(residAll, windowStart - pad, windowEnd + pad) : residualRaw;
   // ΔH one comparison interval earlier (ΔH @ t−Δt), moved forward onto the current time axis.
-  const residPrev = sampleSeries(windowTimes(obs, windowStart - pad, windowEnd + pad), (t) => obsAt(mapper.back(t)) - predAt(mapper.back(t)));
+  const residPrev = sampleSeries(windowTimes(obs, windowStart - pad, windowEnd + pad), (t) => residAt(mapper.back(t)));
   const dObs = mapSeries(obsWin, (t, v) => v - obsAt(mapper.back(t)));
   const dPred = mapSeries(predWin, (t, v) => v - predAt(mapper.back(t)));
-  const dNonTidal = mapSeries(dObs, (t, v) => v - interp(dPred, t, PRED_GAP));
+  const dNonTidalRaw = mapSeries(dObs, (t, v) => v - interp(dPred, t, PRED_GAP));
+  const dNonTidal = residAll ? mapSeries(residual, (t, v) => v - residAt(mapper.back(t))) : dNonTidalRaw;
 
   // Key moments: T, the comparison point and earlier ones at the same interval.
   const moments = bounds.slice(0, nMoments).map((t, i) => {
     const ob = obsAt(t);
     const pr = predAt(t);
-    return { i, t, obs: ob, pred: pr, resid: ob - pr };
+    return { i, t, obs: ob, pred: pr, resid: residAll ? residAt(t) : ob - pr };
   });
   for (let i = 0; i < moments.length - 1; i++) {
     const a = moments[i];
     const b = moments[i + 1];
     a.dObs = a.obs - b.obs;
     a.dPred = a.pred - b.pred;
-    a.dNonTidal = a.dObs - a.dPred;
+    a.dNonTidal = residAll ? a.resid - b.resid : a.dObs - a.dPred;
   }
   {
     // Change for the oldest moment relative to the cycle before it.
@@ -382,7 +392,7 @@ export function analyze(o) {
     const tb = bounds[moments.length];
     a.dObs = a.obs - obsAt(tb);
     a.dPred = a.pred - predAt(tb);
-    a.dNonTidal = a.dObs - a.dPred;
+    a.dNonTidal = residAll ? a.resid - residAt(tb) : a.dObs - a.dPred;
   }
 
   // Cycle summaries (min / max within each cycle).
@@ -555,9 +565,12 @@ export function analyze(o) {
     obsPrev,
     predPrev,
     residual,
+    residualRaw,
+    avg,
     residPrev,
     dObs,
     dNonTidal,
+    dNonTidalRaw,
     moments,
     cycleSummary,
     tideEvents,
