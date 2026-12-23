@@ -893,13 +893,15 @@
         <p>This is version <b data-version></b>. Version numbers follow <a href="https://semver.org/" target="_blank" rel="noopener">semantic versioning</a>: the last number goes up for fixes, the middle one for new features, and the first one if old links or saved sites would stop working. Every version and what changed in it is listed in the <a data-changelog-link href="CHANGELOG.md" target="_blank" rel="noopener">changelog</a>; each version also has a <a data-release-link href="#" target="_blank" rel="noopener">release page on GitHub</a>.</p>
         <h3>New in this version</h3>
         <ul>
-          <li>The <b>Home</b> tab, the new start page, made for a phone first: the water level with a covariate (barometer, wind, Delta outflow or coastal anomaly) in one plot that slides behind a fixed bullseye, with forecasts, a box with the values there, what makes up the anomaly, and the three forecast boxes.</li>
-          <li><b>Focused View</b> on phones: very large, simple views one at a time, with big arrows.</li>
-          <li>Phones: no row of tabs (Home links to the others); Forecasting leads with its headline and folds its sections; tables become cards; Explorer and Mechanisms fit the screen.</li>
-          <li>Share (the phone’s share sheet), Help and Settings icons; Settings → Layout to show the phone, tablet or desktop layout on any screen; one ✕ to close every popup; a tide-shaped icon.</li>
+          <li><b>Compare Cycles (Δt)</b> on Home: compare now with the same point in the tide cycle 1 to 14 tidal days back, with the lines at t−Δt and a readout that switches between t, t−Δt and the change.</li>
+          <li>New ΔH notation in the Explorer, and averaging of the anomaly (raw, 1 h, 3 h or 25 h mean) on Home, in the Explorer and in Focused View.</li>
+          <li><b>Focused View</b> (short address <code>…/tides/focus</code>): a reworked Overview in plain words, a new Compare Anomaly view, and high tides to pick from in the Anomaly view.</li>
+          <li>Forecasting: a new <b>Forecast quality</b> box that checks CNRFC’s forecasts against the observed water level, for any date range since 2015.</li>
+          <li>Home works with the phone held sideways; the Explorer slides behind a fixed line on touch screens.</li>
         </ul>
         <h3>Earlier versions</h3>
         <ul>
+          <li><b>2.0.0</b> (December 22, 2026): the Home tab, Focused View, and phone layouts throughout.</li>
           <li><b>1.3.0</b> (December 15, 2026): the Forecasting tab, and Using the app and Links to a view in this documentation.</li>
           <li><b>1.2.0</b> (December 11, 2026): touch screens, this table of contents and <a href="#docs/data">Data in this app</a>, the data status dot explained, the version number, and a more dependable refresh of the CDEC data on the published site.</li>
           <li><b>1.1.0</b> (December 11, 2026): the Mechanisms tab.</li>
