@@ -1138,7 +1138,16 @@ function draw(start) {
     if (anom) {
       if (o.obs) tr.push(line('ΔH @ t−Δt', xyOf(shiftedSeries(anomalySeries(D.obs, D.tide), back, t0, cEnd), tz, t0, cEnd, undefined, HOUR), c.anomaly, { dash: 'dot', width: 2 }));
     } else {
-      if (o.tide) tr.push(line('Tide only @ t−Δt', xyOf(shiftedSeries(D.tide, back, t0, cEnd), tz, t0, cEnd, undefined, HOUR), c.pred, { dash: 'dashdot', width: 1.5 }));
+      if (o.tide) {
+        // Dotted like the other lines at t−Δt; dash-dot only inside the forecast zone.
+        const sh = shiftedSeries(D.tide, back, t0, cEnd);
+        const fa = D.live && Number.isFinite(fcEnd) && Number.isFinite(D.lastObs) ? D.lastObs : NaN;
+        const inFc = (t) => Number.isFinite(fa) && t >= fa && t <= fcEnd;
+        tr.push(line('Tide only @ t−Δt', xyOf(sh, tz, t0, cEnd, (v, t) => (inFc(t) && !(t === fa || t === fcEnd) ? null : v), HOUR), c.pred, { dash: 'dot', width: 1.5 }));
+        if (Number.isFinite(fa)) {
+          tr.push(line('Tide only @ t−Δt, forecast zone', xyOf(sh, tz, fa, Math.min(fcEnd, cEnd), undefined, HOUR), c.pred, { dash: 'dashdot', width: 1.5 }));
+        }
+      }
       if (o.obs) tr.push(line('Observed @ t−Δt', xyOf(shiftedSeries(D.obs, back, t0, cEnd), tz, t0, cEnd, undefined, HOUR), c.obs, { dash: 'dot', width: 2 }));
     }
   }

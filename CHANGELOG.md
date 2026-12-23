@@ -13,6 +13,11 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 
 ## [Unreleased]
 
+- Home plot, Compare Cycles: the tide only @ t−Δt line is dotted like the other t−Δt lines;
+  dash-dot only within the forecast zone.
+- Forecast quality box: any date range since 2015; observed readings older than 40 days come
+  from the tides-forecast-archive repository (`js/data/archive.js`), so the published site is
+  no longer limited to the 45-day snapshot.
 - Focused View ◀ ▶ cycle arrows show at their intended large size; Home readout time line no
   longer ends with a stray "·".
 - Focused View Overview reworked (the "cycles before" bullet shows that earlier time): "Hey old man," is gone; it says which tidal cycle the
