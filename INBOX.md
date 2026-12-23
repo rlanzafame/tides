@@ -5,7 +5,7 @@ Letters: F feedback · I idea · T task · Q question for you. The section an it
 
 Tags: `forecast` `mobile` `refactor` `general`
 Last capture: 2026-12-23T12:00:00Z
-Next number: 89
+Next number: 91
 
 ## Needs you
 
@@ -34,10 +34,8 @@ Next number: 89
 
 ## Claude can do
 
-- **F85** [mobile] Home, phone landscape: window not full screen width; readout (value) boxes overlap the data: move below and to the right if needed; three left-most buttons use short symbols, not words. *(12-23)*
-- **F86** [mobile] Home calendar (portrait + landscape): opening the day picker flickers and disappears. Open the calendar straight away, reset button below as now. Text "Show a day (from 12:00)" → "Jump to day (12:00)". *(12-23)*
-- **T87** [mobile] Focused View rework: delete "Hey old man," (Q78); after "the most recent…" sentence add "You are comparing values to the previous tidal cycle." / "…data from [X] cycles ago." (tap opens ◀ ▶ panel); "The plot is currently showing X data."; one font size across the page (between top and bottom boxes); day popup button "Choose this day"; covariate popup title "Choose Covariate"; bottom box as aligned bullets, 24 h clock (Q81): last high tide [LHW] at [time], now [falling] · last observed [05:45] at [4.01 ft] · [x.xx ft] [higher] than tide book · same point [1] cycle before: [x.xx ft] · that was [x.xx ft] [higher] than tide book; new view after High Tides: table High / Current / Prior / Δ, text says how many cycles back (◀ ▶ popup); move Anomaly view up one; bug: Overview said "there is no reading" before data loaded: wait for data or offer a load button; draft a more readable layout. *(12-23)*
-- **T88** [general] Averaging (Q77 → build): 1 h exponential average applied the same at t, t−Δt and their difference, over a faint raw line; easy picker for averaging window (raw / 1 h / 3 h / 25 h hindsight); used in Home, Explorer and Focused View Overview text. *(12-23)*
+- **Q89** [general] Averaging (T88) choices: Explorer table averages ΔH Δt but not the observed/tide-only change columns (they no longer add up exactly): average those too, or show raw ΔH Δt? With the 25 h mean, readouts near the latest reading show "—": OK or fall back to 1 h? 3 h is exponential (reaches the latest reading), not the study's centred 3 h mean: OK? Look: [Home on /dev/](https://rlanzafame.github.io/tides/dev/#home) · [Explorer](https://rlanzafame.github.io/tides/dev/) *(12-23)*
+- **T90** [mobile] Small polish: Focused View cycles-back ◀ ▶ arrows render smaller than intended; Home landscape readout time line ends with a stray "·". *(12-23)*
 
 - **T84** [explorer] Explorer comparison point follows Home's model (T83): phase matching N tidal days back by default (shared `compareMapper` in `js/cyclecompare.js`), ◀ ▶ for N; the date field jumps to the nearest phase match on that day; shift/step buttons land on phase matches (shift to the opposite tide = half-cycle step, or drop it for ◀ ▶); keep an exact time only as an explicit "Custom time (fixed Δt; lines up only at that point)" option; cycles before/after always use phase-matched boundaries, even with a custom point; `cmp=` link uses the same "N back" value as Home's `dt=phaseN` (old fixed-lag links → nearest N). Preview window reworked to match. *(12-23)*
 
@@ -58,6 +56,10 @@ Next number: 89
 
 ## Done
 
+- **F85** [mobile] Home, phone landscape: window not full screen width; readout (value) boxes overlap the data: move below and to the right if needed; three left-most buttons use short symbols, not words. *(12-23)* → done on dev (full width, readout column right of plot, H/ΔH Δt Cov.); flicker not reproduced headless: check on phone
+- **F86** [mobile] Home calendar (portrait + landscape): opening the day picker flickers and disappears. Open the calendar straight away, reset button below as now. Text "Show a day (from 12:00)" → "Jump to day (12:00)". *(12-23)* → done on dev (picker opens in the same tap; "Jump to day (12:00)")
+- **T87** [mobile] Focused View rework: delete "Hey old man," (Q78); after "the most recent…" sentence add "You are comparing values to the previous tidal cycle." / "…data from [X] cycles ago." (tap opens ◀ ▶ panel); "The plot is currently showing X data."; one font size across the page (between top and bottom boxes); day popup button "Choose this day"; covariate popup title "Choose Covariate"; bottom box as aligned bullets, 24 h clock (Q81): last high tide [LHW] at [time], now [falling] · last observed [05:45] at [4.01 ft] · [x.xx ft] [higher] than tide book · same point [1] cycle before: [x.xx ft] · that was [x.xx ft] [higher] than tide book; new view after High Tides: table High / Current / Prior / Δ, text says how many cycles back (◀ ▶ popup); move Anomaly view up one; bug: Overview said "there is no reading" before data loaded: wait for data or offer a load button; draft a more readable layout. *(12-23)* → done on dev (Compare Highs view, bullets with earlier time, load box); cycles-back stays linked with Home Δt
+- **T88** [general] Averaging (Q77 → build): 1 h exponential average applied the same at t, t−Δt and their difference, over a faint raw line; easy picker for averaging window (raw / 1 h / 3 h / 25 h hindsight); used in Home, Explorer and Focused View Overview text. *(12-23)* → done on dev (js/smoothing.js; Raw/1 h/3 h EMA/25 h mean; Home menu, Explorer Plot Settings, Settings; Focused View via homeApi)
 - **Q77, Q78, Q81** Answered 12-23 via feedback: build averaging (T88); delete "Hey old man"; 24 h clock in Focused View. *(12-23)*
 - **T83** [mobile] Home Δt popup: no choice of mode; always tide-phase matching, 1–7 tidal days back (◀ ▶); old fixed-Δt links → nearest N (`dt=phaseN`). *(12-23)* → done on dev 59a3412
 
