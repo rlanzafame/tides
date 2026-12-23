@@ -6,16 +6,44 @@
 // ΔH Δt = ΔH @ t − ΔH @ t−Δt, the change between them.
 
 import { HOUR, MINUTE } from './time.js';
-import { interp, makeSeries, createCycleMapper, findEvent } from './tides.js';
+import { interp, makeSeries, createCycleMapper, findEvent, LUNAR_DAY } from './tides.js';
+
+/** How many tidal days back the comparison point can go. */
+export const MAX_CYCLES = 7;
+
+/** n clamped to a whole number of tidal days, 1..MAX_CYCLES. */
+export function clampCycles(n) {
+  const k = Math.round(Number(n));
+  return Number.isFinite(k) ? Math.min(MAX_CYCLES, Math.max(1, k)) : 1;
+}
 
 /**
  * The comparison mapper: back(t) gives t−Δt.
- * mode: { kind: 'phase' } (same point in the tide cycle one tidal day earlier, tide-phase
- * matching) or { kind: 'lag', lag } (a fixed Δt, e.g. from a chosen higher high).
+ * mode: { kind: 'phase', n } (same point in the tide cycle n tidal days earlier, tide-phase
+ * matching cycle by cycle, so the lines stay aligned along the whole plot) or { kind: 'lag',
+ * lag } (a fixed Δt; the Explorer's custom time).
  */
 export function compareMapper(events, mode = { kind: 'phase' }) {
   if (mode && mode.kind === 'lag' && Number.isFinite(mode.lag)) return createCycleMapper({ events, lag: mode.lag });
-  return createCycleMapper({ events });
+  const one = createCycleMapper({ events });
+  const n = clampCycles(mode && mode.n);
+  if (n === 1) return one;
+  const back = (t) => {
+    let x = t;
+    for (let i = 0; i < n; i++) x = one.back(x);
+    return x;
+  };
+  const forward = (t) => {
+    let x = t;
+    for (let i = 0; i < n; i++) x = one.forward(x);
+    return x;
+  };
+  return { ...one, back, forward, durationAt: (t) => t - back(t) };
+}
+
+/** The number of tidal days nearest a fixed Δt (old dt=<minutes> links). */
+export function cyclesForLag(lag) {
+  return clampCycles(lag / LUNAR_DAY);
 }
 
 /**

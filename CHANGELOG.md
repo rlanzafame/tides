@@ -13,6 +13,11 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 
 ## [Unreleased]
 
+- Home Δt popup: no choice of mode any more. The comparison point is always the same point
+  in the tide cycle, 1 to 7 tidal days back (◀ ▶), matched tide by tide, so the lines stay
+  lined up while the plot scrolls. The "earlier higher high" (fixed Δt) option is gone; old
+  links with a fixed Δt open at the nearest number of tidal days (`dt=phase3` for three).
+
 - Home plot: the tide-only shading now sits exactly under the Tide only line (water-level
   view), in blue; the same shading behind the split at each high tide; small moon-quarter
   icons along the top of both plots; the HHW/LLW labels are gone.

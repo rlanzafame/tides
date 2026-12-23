@@ -1117,12 +1117,7 @@ html.old-open, html.old-open body { overflow: hidden; overscroll-behavior: none;
 .home-dt-times { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.8rem; margin: 0; }
 .home-dt-times dt { color: var(--text-secondary); }
 .home-dt-times dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
-.home-dt-pick { display: flex; flex-direction: column; gap: 0.5rem; padding-left: 1.6rem; }
 .home-dt-step { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-.home-dt-highs { display: flex; flex-direction: column; gap: 0.35rem; }
-.home-dt-high { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; text-align: left; padding: 0.4rem 0.6rem; }
-.home-dt-high b { font-size: 1.05rem; }
-.home-dt-high.is-hh { border-color: var(--accent); }
 /* Focused View: high tides of a day (T59): tide book time and level as large as possible. */
 .old-high .old-high-time { font-size: 2.1rem; }
 .old-high .old-high-level { font-size: 1.6rem; font-weight: 800; color: var(--text-primary); }

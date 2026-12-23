@@ -26,7 +26,7 @@ import { noonOf, meanPressure, nwsPressure, minusTide, readoutAt } from './home.
 import { forwardLimits, mergeSeries, mergeRows } from './slidewindow.js';
 import { createSlidePlot } from './slideplot.js';
 import { classifyEvents, phaseAt } from './tides.js';
-import { compareMapper, shiftedSeries, ddhhmm, higherHighs, lagToHigh, stepHigh, RD_VIEWS, nextView, readoutDiff } from './cyclecompare.js';
+import { compareMapper, clampCycles, cyclesForLag, MAX_CYCLES, shiftedSeries, ddhhmm, RD_VIEWS, nextView, readoutDiff } from './cyclecompare.js';
 import { loadWindForecast, loadOutflowInflows, joinAtLastObs, outflowForecastSeries } from './covforecast.js';
 
 export const HOME_HASH = '#home';
@@ -74,10 +74,16 @@ function readState() {
   const q = new URLSearchParams(isHomeHash() ? location.hash.slice(HOME_HASH.length + 1) : '');
   const t = q.get('t') ? Date.parse(q.get('t')) : NaN;
   const cov = COV[q.get('cov')] ? q.get('cov') : 'pressure';
-  // Compare Cycles: dt=phase (tide-phase matching) or dt=<minutes> (a fixed Δt); absent: off.
-  const dtq = q.get('dt');
+  // Compare Cycles (tide-phase matching): dt=phase (1 tidal day back) or dt=phase<n> (n tidal
+  // days back); absent: off. Old links with dt=<minutes> (a fixed Δt) open at the nearest n.
+  const dtq = q.get('dt') || '';
+  const pm = /^phase(\d*)$/.exec(dtq);
   const dtMin = Number(dtq);
-  const dt = dtq === 'phase' ? { kind: 'phase' } : Number.isFinite(dtMin) && dtMin >= 60 ? { kind: 'lag', lag: dtMin * MINUTE } : null;
+  const dt = pm
+    ? { kind: 'phase', n: clampCycles(pm[1] || 1) }
+    : dtq && Number.isFinite(dtMin) && dtMin >= 60
+      ? { kind: 'phase', n: cyclesForLag(dtMin * MINUTE) }
+      : null;
   return { t: Number.isFinite(t) ? t : null, view: q.get('view') === 'anomaly' ? 'anomaly' : 'level', cov, dt };
 }
 
@@ -87,7 +93,7 @@ export function homeHash(s = readState()) {
   if (s.t != null) q.set('t', new Date(s.t).toISOString().slice(0, 16) + 'Z');
   if (s.view === 'anomaly') q.set('view', 'anomaly');
   if (s.cov && s.cov !== 'pressure') q.set('cov', s.cov);
-  if (s.dt) q.set('dt', s.dt.kind === 'lag' ? String(Math.round(s.dt.lag / MINUTE)) : 'phase');
+  if (s.dt) q.set('dt', s.dt.n > 1 ? `phase${s.dt.n}` : 'phase');
   const qs = q.toString().replace(/%3A/gi, ':');
   return HOME_HASH + (qs ? '?' + qs : '');
 }
@@ -803,10 +809,7 @@ function wireCompare() {
     renderCompareDialog();
   };
   $('home-dt').addEventListener('click', () => {
-    if (!readState().dt) set({ dt: { kind: 'phase' } });
-    const sel = $('home-dt-date');
-    sel.value = '';
-    $('home-dt-highs').replaceChildren();
+    if (!readState().dt) set({ dt: { kind: 'phase', n: 1 } });
     renderCompareDialog();
     dlg.showModal();
   });
@@ -816,71 +819,25 @@ function wireCompare() {
       draw();
     });
   }
-  $('home-dt-phase').addEventListener('change', () => set({ dt: { kind: 'phase' } }));
-  $('home-dt-lagmode').addEventListener('change', () => {
-    // Start from the higher high one tidal day before the one nearest t.
-    const ev = tideEvents();
-    const ref = stepHigh(ev, centre() + 6 * HOUR, -1);
-    const prev = ref ? stepHigh(ev, ref.t, -1) : null;
-    const lag = ref && prev ? lagToHigh(ev, centre(), prev.t) : NaN;
-    set({ dt: { kind: 'lag', lag: Number.isFinite(lag) ? lag : LUNAR_DAY } });
-  });
-  const step = (dir) => {
+  const step = async (dir) => {
     const s = readState();
-    const m = cmpMapper(s);
-    const ev = tideEvents();
-    const ref = ev.length ? higherHighs(ev).reduce((b, e) => (!b || Math.abs(e.t - centre()) < Math.abs(b.t - centre()) ? e : b), null) : null;
-    if (!m || !ref) return;
-    const cur = m.back(ref.t);
-    const nxt = stepHigh(ev, cur + (dir < 0 ? -HOUR : HOUR), dir);
-    const lag = nxt ? lagToHigh(ev, centre(), nxt.t) : NaN;
-    if (Number.isFinite(lag) && lag <= 7 * DAY) set({ dt: { kind: 'lag', lag } });
-  };
-  $('home-dt-prev').addEventListener('click', () => step(-1));
-  $('home-dt-next').addEventListener('click', () => step(1));
-  $('home-dt-date').addEventListener('change', async () => {
-    const v = $('home-dt-date').value;
-    if (!v || !D) return;
-    const tz = host.tz();
-    const noon = noonOf(v, tz);
-    const a = noon - 13 * HOUR;
-    const b = noon + 13 * HOUR;
-    const box = $('home-dt-highs');
-    box.replaceChildren(el('p', 'muted small', 'Loading the tide book…'));
-    let ev = tideEvents().filter((e) => e.t >= a && e.t <= b);
-    if (!ev.some((e) => e.kind === 'H')) {
+    const n = clampCycles(((s.dt && s.dt.n) || 1) + dir);
+    if (!D || n === ((s.dt && s.dt.n) || 1)) return;
+    // Phase matching needs the tide book back to the comparison point: load it if missing.
+    const need = centre() - (n + 1) * LUNAR_DAY;
+    const have = tideEvents();
+    if (!have.length || have[0].t > need) {
       try {
-        const p = await loadPredicted(D.site, a - 12 * HOUR, b + 12 * HOUR);
+        const p = await loadPredicted(D.site, need - 12 * HOUR, (have.length ? have[0].t : centre()) + HOUR);
         extraEvents = [...extraEvents, ...p.events];
-        ev = tideEvents().filter((e) => e.t >= a && e.t <= b);
-      } catch (e) {
-        box.replaceChildren(el('p', 'muted small', `The tide book could not be loaded (${shortErr(e)}).`));
-        return;
+      } catch {
+        /* the mapper falls back to a fixed tidal day where events are missing */
       }
     }
-    const highs = ev.filter((e) => e.kind === 'H' && localDateString(e.t, tz) === v);
-    if (!highs.length) {
-      box.replaceChildren(el('p', 'muted small', 'No high tide on that day.'));
-      return;
-    }
-    box.replaceChildren(
-      ...highs.map((e) => {
-        const b2 = el('button', `home-dt-high${e.type === 'HHW' ? ' is-hh' : ''}`);
-        b2.type = 'button';
-        b2.setAttribute('role', 'listitem');
-        b2.append(el('b', '', hmDate(e.t, tz)), el('span', '', `${e.type === 'HHW' ? 'Higher high' : 'Lower high'} · tide book ${f2(e.v + D.offset)} ft`));
-        b2.addEventListener('click', () => {
-          const lag = lagToHigh(tideEvents(), centre(), e.t);
-          if (!Number.isFinite(lag) || lag > 7 * DAY) {
-            box.prepend(el('p', 'muted small', 'Choose a high tide 1 hour to 7 days before the time of interest.'));
-            return;
-          }
-          set({ dt: { kind: 'lag', lag } });
-        });
-        return b2;
-      }),
-    );
-  });
+    set({ dt: { kind: 'phase', n } });
+  };
+  $('home-dt-prev').addEventListener('click', () => step(1));
+  $('home-dt-next').addEventListener('click', () => step(-1));
   $('home-dt-off').addEventListener('click', () => {
     rdView = 't';
     set({ dt: null });
@@ -899,9 +856,11 @@ function renderCompareDialog() {
   $('home-dt-obs').checked = o.obs;
   $('home-dt-tide').checked = o.tide;
   $('home-dt-ahead').checked = o.ahead;
-  const lag = !!s.dt && s.dt.kind === 'lag';
-  $('home-dt-phase').checked = !!s.dt && !lag;
-  $('home-dt-lagmode').checked = lag;
+  const n = (s.dt && s.dt.n) || 1;
+  const words = ['one', 'two', 'three', 'four', 'five', 'six', 'seven'];
+  $('home-dt-which').textContent = `The same point in the tide cycle, ${words[n - 1] || n} tidal day${n > 1 ? 's' : ''} earlier.`;
+  $('home-dt-prev').disabled = n >= MAX_CYCLES;
+  $('home-dt-next').disabled = n <= 1;
   const tz = host.tz();
   const t = centre();
   const c = cmpAt(t, s);
@@ -912,9 +871,6 @@ function renderCompareDialog() {
     ...row('Comparison point, t−Δt', c ? hmDate(c.tc, tz) : '—'),
     ...row('Δt (days hh:mm)', c ? ddhhmm(t - c.tc) : '—'),
   );
-  const d = $('home-dt-date');
-  d.max = localDateString(t, tz);
-  d.min = localDateString(t - 7 * DAY, tz);
 }
 
 /** Readout view toggle (t → t−Δt → Δt), shown only while Compare Cycles is on. */
@@ -1317,7 +1273,7 @@ export const homeApi = {
   compareInfo(t) {
     if (!D || !Number.isFinite(t)) return null;
     const s = readState();
-    const m = cmpMapper(s.dt ? s : { ...s, dt: { kind: 'phase' } });
+    const m = cmpMapper(s.dt ? s : { ...s, dt: { kind: 'phase', n: 1 } });
     if (!m) return null;
     const C = m.back(t);
     const at = (x) => readoutAt(x, { ...D, fc: null });
@@ -1332,7 +1288,7 @@ export const homeApi = {
       anomT: a.levelKind === 'observed' ? a.anomaly : NaN,
       anomC: b.levelKind === 'observed' ? b.anomaly : NaN,
       phaseT: phaseAt(tideEvents(), t),
-      matched: !s.dt || s.dt.kind === 'phase',
+      matched: true,
       isLatest: D.live && Math.abs(t - D.lastObs) < 10 * MINUTE,
     };
   },

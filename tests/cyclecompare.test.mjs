@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HOUR, MINUTE } from '../js/time.js';
 import { makeSeries, classifyEvents } from '../js/tides.js';
-import { compareMapper, shiftedSeries, ddhhmm, higherHighs, lagToHigh, stepHigh, nextView, readoutDiff } from '../js/cyclecompare.js';
+import { compareMapper, clampCycles, cyclesForLag, MAX_CYCLES, shiftedSeries, ddhhmm, higherHighs, lagToHigh, stepHigh, nextView, readoutDiff } from '../js/cyclecompare.js';
 
 const LUNAR = 24 * HOUR + 50 * MINUTE;
 
@@ -29,6 +29,17 @@ test('phase mapper puts t one tidal day earlier at the same point of the cycle',
   const m = compareMapper(ev);
   const t = ev[10].t + 2 * HOUR;
   assert.ok(Math.abs(m.back(t) - (t - LUNAR)) < MINUTE);
+});
+
+test('phase mapper n tidal days back steps cycle by cycle; old lags map to the nearest n', () => {
+  const ev = events(48);
+  const t = ev[30].t + HOUR;
+  const m3 = compareMapper(ev, { kind: 'phase', n: 3 });
+  assert.ok(Math.abs(m3.back(t) - (t - 3 * LUNAR)) < MINUTE);
+  assert.ok(Math.abs(m3.durationAt(t) - 3 * LUNAR) < MINUTE);
+  assert.equal(clampCycles(0), 1);
+  assert.equal(clampCycles(12), MAX_CYCLES);
+  assert.equal(cyclesForLag(2 * LUNAR + 2 * HOUR), 2);
 });
 
 test('a fixed lag from a chosen higher high lines the two highs up', () => {

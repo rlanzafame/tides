@@ -37,6 +37,8 @@ Next number: 83
 
 ## Claude can do
 
+- **T84** [explorer] Explorer comparison point follows Home's model (T83): phase matching N tidal days back by default (shared `compareMapper` in `js/cyclecompare.js`), ◀ ▶ for N; the date field jumps to the nearest phase match on that day; shift/step buttons land on phase matches (shift to the opposite tide = half-cycle step, or drop it for ◀ ▶); keep an exact time only as an explicit "Custom time (fixed Δt; lines up only at that point)" option; cycles before/after always use phase-matched boundaries, even with a custom point; `cmp=` link uses the same "N back" value as Home's `dt=phaseN` (old fixed-lag links → nearest N). Preview window reworked to match. *(12-23)*
+
 - **I75** [forecast] Forecast quality box: read observations older than 45 days from the companion archive (`raw.githubusercontent.com/rlanzafame/tides-forecast-archive/main/data/observed/MAL_1/<YYYY>/MAL_1_<YYYY-MM>.csv`, UTC, from 2015-01, saved daily since 12-22), so the published site can show any range since 2015. *(12-22)*
 
 - **T54** [forecast] **Check on or after 2027-01-12** (3 weeks after I49 started): is the forecast archive working? Look at the repo's Actions runs (failures, skipped/delayed schedules) and `data/issuances.csv`: issuances per day per point vs the expected 2–4, gaps longer than ~12 h, missed forecasts (compare MLIC1 with RVFSAC bulletin times on Iowa State), repo growth vs ~5 MB/month. Then revise: check frequency, points, storage (e.g. drop repeated observed rows or zip by month), and report to the user. *(12-22)*
@@ -53,6 +55,8 @@ Next number: 83
   Pilot done 12-22: 33 plots (3–4 issuances a day, posted ~1–2 AM, 7–9 AM, 1–2 PM, 7–8 PM PST; the middle tick = posting hour), all digitized (~95 forecast + ~190 observed points each). Blue line vs CDEC MAL gauge: median +0.01 ft, rms 0.12 ft after a 10-min time shift (0.15 unshifted). Forecast vs RVFSAC bulletin highs/lows: −0.42 ft mean, ±25 min, but the bulletin comes out ~2 h after the plot's forecast, so that gap is mostly product difference, not digitizing. Next: a winter's worth; teach any new hour digits (`--learn … --hour 11AM`); check the 10-min shift.
 
 ## Done
+
+- **T83** [mobile] Home Δt popup: no choice of mode; always tide-phase matching, 1–7 tidal days back (◀ ▶); old fixed-Δt links → nearest N (`dt=phaseN`). *(12-23)* → done on dev (uncommitted)
 
 - **T65** [general] Explorer: new names + Δ symbols (docs too); time of interest and comparison point as titled boxes ("Compare Data at Different Tidal Cycles"); plot range etc. in a "Plot Settings" box; Absolute values plot → ΔH, keep the "previous cycle" line; draft a revised summary, worded the same as Focused View (user reviews); remove "tide-only change since previous cycle". *(12-22)* → merged into dev 5c6510e (0a44c1c): non-tidal view became the ΔH view (Absolute values kept as "Water level"); Focused View Overview uses the same sentences (986f2e7)
 - **T60** [mobile] Tablet: if not already so, the Explorer plot uses Home's "fixed line, swipe figure" behaviour. *(12-22)* → done on dev 9f71354 (touch screens: fixed centre line, plot slides, values at the line)
