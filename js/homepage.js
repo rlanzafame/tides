@@ -1288,8 +1288,27 @@ export const homeApi = {
       phaseT: phaseAt(tideEvents(), t),
       matched: true,
       isLatest: D.live && Math.abs(t - D.lastObs) < 10 * MINUTE,
+      n: (s.dt && s.dt.n) || 1,
     };
   },
+  /** Tidal cycles back for the comparison (Home's dt=phaseN; 1 when Δt is off). */
+  cycles: () => (readState().dt && readState().dt.n) || 1,
+  /** Set the cycles back (turns Home's Δt on); older data loads from draw(). */
+  setCycles(n) {
+    const s = { ...readState(), dt: { kind: 'phase', n: clampCycles(n) } };
+    writeState(s);
+    syncControls(s);
+    draw();
+  },
+  maxCycles: MAX_CYCLES,
+  /** The comparison point t−Δt for t (the current cycles back). */
+  backOf(t) {
+    const s = readState();
+    const m = cmpMapper(s.dt ? s : { ...s, dt: { kind: 'phase', n: 1 } });
+    return m && Number.isFinite(t) ? m.back(t) : NaN;
+  },
+  /** Load everything again (the Focused View's tap-to-load box). */
+  reload: () => refresh(),
   /** Show the data around an exact time t (e.g. a high tide); a future t means the latest reading. */
   setTime(t) {
     const s = { ...readState(), t: Number.isFinite(t) && t <= Date.now() ? t : null };
