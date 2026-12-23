@@ -54,7 +54,7 @@ test('Focused View bullets, 24-hour clock', () => {
     'The last low tide (LLW) was at 05:40 and is now rising.',
     'The last observed water level is 07:00 at 4.21 ft.',
     'This is 0.30 ft higher than the tide book.',
-    'At the same point 1 cycle before, the water level was 4.92 ft.',
+    'At the same point 1 cycle before (06:30), the water level was 4.92 ft.',
     'This was 0.85 ft higher than the tide book.',
   ]);
   const three = focusBullets({ ...example, n: 3, isLatest: false, anomC: -0.2 });

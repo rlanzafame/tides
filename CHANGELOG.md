@@ -13,7 +13,7 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 
 ## [Unreleased]
 
-- Focused View Overview reworked: "Hey old man," is gone; it says which tidal cycle the
+- Focused View Overview reworked (the "cycles before" bullet shows that earlier time): "Hey old man," is gone; it says which tidal cycle the
   reading is compared with ("the previous tidal cycle" or "N cycles ago", tap for ◀ ▶, shared
   with Home's Δt) and "The plot is currently showing X data."; the reading is now five aligned
   bullets on a 24-hour clock (last high/low tide, last observed level, vs tide book, the same

@@ -120,7 +120,7 @@ function vsBook(v) {
  * @param {object} o as compareText, plus n (tidal cycles back)
  */
 export function focusBullets(o) {
-  const { T, tz, obsT, obsC, anomT, anomC, phaseT, isLatest = false, n = 1 } = o;
+  const { T, C, tz, obsT, obsC, anomT, anomC, phaseT, isLatest = false, n = 1 } = o;
   const out = [];
   if (phaseT && phaseT.from) {
     const low = phaseT.from.kind === 'L';
@@ -137,7 +137,8 @@ export function focusBullets(o) {
   } else out.push(['There is no observed water level at ', { b: hhmm(T, tz) }, '.']);
   if (hasT && Number.isFinite(anomT)) out.push([isLatest ? 'This is ' : 'This was ', ...vsBook(anomT), ' the tide book.']);
   const cyc = { b: String(n), act: 'cycles' };
-  const before = [`At the same point `, cyc, ` cycle${n > 1 ? 's' : ''} before, `];
+  const before = [`At the same point `, cyc, ` cycle${n > 1 ? 's' : ''} before`,
+    ...(Number.isFinite(C) ? [' (', { b: hhmm(C, tz) }, ')'] : []), ', '];
   if (Number.isFinite(obsC)) {
     out.push([...before, 'the water level was ', { b: ft(obsC) }, '.']);
     if (Number.isFinite(anomC)) out.push(['This was ', ...vsBook(anomC), ' the tide book.']);
