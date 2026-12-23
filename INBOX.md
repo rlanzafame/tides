@@ -4,8 +4,8 @@ Every point from our chats, numbered, so nothing is lost. Managed by `/go` (see 
 Letters: F feedback · I idea · T task · Q question for you. The section an item is in is its status.
 
 Tags: `forecast` `mobile` `refactor` `general`
-Last capture: 2026-12-22T22:30:00Z
-Next number: 83
+Last capture: 2026-12-23T12:00:00Z
+Next number: 89
 
 ## Needs you
 
@@ -27,15 +27,17 @@ Next number: 83
 - **Q52** [forecast] Email CNRFC (cnrfc.webmaster@noaa.gov) asking for archived MLIC1 forecast values (the database behind their historical forecast viewer, since 2003). Their archive folders block automated listing (403). The package's `README.md` (see T51) can go with it. *(12-22)*
 
 - **Q76** [mobile] Review Compare Cycles on Home (phone + desktop): H/ΔH button, Δt popup (default tide-phase match; earlier higher high with ◀ ▶ or a day), dotted/dash-dot lines at t−Δt, ⟳ readout toggle t / t−Δt / Δt with shading, grey shares at t−Δt, tide-cycle marks + shading, sticky highs/lows. Look: [Home with Δt on](https://rlanzafame.github.io/tides/dev/#home?dt=phase) · [anomaly + Δt](https://rlanzafame.github.io/tides/dev/#home?dt=phase&view=anomaly) · `js/homepage.js` *(12-22)*
-- **Q77** [general] T69 smoothing study recommends first: a 1 h exponential average (or trailing 2–3 h trend) applied the same way at t and t−Δt and to their difference, drawn over a faint raw line; optional hindsight 25 h mean where complete. Build it? Look: [research README](https://github.com/rlanzafame/tides/blob/dev/research/anomaly-smoothing/README.md) · images only on this computer: `research/anomaly-smoothing/img/` *(12-22)*
-- **Q78** [mobile] Focused View by link: the Overview still says "Hey old man, …". Keep it now that the link may be shared with others, or neutral wording? Look: [Focused View](https://rlanzafame.github.io/tides/dev/focus/) · `js/oldmode.js` *(12-22)*
 - **Q79** [mobile] Compare Cycles choices: with "Also after the latest reading" off, the t−Δt lines stop at the latest reading (not at the bullseye, which moves); the default for both line checkboxes and "after" is on; a chosen high tide is lined up with the higher high nearest t and kept as a fixed Δt (max 7 days). OK? Look: [Home with Δt on](https://rlanzafame.github.io/tides/dev/#home?dt=phase) · no page change needed: answer on the card *(12-22)*
 
 - **Q80** [general] Review the Explorer rework (T65): titled boxes "Compare Data at Different Tidal Cycles", Plot Settings, ΔH view with previous-cycle line, new first summary sentence. Item said "Absolute values → ΔH"; the agent made the non-tidal view the ΔH view and kept the water level plot (renamed). OK? Look: [Explorer on /dev/](https://rlanzafame.github.io/tides/dev/) · open Summary · `js/comparetext.js` *(12-22)*
-- **Q81** [general] Summary wording: "…so ΔH Δt = −0.43 ft; today should be less bad vs the tide book." "Less bad / worse" assumes high water is bad; times in it are 12 h (2:00 PM) while Focused View elsewhere uses 24 h. Keep, or change wording / clock? Look: [Focused View Overview](https://rlanzafame.github.io/tides/dev/focus/) · [Explorer Summary](https://rlanzafame.github.io/tides/dev/) *(12-22)*
 - **Q82** [general] Explorer tables still have a "tide-only change" column, and older summary bullets repeat the new first sentence. Remove both? Look: [Explorer on /dev/](https://rlanzafame.github.io/tides/dev/) · Summary and tables *(12-22)*
 
 ## Claude can do
+
+- **F85** [mobile] Home, phone landscape: window not full screen width; readout (value) boxes overlap the data: move below and to the right if needed; three left-most buttons use short symbols, not words. *(12-23)*
+- **F86** [mobile] Home calendar (portrait + landscape): opening the day picker flickers and disappears. Open the calendar straight away, reset button below as now. Text "Show a day (from 12:00)" → "Jump to day (12:00)". *(12-23)*
+- **T87** [mobile] Focused View rework: delete "Hey old man," (Q78); after "the most recent…" sentence add "You are comparing values to the previous tidal cycle." / "…data from [X] cycles ago." (tap opens ◀ ▶ panel); "The plot is currently showing X data."; one font size across the page (between top and bottom boxes); day popup button "Choose this day"; covariate popup title "Choose Covariate"; bottom box as aligned bullets, 24 h clock (Q81): last high tide [LHW] at [time], now [falling] · last observed [05:45] at [4.01 ft] · [x.xx ft] [higher] than tide book · same point [1] cycle before: [x.xx ft] · that was [x.xx ft] [higher] than tide book; new view after High Tides: table High / Current / Prior / Δ, text says how many cycles back (◀ ▶ popup); move Anomaly view up one; bug: Overview said "there is no reading" before data loaded: wait for data or offer a load button; draft a more readable layout. *(12-23)*
+- **T88** [general] Averaging (Q77 → build): 1 h exponential average applied the same at t, t−Δt and their difference, over a faint raw line; easy picker for averaging window (raw / 1 h / 3 h / 25 h hindsight); used in Home, Explorer and Focused View Overview text. *(12-23)*
 
 - **T84** [explorer] Explorer comparison point follows Home's model (T83): phase matching N tidal days back by default (shared `compareMapper` in `js/cyclecompare.js`), ◀ ▶ for N; the date field jumps to the nearest phase match on that day; shift/step buttons land on phase matches (shift to the opposite tide = half-cycle step, or drop it for ◀ ▶); keep an exact time only as an explicit "Custom time (fixed Δt; lines up only at that point)" option; cycles before/after always use phase-matched boundaries, even with a custom point; `cmp=` link uses the same "N back" value as Home's `dt=phaseN` (old fixed-lag links → nearest N). Preview window reworked to match. *(12-23)*
 
@@ -56,7 +58,8 @@ Next number: 83
 
 ## Done
 
-- **T83** [mobile] Home Δt popup: no choice of mode; always tide-phase matching, 1–7 tidal days back (◀ ▶); old fixed-Δt links → nearest N (`dt=phaseN`). *(12-23)* → done on dev (uncommitted)
+- **Q77, Q78, Q81** Answered 12-23 via feedback: build averaging (T88); delete "Hey old man"; 24 h clock in Focused View. *(12-23)*
+- **T83** [mobile] Home Δt popup: no choice of mode; always tide-phase matching, 1–7 tidal days back (◀ ▶); old fixed-Δt links → nearest N (`dt=phaseN`). *(12-23)* → done on dev 59a3412
 
 - **T65** [general] Explorer: new names + Δ symbols (docs too); time of interest and comparison point as titled boxes ("Compare Data at Different Tidal Cycles"); plot range etc. in a "Plot Settings" box; Absolute values plot → ΔH, keep the "previous cycle" line; draft a revised summary, worded the same as Focused View (user reviews); remove "tide-only change since previous cycle". *(12-22)* → merged into dev 5c6510e (0a44c1c): non-tidal view became the ΔH view (Absolute values kept as "Water level"); Focused View Overview uses the same sentences (986f2e7)
 - **T60** [mobile] Tablet: if not already so, the Explorer plot uses Home's "fixed line, swipe figure" behaviour. *(12-22)* → done on dev 9f71354 (touch screens: fixed centre line, plot slides, values at the line)

@@ -17,6 +17,9 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
   in the tide cycle, 1 to 7 tidal days back (◀ ▶), matched tide by tide, so the lines stay
   lined up while the plot scrolls. The "earlier higher high" (fixed Δt) option is gone; old
   links with a fixed Δt open at the nearest number of tidal days (`dt=phase3` for three).
+- Home Δt popup tidied: cycle stepper (◀ n ▶, up to 14, older data loads as needed) at the
+  top, then the times (Δt written as 3d 1h 39m), "Included in plot" checkboxes, and one
+  short note at the bottom.
 
 - Home plot: the tide-only shading now sits exactly under the Tide only line (water-level
   view), in blue; the same shading behind the split at each high tide; small moon-quarter

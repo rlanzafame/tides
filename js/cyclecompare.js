@@ -9,7 +9,7 @@ import { HOUR, MINUTE } from './time.js';
 import { interp, makeSeries, createCycleMapper, findEvent, LUNAR_DAY } from './tides.js';
 
 /** How many tidal days back the comparison point can go. */
-export const MAX_CYCLES = 7;
+export const MAX_CYCLES = 14;
 
 /** n clamped to a whole number of tidal days, 1..MAX_CYCLES. */
 export function clampCycles(n) {
@@ -60,13 +60,12 @@ export function shiftedSeries(series, back, t0, t1, step = 10 * MINUTE, maxGap =
   return makeSeries(rows);
 }
 
-/** A duration as "DD HH:mm" (days, hours, minutes), e.g. 24 h 50 min → "01 00:50". */
+/** A duration written out, days always shown: 24 h 50 min → "1d 0h 50m", 23 h 10 min → "0d 23h 10m". */
 export function ddhhmm(ms) {
   if (!Number.isFinite(ms)) return '—';
   const sign = ms < 0 ? '−' : '';
   const m = Math.round(Math.abs(ms) / MINUTE);
-  const p2 = (n) => String(n).padStart(2, '0');
-  return `${sign}${p2(Math.floor(m / 1440))} ${p2(Math.floor((m % 1440) / 60))}:${p2(m % 60)}`;
+  return `${sign}${Math.floor(m / 1440)}d ${Math.floor((m % 1440) / 60)}h ${m % 60}m`;
 }
 
 /** The higher high tides (classified events) in [t0, t1]. */

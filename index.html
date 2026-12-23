@@ -105,22 +105,22 @@
     <dialog id="home-dt-dialog" aria-labelledby="home-dt-title">
       <div class="dialog-body">
         <h2 id="home-dt-title">Compare Cycles (Δt)</h2>
+        <section>
+          <h3>Tidal cycles back</h3>
+          <div class="home-dt-step">
+            <button type="button" id="home-dt-prev" aria-label="One tidal cycle further back">◀</button>
+            <output id="home-dt-n" aria-live="polite">1</output>
+            <button type="button" id="home-dt-next" aria-label="One tidal cycle less">▶</button>
+          </div>
+        </section>
         <dl class="home-dt-times" id="home-dt-times"></dl>
         <section>
-          <h3>Lines at the comparison point</h3>
-          <label class="check"><input type="checkbox" id="home-dt-obs"> <span>Observed water level at t−Δt (dotted)</span></label>
-          <label class="check"><input type="checkbox" id="home-dt-tide"> <span>Tide only at t−Δt (dash-dot)</span></label>
-          <label class="check"><input type="checkbox" id="home-dt-ahead"> <span>Also after the latest reading (what happened after the comparison point: a forecast of its own)</span></label>
+          <h3>Included in plot</h3>
+          <label class="check"><input type="checkbox" id="home-dt-obs"> <span>Observed water level (dotted)</span></label>
+          <label class="check"><input type="checkbox" id="home-dt-tide"> <span>Tidal water level (dash-dot)</span></label>
+          <label class="check"><input type="checkbox" id="home-dt-ahead"> <span>Show in forecast area</span></label>
         </section>
-        <section>
-          <h3>Comparison point</h3>
-          <p class="small" id="home-dt-which">The same point in the tide cycle, one tidal day earlier.</p>
-          <div class="home-dt-step">
-            <button type="button" id="home-dt-prev">◀ A day earlier</button>
-            <button type="button" id="home-dt-next">A day later ▶</button>
-          </div>
-          <p class="muted small">Matched tide by tide (tide-phase matching), so Δt changes a little along the plot and the lines stay lined up with the highs and lows as you scroll. Up to 7 tidal days back.</p>
-        </section>
+        <p class="muted small">Same point in the tide cycle, matched tide by tide: Δt varies a little so highs and lows stay lined up. Up to 14 cycles.</p>
         <div class="dialog-actions">
           <button type="button" id="home-dt-off">Turn off</button>
           <button type="button" class="primary" id="home-dt-done">Done</button>
@@ -753,7 +753,7 @@
           <li><b>The box above the plot</b> stays in view while you scroll, with the controls: the time, the water level (observed, or the forecast after the latest reading), the anomaly (observed or forecast − tide only) and the covariate. On a phone held sideways it is one line of numbers.</li>
           <li><b>Anomaly</b> (the line under the numbers): the one or two causes with the largest share of the anomaly at that time, as the Mechanisms tab splits it (report coefficients): Coast (coastal sea level), Ocean, Barometer (air pressure), Outflow (Delta outflow), Unexplained. A share is that part’s size divided by the summed sizes of all parts, the unexplained part included; a second part is listed only with at least 20%. Tap the line to open the Mechanisms tab at that time. Only for observed readings.</li>
           <li><b>H / ΔH</b> (Water level / Anomaly) switches the upper panel between the water level H and the anomaly ΔH (observed − tide only); the button shows which one is on.</li>
-          <li><b>Δt (Compare Cycles)</b> compares the time of interest t with an earlier point in the tide cycle, t−Δt. It is always the same point in the tide cycle a whole number of tidal days earlier (tide-phase matching): one by default, up to seven with ◀ ▶ in its popup. The match is made tide by tide, so Δt (shown as days hh:mm) changes a little along the plot and the lines stay lined up with the highs and lows as you scroll. The lines at t−Δt are drawn at t: observed dotted, tide only dash-dot (the forecast stays dashed); tick “Also after the latest reading” to see what followed the comparison point, a forecast of its own. While it is on, the box above the plot gets a small ⟳ button that cycles its values: <b>t</b>, <b>t−Δt</b> (shaded) and <b>Δt</b> (the change, t minus t−Δt; shaded), and the anomaly line shows each part’s share at t−Δt in grey after its share at t.</li>
+          <li><b>Δt (Compare Cycles)</b> compares the time of interest t with an earlier point in the tide cycle, t−Δt. It is always the same point in the tide cycle a whole number of tidal days earlier (tide-phase matching): one by default, up to 14 with ◀ ▶ in its popup (older data loads as needed). The match is made tide by tide, so Δt (shown as e.g. 3d 1h 39m) changes a little along the plot and the lines stay lined up with the highs and lows as you scroll. The lines at t−Δt are drawn at t: observed dotted, tide only dash-dot (the forecast stays dashed); tick “Show in forecast area” (under “Included in plot”) to see what followed the comparison point, a forecast of its own. While it is on, the box above the plot gets a small ⟳ button that cycles its values: <b>t</b>, <b>t−Δt</b> (shaded) and <b>Δt</b> (the change, t minus t−Δt; shaded), and the anomaly line shows each part’s share at t−Δt in grey after its share at t.</li>
           <li><b>Tide cycle marks</b>: light dotted lines at the tide book’s highs and lows, and a very light blue shading under the tide-only line (also behind the split at each high tide), show where in the cycle each moment is. Sliding sticks briefly at each high and low, so their times and heights are easy to read. Small moon icons along the top mark new moon, first quarter, full moon and last quarter.</li>
           <li><b>Covariate</b> chooses the lower panel: Barometer (Travis AFB, with the GFS/ECMWF forecast), Delta outflow (CDEC DTO, daily, with the Forecasting tab’s outlook: latest DTO plus the change in CNRFC’s flows at Freeport and Vernalis), Wind (Mallard Island, with Open-Meteo’s hourly 10 m wind forecast at Van Sickle Island, in the same units) or Coastal anomaly (Monterey, pressure removed, 25 h mean, from the split; observed only). Forecasts are dashed, start at the latest observation, and the box marks a forecast value “fc”; going forward pauses at the end of the selected covariate’s forecast (for example “Limit of wind forecast (Open-Meteo) · 10:00 Sat”). One that cannot be loaded is shown greyed out with the reason.</li>
           <li><b>Calendar</b> (icon): choose an earlier day to show it from noon. Earlier days have no forecast; <b>Reset to most recent</b> goes back.</li>

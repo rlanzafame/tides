@@ -1114,10 +1114,13 @@ html.old-open, html.old-open body { overflow: hidden; overscroll-behavior: none;
 }
 .home-rd-toggle svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; flex: none; }
 .home-ref { color: var(--text-secondary); opacity: 0.75; font-weight: 400; }
-.home-dt-times { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.8rem; margin: 0; }
+.home-dt-times { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; }
+.home-dt-times > div { display: flex; flex-wrap: wrap; gap: 0 0.8rem; }
 .home-dt-times dt { color: var(--text-secondary); }
-.home-dt-times dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
-.home-dt-step { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.home-dt-times dd { margin: 0 0 0 auto; font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
+.home-dt-step { display: flex; align-items: center; gap: 0.75rem; }
+.home-dt-step output { min-width: 2ch; text-align: center; font-size: 1.3rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.home-dt-step button { min-width: 2.75rem; }
 /* Focused View: high tides of a day (T59): tide book time and level as large as possible. */
 .old-high .old-high-time { font-size: 2.1rem; }
 .old-high .old-high-level { font-size: 1.6rem; font-weight: 800; color: var(--text-primary); }

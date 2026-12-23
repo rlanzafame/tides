@@ -19,8 +19,8 @@ function events(n = 24) {
 }
 
 test('ddhhmm formats days, hours and minutes', () => {
-  assert.equal(ddhhmm(LUNAR), '01 00:50');
-  assert.equal(ddhhmm(3 * HOUR + 5 * MINUTE), '00 03:05');
+  assert.equal(ddhhmm(LUNAR), '1d 0h 50m');
+  assert.equal(ddhhmm(3 * HOUR + 5 * MINUTE), '0d 3h 5m');
   assert.equal(ddhhmm(NaN), '—');
 });
 
@@ -38,7 +38,7 @@ test('phase mapper n tidal days back steps cycle by cycle; old lags map to the n
   assert.ok(Math.abs(m3.back(t) - (t - 3 * LUNAR)) < MINUTE);
   assert.ok(Math.abs(m3.durationAt(t) - 3 * LUNAR) < MINUTE);
   assert.equal(clampCycles(0), 1);
-  assert.equal(clampCycles(12), MAX_CYCLES);
+  assert.equal(clampCycles(30), MAX_CYCLES);
   assert.equal(cyclesForLag(2 * LUNAR + 2 * HOUR), 2);
 });
 

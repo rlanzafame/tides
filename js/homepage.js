@@ -819,22 +819,12 @@ function wireCompare() {
       draw();
     });
   }
-  const step = async (dir) => {
+  // Older data (tide book and observations) loads from draw() when n reaches past it.
+  const step = (dir) => {
     const s = readState();
-    const n = clampCycles(((s.dt && s.dt.n) || 1) + dir);
-    if (!D || n === ((s.dt && s.dt.n) || 1)) return;
-    // Phase matching needs the tide book back to the comparison point: load it if missing.
-    const need = centre() - (n + 1) * LUNAR_DAY;
-    const have = tideEvents();
-    if (!have.length || have[0].t > need) {
-      try {
-        const p = await loadPredicted(D.site, need - 12 * HOUR, (have.length ? have[0].t : centre()) + HOUR);
-        extraEvents = [...extraEvents, ...p.events];
-      } catch {
-        /* the mapper falls back to a fixed tidal day where events are missing */
-      }
-    }
-    set({ dt: { kind: 'phase', n } });
+    const cur = (s.dt && s.dt.n) || 1;
+    const n = clampCycles(cur + dir);
+    if (D && n !== cur) set({ dt: { kind: 'phase', n } });
   };
   $('home-dt-prev').addEventListener('click', () => step(1));
   $('home-dt-next').addEventListener('click', () => step(-1));
@@ -857,19 +847,23 @@ function renderCompareDialog() {
   $('home-dt-tide').checked = o.tide;
   $('home-dt-ahead').checked = o.ahead;
   const n = (s.dt && s.dt.n) || 1;
-  const words = ['one', 'two', 'three', 'four', 'five', 'six', 'seven'];
-  $('home-dt-which').textContent = `The same point in the tide cycle, ${words[n - 1] || n} tidal day${n > 1 ? 's' : ''} earlier.`;
+  $('home-dt-n').textContent = String(n);
   $('home-dt-prev').disabled = n >= MAX_CYCLES;
   $('home-dt-next').disabled = n <= 1;
   const tz = host.tz();
   const t = centre();
   const c = cmpAt(t, s);
   const dl = $('home-dt-times');
-  const row = (k, v) => [el('dt', '', k), el('dd', '', v)];
+  // Label and value on one line, or the value on the next line, right-aligned.
+  const row = (k, v) => {
+    const d = el('div');
+    d.append(el('dt', '', k), el('dd', '', v));
+    return d;
+  };
   dl.replaceChildren(
-    ...row('Time of interest, t', hmDate(t, tz)),
-    ...row('Comparison point, t−Δt', c ? hmDate(c.tc, tz) : '—'),
-    ...row('Δt (days hh:mm)', c ? ddhhmm(t - c.tc) : '—'),
+    row('Time of interest, t', hmDate(t, tz)),
+    row('Comparison point, t−Δt', c ? hmDate(c.tc, tz) : '—'),
+    row('Δt', c ? ddhhmm(t - c.tc) : '—'),
   );
 }
 
@@ -1085,6 +1079,10 @@ function draw(start) {
   // forecast stays dashed). Up to the latest reading, or on to the end with "ahead".
   const m = cmpMapper(s);
   if (m) {
+    // The lines at t−Δt need data n tidal days before the part on screen: load earlier
+    // chunks (one at a time; each load redraws and checks again).
+    const need = mainSp.center - (s.dt.n || 1) * LUNAR_DAY - 2 * DAY;
+    if (D.t0 > need && !D.loadingMore) loadMore('earlier');
     const o = cmpOpts();
     const cEnd = o.ahead ? tideTo : Number.isFinite(D.lastObs) ? D.lastObs : D.obsEnd;
     const back = (t) => m.back(t);
