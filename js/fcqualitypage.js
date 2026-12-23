@@ -3,7 +3,8 @@
 // with the mechanisms at each target time for colouring. Calculations: js/fcquality.js.
 
 import { DAY, HOUR, MINUTE, fmtDateTime, localDateString, addDaysToDateString, zonedToEpoch, wallString } from './time.js';
-import { interp, mapSeries } from './tides.js';
+import { interp, mapSeries, makeSeries } from './tides.js';
+import { loadArchiveRows, mergeRows } from './data/archive.js';
 import { loadObserved, loadPredicted, loadCovariate } from './data/load.js';
 import { fetchText } from './data/net.js';
 import { themeColors } from './plot.js';
@@ -93,7 +94,7 @@ async function load() {
     const issue1 = addDaysToDateString(localDateString(t1, 'UTC'), 1);
     const [text, obs, pred, covs] = await Promise.all([
       fetchText(bulletinUrl(issue0, issue1), { label: 'CNRFC Delta Tide Forecast bulletins (Iowa Environmental Mesonet)', timeoutMs: 60000 }),
-      loadObserved(site, t0 - 3 * HOUR, t1 + 3 * HOUR),
+      loadObservedLong(site, t0 - 3 * HOUR, t1 + 3 * HOUR),
       loadPredicted(site, t0 - 3 * HOUR, t1 + 3 * HOUR).catch(() => null),
       loadCovariates(site, t0, t1),
     ]);
@@ -122,6 +123,21 @@ async function load() {
   } finally {
     if (token === busy) busy = 0;
   }
+}
+
+/** Observed water level: the archive repo for anything older than ARCHIVE_BEFORE, the live
+ *  source (CDEC or the Pages snapshot) for the rest. */
+const ARCHIVE_BEFORE = 40 * DAY;
+async function loadObservedLong(site, t0, t1) {
+  const cut = Date.now() - ARCHIVE_BEFORE;
+  if (t0 >= cut || !site.obs || site.obs.source === 'noaa') return loadObserved(site, t0, t1);
+  const [arc, live] = await Promise.all([
+    loadArchiveRows(site.obs.station, site.obs.sensor, t0, t1),
+    t1 > cut ? loadObserved(site, cut, t1) : null,
+  ]);
+  const liveRows = live ? Array.from(live.series.t, (t, i) => [t, live.series.v[i]]) : [];
+  const error = arc.failed ? { message: `${arc.failed} of ${arc.months} months of archived readings did not load` } : live && live.error;
+  return { series: makeSeries(mergeRows(liveRows, arc.rows)), error };
 }
 
 /** Mechanism series for the period; a missing one just leaves its colouring empty. */

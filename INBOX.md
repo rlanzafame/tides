@@ -38,7 +38,6 @@ Next number: 91
 
 - **T84** [explorer] Explorer comparison point follows Home's model (T83): phase matching N tidal days back by default (shared `compareMapper` in `js/cyclecompare.js`), ◀ ▶ for N; the date field jumps to the nearest phase match on that day; shift/step buttons land on phase matches (shift to the opposite tide = half-cycle step, or drop it for ◀ ▶); keep an exact time only as an explicit "Custom time (fixed Δt; lines up only at that point)" option; cycles before/after always use phase-matched boundaries, even with a custom point; `cmp=` link uses the same "N back" value as Home's `dt=phaseN` (old fixed-lag links → nearest N). Preview window reworked to match. *(12-23)*
 
-- **I75** [forecast] Forecast quality box: read observations older than 45 days from the companion archive (`raw.githubusercontent.com/rlanzafame/tides-forecast-archive/main/data/observed/MAL_1/<YYYY>/MAL_1_<YYYY-MM>.csv`, UTC, from 2015-01, saved daily since 12-22), so the published site can show any range since 2015. *(12-22)*
 
 - **T54** [forecast] **Check on or after 2027-01-12** (3 weeks after I49 started): is the forecast archive working? Look at the repo's Actions runs (failures, skipped/delayed schedules) and `data/issuances.csv`: issuances per day per point vs the expected 2–4, gaps longer than ~12 h, missed forecasts (compare MLIC1 with RVFSAC bulletin times on Iowa State), repo growth vs ~5 MB/month. Then revise: check frequency, points, storage (e.g. drop repeated observed rows or zip by month), and report to the user. *(12-22)*
 
