@@ -54,6 +54,7 @@ Next number: 91
 
 ## Done
 
+- **I75** [forecast] Forecast quality box: read observations older than 45 days from the companion archive, so the published site can show any range since 2015. *(12-22)* → done on dev (js/data/archive.js; archive for readings > 40 days old, live source for the rest)
 - **T90** [mobile] Small polish: Focused View cycles-back ◀ ▶ arrows render smaller than intended; Home landscape readout time line ends with a stray "·". *(12-23)* → done on dev (CSS specificity; dot only when there is a label)
 - **F85** [mobile] Home, phone landscape: window not full screen width; readout (value) boxes overlap the data: move below and to the right if needed; three left-most buttons use short symbols, not words. *(12-23)* → done on dev (full width, readout column right of plot, H/ΔH Δt Cov.); flicker not reproduced headless: check on phone
 - **F86** [mobile] Home calendar (portrait + landscape): opening the day picker flickers and disappears. Open the calendar straight away, reset button below as now. Text "Show a day (from 12:00)" → "Jump to day (12:00)". *(12-23)* → done on dev (picker opens in the same tap; "Jump to day (12:00)")
