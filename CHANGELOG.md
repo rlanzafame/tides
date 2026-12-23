@@ -13,6 +13,9 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 
 ## [Unreleased]
 
+- Focused View Overview: no time and covariate buttons at the top (both are links in the text),
+  and the text scrolls if it does not fit.
+- Focused View: the Compare Highs view is now called Compare Anomaly.
 - Home plot, Compare Cycles: the tide only @ t−Δt line is dotted like the other t−Δt lines;
   dash-dot only within the forecast zone.
 - Forecast quality box: any date range since 2015; observed readings older than 40 days come

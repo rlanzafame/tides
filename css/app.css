@@ -996,6 +996,11 @@ html.old-open, html.old-open body { overflow: hidden; overscroll-behavior: none;
 .old-pill-k { font-size: 0.8rem; font-weight: 700; color: var(--text-secondary); }
 .old-main { display: block; width: 100%; box-sizing: border-box; position: relative; min-height: 0; overflow: hidden; padding: 0.3rem 0.8rem; }
 .old-view { height: 100%; display: flex; flex-direction: column; gap: 0.6rem; min-height: 0; }
+/* Overview: no top buttons (time and covariate are links in its text); the text scrolls if long. */
+#old-mode[data-view="overview"] .old-bar { display: none; }
+.old[data-view="overview"] { grid-template-rows: auto minmax(0, 1fr) auto; }
+.old-view.old-scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.old-view.old-scroll > * { flex-shrink: 0; }
 .old-center { justify-content: center; }
 .old-text { font-size: 1.65rem; line-height: 1.35; margin: 0; }
 .old-lead { font-size: 1.3rem; margin: 0; }
@@ -1026,7 +1031,7 @@ html.old-open, html.old-open body { overflow: hidden; overscroll-behavior: none;
 /* Sideways phones only (touch, short screen); desktops keep the column. */
 @media (orientation: landscape) and (pointer: coarse) and (max-height: 600px) {
   .old > :not(.old-turn) { display: none !important; }
-  .old { grid-template-rows: 1fr; }
+  .old, .old[data-view] { grid-template-rows: 1fr; }
   .old-turn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; font-size: 2.4rem; font-weight: 800; text-align: center; padding: 1rem; }
   .old-turn-icon { font-size: 4rem; transform: rotate(90deg); }
 }

@@ -7,7 +7,7 @@ export const OLD_VIEWS = [
   { key: 'overview', title: 'Overview' },
   { key: 'plot', title: 'Water Levels' },
   { key: 'highs', title: 'High Tides' },
-  { key: 'cmphighs', title: 'Compare Highs' },
+  { key: 'cmphighs', title: 'Compare Anomaly' },
   { key: 'anomaly', title: 'Anomaly' },
   { key: 'forecast', title: 'Forecast' },
   { key: 'covariates', title: 'Covariates' },

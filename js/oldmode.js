@@ -369,7 +369,7 @@ function overview() {
 }
 
 /**
- * Compare Highs: the anomaly (water level − tide book) at the high tides around the time of
+ * Compare Anomaly: the anomaly (water level − tide book) at the high tides around the time of
  * interest, against the same point n tidal cycles before.
  */
 function cmphighs() {
