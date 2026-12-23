@@ -6,7 +6,7 @@
 // Output: one segment list per sentence; a segment is a plain string or { b: 'bold' }.
 // compareTextPlain() joins them into one string.
 
-import { MINUTE, fmtTime, relativeDayWord } from './time.js';
+import { MINUTE, fmtTime, relativeDayWord, zonedParts } from './time.js';
 
 /** Δt as "DD HH:mm": 23 h 30 min → "00 23:30", 2 d 3 h 5 min → "02 03:05". */
 export function fmtDeltaT(ms) {
@@ -86,6 +86,62 @@ export function compareText(o) {
   } else if (Number.isFinite(anomT)) {
     out.push(['Against the tide book, ΔH @ t ', was, ' ', { b: sft(anomT) }, '.']);
   }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Focused View (js/oldmode.js): short bullets in a 24-hour clock
+// ---------------------------------------------------------------------------
+
+const p2 = (n) => String(n).padStart(2, '0');
+/** "05:45" in the display time zone. */
+export function hhmm(t, tz) {
+  if (!Number.isFinite(t)) return '--:--';
+  const z = zonedParts(t, tz);
+  return `${p2(z.hour)}:${p2(z.minute)}`;
+}
+
+/** "the previous tidal cycle" (n = 1) or "3 cycles ago". */
+export function cyclesPhrase(n) {
+  return n > 1 ? `${n} cycles ago` : 'the previous tidal cycle';
+}
+
+/** [{ b: '0.42 ft' }, ' ', { b: 'higher' }] for a difference against the tide book. */
+function vsBook(v) {
+  if (Math.abs(v) < 0.005) return [{ b: 'the same as' }];
+  return [{ b: ft(v) }, ' ', { b: v > 0 ? 'higher' : 'lower' }, ' than'];
+}
+
+/**
+ * The Overview's bullet list: one segment list per bullet. A segment is a string,
+ * { b } (a value) or { b, act: 'cycles' } (a value that opens the cycles picker).
+ * The values come in ready-made (obsT, obsC, anomT, anomC), so a smoothed value can be passed in
+ * place of the raw reading without changing the wording.
+ * @param {object} o as compareText, plus n (tidal cycles back)
+ */
+export function focusBullets(o) {
+  const { T, tz, obsT, obsC, anomT, anomC, phaseT, isLatest = false, n = 1 } = o;
+  const out = [];
+  if (phaseT && phaseT.from) {
+    const low = phaseT.from.kind === 'L';
+    out.push([
+      `The last ${low ? 'low' : 'high'} tide (`, { b: phaseT.from.type }, ') was at ', { b: hhmm(phaseT.from.t, tz) },
+      ` and ${isLatest ? 'is now' : 'was then'} `, { b: low ? 'rising' : 'falling' }, '.',
+    ]);
+  }
+  const hasT = Number.isFinite(obsT);
+  if (hasT) {
+    out.push(isLatest
+      ? ['The last observed water level is ', { b: hhmm(T, tz) }, ' at ', { b: ft(obsT) }, '.']
+      : ['The observed water level at ', { b: hhmm(T, tz) }, ' was ', { b: ft(obsT) }, '.']);
+  } else out.push(['There is no observed water level at ', { b: hhmm(T, tz) }, '.']);
+  if (hasT && Number.isFinite(anomT)) out.push([isLatest ? 'This is ' : 'This was ', ...vsBook(anomT), ' the tide book.']);
+  const cyc = { b: String(n), act: 'cycles' };
+  const before = [`At the same point `, cyc, ` cycle${n > 1 ? 's' : ''} before, `];
+  if (Number.isFinite(obsC)) {
+    out.push([...before, 'the water level was ', { b: ft(obsC) }, '.']);
+    if (Number.isFinite(anomC)) out.push(['This was ', ...vsBook(anomC), ' the tide book.']);
+  } else out.push([...before, 'there is no observed water level.']);
   return out;
 }
 

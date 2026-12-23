@@ -65,6 +65,6 @@ test('swipeDir: sideways only, past a threshold', () => {
   assert.equal(swipeDir(80, 70), 0);
 });
 
-test('six views', () => {
-  assert.equal(OLD_VIEWS.length, 6);
+test('seven views; Compare Highs after High Tides, Anomaly before Forecast', () => {
+  assert.deepEqual(OLD_VIEWS.map((v) => v.key), ['overview', 'plot', 'highs', 'cmphighs', 'anomaly', 'forecast', 'covariates']);
 });

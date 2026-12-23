@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compareText, compareTextPlain, fmtDeltaT } from '../js/comparetext.js';
+import { compareText, compareTextPlain, fmtDeltaT, focusBullets, cyclesPhrase, hhmm } from '../js/comparetext.js';
 
 const LA = 'America/Los_Angeles';
 const MIN = 60e3;
@@ -46,4 +46,26 @@ test('past time, rising anomaly, chosen comparison point', () => {
 test('missing readings', () => {
   const s = compareTextPlain(compareText({ ...example, obsT: NaN, obsC: NaN, anomT: NaN, anomC: NaN, phaseT: null }));
   assert.equal(s, 'At 7:00 AM there is no observed reading. At the same point in the tide cycle yesterday (~6:30 AM) there is no observed reading.');
+});
+
+test('Focused View bullets, 24-hour clock', () => {
+  const lines = focusBullets(example).map((l) => compareTextPlain([l]));
+  assert.deepEqual(lines, [
+    'The last low tide (LLW) was at 05:40 and is now rising.',
+    'The last observed water level is 07:00 at 4.21 ft.',
+    'This is 0.30 ft higher than the tide book.',
+    'At the same point 1 cycle before, the water level was 4.92 ft.',
+    'This was 0.85 ft higher than the tide book.',
+  ]);
+  const three = focusBullets({ ...example, n: 3, isLatest: false, anomC: -0.2 });
+  assert.equal(three[3].find((s) => s.act === 'cycles').b, '3');
+  assert.match(compareTextPlain([three[3]]), /3 cycles before/);
+  assert.equal(compareTextPlain([three[4]]), 'This was 0.20 ft lower than the tide book.');
+  assert.equal(compareTextPlain([three[1]]), 'The observed water level at 07:00 was 4.21 ft.');
+});
+
+test('cycles phrase and hh:mm', () => {
+  assert.equal(cyclesPhrase(1), 'the previous tidal cycle');
+  assert.equal(cyclesPhrase(4), '4 cycles ago');
+  assert.equal(hhmm(Date.parse('2026-12-22T21:05:00Z'), LA), '13:05');
 });

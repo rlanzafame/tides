@@ -13,6 +13,16 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 
 ## [Unreleased]
 
+- Focused View Overview reworked: "Hey old man," is gone; it says which tidal cycle the
+  reading is compared with ("the previous tidal cycle" or "N cycles ago", tap for ◀ ▶, shared
+  with Home's Δt) and "The plot is currently showing X data."; the reading is now five aligned
+  bullets on a 24-hour clock (last high/low tide, last observed level, vs tide book, the same
+  point N cycles before, vs tide book); one type size across the view.
+- Focused View: new Compare Highs view after High Tides (anomaly at the surrounding high
+  tides now, N cycles before, and Δ); Anomaly moved before Forecast. Day popup button
+  "Choose this day"; covariate popup "Choose Covariate".
+- Fix: Focused View Overview no longer says "there is no reading" while the water levels are
+  still loading; it waits (loading earlier data for the comparison) or shows a tap-to-load box.
 - Home Δt popup: no choice of mode any more. The comparison point is always the same point
   in the tide cycle, 1 to 7 tidal days back (◀ ▶), matched tide by tide, so the lines stay
   lined up while the plot scrolls. The "earlier higher high" (fixed Δt) option is gone; old

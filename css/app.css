@@ -1150,5 +1150,23 @@ html.old-open, html.old-open body { overflow: hidden; overscroll-behavior: none;
   #page-explorer .xbox-title { flex: 1 1 100%; }
   #page-explorer .moment-label { display: none; }
 }
-/* Focused View Overview: the comparison in plain words (same text as the Explorer summary). */
-.old-compare { font-size: 20px; margin-top: 0.8rem; padding-top: 0.7rem; border-top: 2px solid var(--border-strong); }
+/* Focused View Overview: one type size for the whole view (between the old 1.65rem and 20px);
+   the reading as bullets, a line between them, values bold and right after their words. */
+.old-text { font-size: 1.35rem; line-height: 1.32; }
+.old-note.old-text { font-size: 1.35rem; }
+.old-bullets { list-style: none; padding: 0.6rem 0 0; margin: 0.2rem 0 0; border-top: 2px solid var(--border-strong); }
+.old-bullets li { position: relative; padding: 0.2rem 0 0.2rem 1.2rem; border-bottom: 1px solid var(--border); }
+.old-bullets li:last-child { border-bottom: none; }
+.old-bullets li::before { content: '•'; position: absolute; left: 0.1rem; font-weight: 900; }
+.old-bullets b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Data not there yet: a big box to tap. */
+.old-loadbox {
+  display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-start; text-align: left; width: 100%; box-sizing: border-box; white-space: normal;
+  padding: 0.8rem 1rem; border: 3px dashed var(--text-primary); border-radius: 14px; background: var(--surface-2);
+  color: var(--text-primary); font: inherit; font-size: 1.35rem; cursor: pointer;
+}
+.old-loadbox span { font-weight: 800; text-decoration: underline; }
+/* Cycles back picker: ◀ n ▶ */
+.old-stepper { display: flex; align-items: center; justify-content: center; gap: 1.2rem; }
+.old-step { min-width: 5rem; font-size: 2rem !important; }
+.old-step-n { font-size: 3rem; font-variant-numeric: tabular-nums; min-width: 3ch; text-align: center; }
