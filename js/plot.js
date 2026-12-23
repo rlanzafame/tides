@@ -242,6 +242,8 @@ export function buildFigure(m, o) {
       visible: vis('momentsPred'),
     });
   } else if (view === 'diff') {
+    // Averaged ΔH (js/smoothing.js) over a faint raw line.
+    if (m.avg && m.avg !== 'raw') traces.push({ ...line('ΔH raw', xy(m.residualRaw, tz), c.resid, { uid: 'residRaw', short: 'ΔH raw', width: 1, visible: vis('resid') }), opacity: 0.3, showlegend: false, hoverinfo: 'skip' });
     traces.push(line('ΔH: anomaly (observed − tide only)', xy(m.residual, tz), c.resid, { uid: 'resid', short: 'ΔH', visible: vis('resid') }));
     if (m.residPrev && m.residPrev.length) {
       traces.push(
@@ -269,6 +271,7 @@ export function buildFigure(m, o) {
     });
   } else {
     traces.push(line(`Observed change ${changeName}`, xy(m.dObs, tz), c.obs, { uid: 'dObs', short: 'Obs. change', visible: vis('dObs'), hovertemplate: '%{y:+.2f} ft<extra>Obs. change</extra>' }));
+    if (m.avg && m.avg !== 'raw') traces.push({ ...line('ΔH Δt raw', xy(m.dNonTidalRaw, tz), c.resid, { uid: 'dNonTidalRaw', short: 'ΔH Δt raw', width: 1, visible: vis('dNonTidal'), hovertemplate: '%{y:+.2f} ft<extra>ΔH Δt raw</extra>' }), opacity: 0.3, showlegend: false, hoverinfo: 'skip' });
     traces.push(line(`ΔH Δt: change in anomaly ${changeName}`, xy(m.dNonTidal, tz), c.resid, { uid: 'dNonTidal', short: 'ΔH Δt', visible: vis('dNonTidal'), hovertemplate: '%{y:+.2f} ft<extra>ΔH Δt</extra>' }));
     const mo = m.moments.filter((x) => Number.isFinite(x.dObs));
     if (mo.length) {

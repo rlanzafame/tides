@@ -37,6 +37,7 @@ import { latestObserved, loadObserved, loadPredicted, loadCovariate } from './da
 import { openCompareDialog, wireCompareDialog } from './compare.js';
 import { wirePhoneFolds } from './phonefold.js';
 import { showMechanisms, refresh as refreshMechanisms, redrawMechanisms, isMechHash, mechTabHash } from './mechpage.js';
+import { getAveraging, setAveraging, onAveragingChange, averagingPicker, DEFAULT_AVG } from './smoothing.js';
 import { showHome, refresh as refreshHome, redrawHome, homeStale, isHomeHash, HOME_HASH } from './homepage.js';
 import { showForecast, refresh as refreshForecast, redrawForecast, forecastStale, isForecastHash, FORECAST_HASH, openForecastSection } from './forecastpage.js';
 
@@ -166,6 +167,8 @@ function readUrl() {
   // Older links name the reference station's anomaly "surge"; it is now the anomaly's alternative site.
   if (p.has('cov')) state.covariates = new Set(p.get('cov').split(',').filter(Boolean).map((k) => (k === 'surge' ? 'anomaly' : k)));
   if (p.get('moon') === '1') state.moon = true;
+  // Averaging of ΔH (shared with Home and Focused View; saved in this browser).
+  if (p.has('avg')) setAveraging(p.get('avg'));
 }
 
 const RANGE_LIMITS = { before: [0.25, 14], after: [0, 7] };
@@ -188,6 +191,7 @@ function urlForState() {
   const cov = [...state.covariates].join(',');
   if (cov !== DEFAULTS.covariates.join(',')) p.set('cov', cov);
   if (state.moon) p.set('moon', '1');
+  if (getAveraging() !== DEFAULT_AVG) p.set('avg', getAveraging());
   return `${location.pathname}?${p.toString().replace(/%3A/gi, ':').replace(/%2C/gi, ',')}`;
 }
 
@@ -568,6 +572,14 @@ function wireControls() {
   const details = $('statement-details');
   details.open = !!LS.get('summaryOpen', false);
   details.addEventListener('toggle', () => LS.set('summaryOpen', details.open));
+  // Averaging of ΔH: a picker by the View menu and one in Settings, both bound to the shared
+  // setting (js/smoothing.js). A change re-runs the analysis while the Explorer is shown.
+  $('avg-slot').append(averagingPicker({ id: 'avg-select', long: true }));
+  $('settings-avg-slot').append(averagingPicker({ id: 'settings-avg-select', long: true }));
+  onAveragingChange(() => {
+    if (!$('page-explorer').hidden) update();
+    else if (lastModel && lastModel.avg !== getAveraging()) avgStale = true;
+  });
   $('view-select').addEventListener('change', (e) => {
     state.view = e.target.value;
     if (lastModel) render(lastModel);
@@ -695,6 +707,7 @@ async function update({ refreshLatest = false } = {}) {
       hiloOnly: pred.hiloOnly,
       obsError: obs.error,
       cdecSnapshot: !cdecEnv.localProxy && !cdecEnv.proxyTemplate && !!snapshotInfo(),
+      avg: getAveraging(),
     };
     let model = analyze(args);
     // The site has no water level anomaly of its own for this period: load the alternative
@@ -1269,6 +1282,9 @@ function renderDocsPage() {
   renderSites($('docs-sites'), allSites());
 }
 
+/** The averaging changed while the Explorer was hidden: re-run its analysis when shown. */
+let avgStale = false;
+
 function showTab(tab) {
   const home = tab === 'home';
   const docs = tab === 'docs';
@@ -1291,7 +1307,10 @@ function showTab(tab) {
   }
   else if (mech) showMechanisms(mechHost);
   else if (forecast) showForecast(mechHost);
-  else if (plotStale && lastModel) drawPlot(lastModel);
+  else if (avgStale) {
+    avgStale = false;
+    update();
+  } else if (plotStale && lastModel) drawPlot(lastModel);
   else if (window.Plotly && plotReady) window.Plotly.Plots.resize($('plot'));
 }
 

@@ -25,6 +25,9 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
   still loading; it waits (loading earlier data for the comparison) or shows a tap-to-load box.
 - Home, phone held sideways (F85): the page uses the full screen width; the readout numbers sit in a narrow column to the right of the plot instead of over it; the left buttons show their short forms (H / ΔH, Δt, Cov.).
 - Home calendar (F86): tapping the icon opens the date picker straight away, with Reset to most recent below; the label reads "Jump to day (12:00)"; on phones the day box no longer flickers open and closes again.
+### Added
+
+- Averaging of the anomaly ΔH (T88): Raw, 1 h average (default), 3 h average or 25 h mean (hindsight, only where its window is complete). The same filter is used at t and t−Δt, so ΔH Δt is the difference of two averaged values. Applied to the ΔH lines (over a faint raw line) and readouts on Home and the Explorer and to Focused View's values; picked by the ΔH button on Home, under View in the Explorer or in Settings; saved in the browser and kept in links (`avg=`). New page-free module `js/smoothing.js` with tests.
 
 - Home Δt popup: no choice of mode any more. The comparison point is always the same point
   in the tide cycle, 1 to 7 tidal days back (◀ ▶), matched tide by tide, so the lines stay

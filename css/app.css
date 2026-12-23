@@ -1177,3 +1177,5 @@ html.old-open, html.old-open body { overflow: hidden; overscroll-behavior: none;
 .old-stepper { display: flex; align-items: center; justify-content: center; gap: 1.2rem; }
 .old-step { min-width: 5rem; font-size: 2rem !important; }
 .old-step-n { font-size: 3rem; font-variant-numeric: tabular-nums; min-width: 3ch; text-align: center; }
+/* ΔH averaging picker (T88): compact select beside the H/ΔH button. */
+.home-avg { width: auto; min-width: 0; font: inherit; font-size: 0.8rem; color: var(--text); background: var(--surface-1); border: 1px solid var(--border, currentColor); padding: 0.1rem 0.25rem; }
