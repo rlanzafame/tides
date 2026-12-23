@@ -1143,7 +1143,7 @@ function draw(start) {
         const sh = shiftedSeries(D.tide, back, t0, cEnd);
         const fa = D.live && Number.isFinite(fcEnd) && Number.isFinite(D.lastObs) ? D.lastObs : NaN;
         const inFc = (t) => Number.isFinite(fa) && t >= fa && t <= fcEnd;
-        tr.push(line('Tide only @ t−Δt', xyOf(sh, tz, t0, cEnd, (v, t) => (inFc(t) && !(t === fa || t === fcEnd) ? null : v), HOUR), c.pred, { dash: 'dot', width: 1.5 }));
+        tr.push(line('Tide only @ t−Δt', xyOf(sh, tz, t0, cEnd, (v, t) => (inFc(t) && !(t === fa || t === fcEnd) ? null : v), HOUR), c.pred, { dash: 'dot', width: 2 }));
         if (Number.isFinite(fa)) {
           tr.push(line('Tide only @ t−Δt, forecast zone', xyOf(sh, tz, fa, Math.min(fcEnd, cEnd), undefined, HOUR), c.pred, { dash: 'dashdot', width: 1.5 }));
         }
