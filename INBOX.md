@@ -36,8 +36,6 @@ Next number: 91
 
 ## Claude can do
 
-- **T90** [mobile] Small polish: Focused View cycles-back ◀ ▶ arrows render smaller than intended; Home landscape readout time line ends with a stray "·". *(12-23)*
-
 - **T84** [explorer] Explorer comparison point follows Home's model (T83): phase matching N tidal days back by default (shared `compareMapper` in `js/cyclecompare.js`), ◀ ▶ for N; the date field jumps to the nearest phase match on that day; shift/step buttons land on phase matches (shift to the opposite tide = half-cycle step, or drop it for ◀ ▶); keep an exact time only as an explicit "Custom time (fixed Δt; lines up only at that point)" option; cycles before/after always use phase-matched boundaries, even with a custom point; `cmp=` link uses the same "N back" value as Home's `dt=phaseN` (old fixed-lag links → nearest N). Preview window reworked to match. *(12-23)*
 
 - **I75** [forecast] Forecast quality box: read observations older than 45 days from the companion archive (`raw.githubusercontent.com/rlanzafame/tides-forecast-archive/main/data/observed/MAL_1/<YYYY>/MAL_1_<YYYY-MM>.csv`, UTC, from 2015-01, saved daily since 12-22), so the published site can show any range since 2015. *(12-22)*
@@ -57,6 +55,7 @@ Next number: 91
 
 ## Done
 
+- **T90** [mobile] Small polish: Focused View cycles-back ◀ ▶ arrows render smaller than intended; Home landscape readout time line ends with a stray "·". *(12-23)* → done on dev (CSS specificity; dot only when there is a label)
 - **F85** [mobile] Home, phone landscape: window not full screen width; readout (value) boxes overlap the data: move below and to the right if needed; three left-most buttons use short symbols, not words. *(12-23)* → done on dev (full width, readout column right of plot, H/ΔH Δt Cov.); flicker not reproduced headless: check on phone
 - **F86** [mobile] Home calendar (portrait + landscape): opening the day picker flickers and disappears. Open the calendar straight away, reset button below as now. Text "Show a day (from 12:00)" → "Jump to day (12:00)". *(12-23)* → done on dev (picker opens in the same tap; "Jump to day (12:00)")
 - **T87** [mobile] Focused View rework: delete "Hey old man," (Q78); after "the most recent…" sentence add "You are comparing values to the previous tidal cycle." / "…data from [X] cycles ago." (tap opens ◀ ▶ panel); "The plot is currently showing X data."; one font size across the page (between top and bottom boxes); day popup button "Choose this day"; covariate popup title "Choose Covariate"; bottom box as aligned bullets, 24 h clock (Q81): last high tide [LHW] at [time], now [falling] · last observed [05:45] at [4.01 ft] · [x.xx ft] [higher] than tide book · same point [1] cycle before: [x.xx ft] · that was [x.xx ft] [higher] than tide book; new view after High Tides: table High / Current / Prior / Δ, text says how many cycles back (◀ ▶ popup); move Anomaly view up one; bug: Overview said "there is no reading" before data loaded: wait for data or offer a load button; draft a more readable layout. *(12-23)* → done on dev (Compare Highs view, bullets with earlier time, load box); cycles-back stays linked with Home Δt

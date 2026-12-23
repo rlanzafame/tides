@@ -712,7 +712,7 @@ function renderReadout(t = centre()) {
       stat(`Change, ${cv.name.toLowerCase()}`, cvFmt(d.cov, true), unit, cv.sub, `is-cov is-${cv.color}`),
     );
   } else {
-    head.append(el('b', '', hmDate(t, tz)), ` · ${which}`);
+    head.append(el('b', '', hmDate(t, tz)), which ? ` · ${which}` : '');
     stats.append(
       stat(c ? 'H @ t' : 'Water level H', f2(r.level), ' ft', `tide only ${f2(r.tide)}`, 'is-level'),
       stat(c ? 'ΔH @ t' : 'Anomaly ΔH', sf2(r.anomaly), ' ft', anomSub(r), 'is-anomaly'),
