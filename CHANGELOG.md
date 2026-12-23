@@ -13,6 +13,9 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 
 ## [Unreleased]
 
+- Home, phone held sideways (F85): the page uses the full screen width; the readout numbers sit in a narrow column to the right of the plot instead of over it; the left buttons show their short forms (H / ΔH, Δt, Cov.).
+- Home calendar (F86): tapping the icon opens the date picker straight away, with Reset to most recent below; the label reads "Jump to day (12:00)"; on phones the day box no longer flickers open and closes again.
+
 - Home Δt popup: no choice of mode any more. The comparison point is always the same point
   in the tide cycle, 1 to 7 tidal days back (◀ ▶), matched tide by tide, so the lines stay
   lined up while the plot scrolls. The "earlier higher high" (fixed Δt) option is gone; old

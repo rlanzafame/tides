@@ -140,15 +140,31 @@ function wire() {
     draw();
   });
   wireCompare();
-  // Calendar: an icon that opens a small box with the date and "Reset to most recent".
+  // Calendar: the icon opens the date picker straight away (the browser's own calendar), with
+  // a small box under the icon holding the date field and "Reset to most recent".
   const pop = $('home-cal-pop');
+  const openPicker = () => {
+    const inp = $('home-date');
+    try {
+      if (typeof inp.showPicker === 'function') inp.showPicker();
+      else inp.focus({ preventScroll: true });
+    } catch {
+      inp.focus({ preventScroll: true });
+    }
+  };
   $('home-cal').addEventListener('click', (e) => {
     e.stopPropagation();
-    pop.hidden = !pop.hidden;
-    $('home-cal').setAttribute('aria-expanded', String(!pop.hidden));
+    const opening = pop.hidden;
+    pop.hidden = !opening;
+    $('home-cal').setAttribute('aria-expanded', String(opening));
+    if (opening) openPicker(); // in the same tap, so the browser allows it
   });
+  // Close on a tap elsewhere; a tap anywhere in the calendar box or on the icon (or its
+  // picture) keeps it open. Closing a phone's own calendar can send a stray click to the
+  // page itself (html/body), which must not shut the box straight after it opened.
   document.addEventListener('click', (e) => {
-    if (!pop.hidden && !pop.contains(e.target) && e.target !== $('home-cal')) {
+    const inCal = e.target instanceof Element && e.target.closest('.home-cal-wrap');
+    if (!pop.hidden && !inCal && e.target !== document.documentElement && e.target !== document.body) {
       pop.hidden = true;
       $('home-cal').setAttribute('aria-expanded', 'false');
     }

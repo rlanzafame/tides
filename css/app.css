@@ -885,17 +885,24 @@ dialog.wide { width: min(920px, calc(100vw - 2rem)); }
      screen; on Home they go (Share/Settings are back in portrait). */
   body:has(#page-home:not([hidden])) .app-header,
   body:has(#page-home:not([hidden])) .tabs { display: none; }
-  .home-sticky { flex-direction: row; align-items: stretch; gap: 0.3rem; }
-  .home-controls { flex: none; padding: 0.15rem 0.3rem; }
-  .home-btn-k, .home-old span { display: none; }
-  .home-readout { flex: 1; min-width: 0; padding: 0.15rem 0.5rem; display: flex; align-items: center; gap: 0.6rem; }
-  .home-readout-time { margin: 0; white-space: nowrap; font-size: 0.78rem; }
-  .home-stats { display: flex; gap: 0.6rem; }
-  .home-stat { padding-left: 0.3rem; min-width: 7.5ch; } /* fixed widths: no shifting as values change */
-  .home-readout-time { min-width: 13ch; }
+  /* The whole screen width: no side margins. The plot takes the left, the readout a narrow
+     column on its right (so the values never sit over the plot's lines), the control box
+     above the plot. */
+  #page-home.home { max-width: none; padding-inline: 0.25rem; }
+  #page-home.home:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 8.2rem; column-gap: 0.3rem; align-items: start; }
+  #page-home.home > * { grid-column: 1 / -1; }
+  .home-sticky { display: contents; }
+  .home-controls { grid-column: 1; grid-row: 1; justify-self: start; padding: 0.15rem 0.3rem; margin-bottom: 0.3rem; }
+  #page-home.home > .home-hero { grid-column: 1; grid-row: 2; padding: 0.2rem; }
+  .home-readout { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 0.25rem; z-index: 20; min-width: 0; padding: 0.3rem 0.45rem; display: flex; flex-direction: column; gap: 0.3rem; }
+  .home-readout-time { margin: 0; white-space: normal; font-size: 0.74rem; line-height: 1.25; min-height: 2.5em; }
+  .home-stats { display: flex; flex-direction: column; gap: 0.35rem; }
+  .home-stat { padding-left: 0.35rem; min-width: 8ch; } /* fixed widths: no shifting as values change */
   .home-stat-label, .home-stat-sub, .home-contrib { display: none; }
   .home-stat-value { font-size: 1.05rem; }
-  .home-hero { padding: 0.3rem; }
+  /* Short forms on the left buttons: H / ΔH, Δt, Cov. (the tooltips still give the words). */
+  .home-old span, .home-btn-word, .home-cov-name { display: none; }
+  .home-btn-k { display: inline; }
 }
 @media (max-width: 700px) {
   body:has(#page-home:not([hidden])) .app-header { flex-wrap: nowrap; gap: 0.4rem; }
