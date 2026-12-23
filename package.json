@@ -1,6 +1,6 @@
 {
   "name": "tide-cycle-explorer",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "description": "Compare observed river stage (CDEC) with NOAA tide predictions over recent tidal cycles.",
   "type": "module",

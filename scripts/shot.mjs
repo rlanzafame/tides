@@ -52,9 +52,16 @@ const url = `http://127.0.0.1:${port}/${path.replace(/^\//, '')}`;
 const outFile = resolve(out);
 
 try {
-  await sleep(2000);
-  const list = await (await fetch(`http://127.0.0.1:${devPort}/json/list`)).json();
-  const ws = new WebSocket(list.find((t) => t.type === 'page').webSocketDebuggerUrl);
+  // Poll until Edge's debug port lists a page: every 200 ms, give up after 15 s.
+  let page;
+  for (const end = Date.now() + 15000; !page; await sleep(200)) {
+    try {
+      const list = await (await fetch(`http://127.0.0.1:${devPort}/json/list`)).json();
+      page = list.find((t) => t.type === 'page');
+    } catch { /* not listening yet */ }
+    if (!page && Date.now() > end) throw new Error('Edge did not start within 15 s');
+  }
+  const ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((r) => ws.addEventListener('open', r));
   let id = 0;
   const pend = new Map();

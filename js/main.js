@@ -22,6 +22,7 @@ import {
 import { EVENT_TYPES, EVENT_NAMES, MIN_LAG, MAX_LAG, LUNAR_DAY, clampComparison, createCycleMapper, findEvent, emptySeries, interp } from './tides.js';
 import { analyze, VIEW_MODES, ALIGN_MODES, RANGE_ANCHORS } from './analysis.js';
 import { buildHeadline, buildStatement } from './statement.js';
+import { fmtDeltaT } from './comparetext.js';
 import { buildFigure, themeColors, fitYRanges } from './plot.js';
 import { momentsTable, cycleTable, eventsTable, covariatesTable } from './tables.js';
 import { initStatus, setSummary, note, newRound } from './status.js';
@@ -36,6 +37,7 @@ import { latestObserved, loadObserved, loadPredicted, loadCovariate } from './da
 import { openCompareDialog, wireCompareDialog } from './compare.js';
 import { wirePhoneFolds } from './phonefold.js';
 import { showMechanisms, refresh as refreshMechanisms, redrawMechanisms, isMechHash, mechTabHash } from './mechpage.js';
+import { getAveraging, setAveraging, onAveragingChange, averagingPicker, DEFAULT_AVG } from './smoothing.js';
 import { showHome, refresh as refreshHome, redrawHome, homeStale, isHomeHash, HOME_HASH } from './homepage.js';
 import { showForecast, refresh as refreshForecast, redrawForecast, forecastStale, isForecastHash, FORECAST_HASH, openForecastSection } from './forecastpage.js';
 
@@ -165,6 +167,8 @@ function readUrl() {
   // Older links name the reference station's anomaly "surge"; it is now the anomaly's alternative site.
   if (p.has('cov')) state.covariates = new Set(p.get('cov').split(',').filter(Boolean).map((k) => (k === 'surge' ? 'anomaly' : k)));
   if (p.get('moon') === '1') state.moon = true;
+  // Averaging of ΔH (shared with Home and Focused View; saved in this browser).
+  if (p.has('avg')) setAveraging(p.get('avg'));
 }
 
 const RANGE_LIMITS = { before: [0.25, 14], after: [0, 7] };
@@ -187,6 +191,7 @@ function urlForState() {
   const cov = [...state.covariates].join(',');
   if (cov !== DEFAULTS.covariates.join(',')) p.set('cov', cov);
   if (state.moon) p.set('moon', '1');
+  if (getAveraging() !== DEFAULT_AVG) p.set('avg', getAveraging());
   return `${location.pathname}?${p.toString().replace(/%3A/gi, ':').replace(/%2C/gi, ',')}`;
 }
 
@@ -376,6 +381,8 @@ function syncMomentControls(m = lastModel) {
     : manual
       ? `${fmtInterval(state.cmpLag)} before · your choice`
       : 'tide-phase match';
+  const dt = Number.isFinite(C) ? T - C : manual ? state.cmpLag : NaN;
+  $('cmp-dt').textContent = Number.isFinite(dt) ? `Δt = ${fmtDeltaT(dt)}` : '';
   $('btn-cmp-auto').setAttribute('aria-pressed', String(!manual));
   $('btn-cmp-auto').title = manual
     ? 'Return to the tide-phase match: the same point in the tide one tidal day earlier'
@@ -565,6 +572,14 @@ function wireControls() {
   const details = $('statement-details');
   details.open = !!LS.get('summaryOpen', false);
   details.addEventListener('toggle', () => LS.set('summaryOpen', details.open));
+  // Averaging of ΔH: a picker by the View menu and one in Settings, both bound to the shared
+  // setting (js/smoothing.js). A change re-runs the analysis while the Explorer is shown.
+  $('avg-slot').append(averagingPicker({ id: 'avg-select', long: true }));
+  $('settings-avg-slot').append(averagingPicker({ id: 'settings-avg-select', long: true }));
+  onAveragingChange(() => {
+    if (!$('page-explorer').hidden) update();
+    else if (lastModel && lastModel.avg !== getAveraging()) avgStale = true;
+  });
   $('view-select').addEventListener('change', (e) => {
     state.view = e.target.value;
     if (lastModel) render(lastModel);
@@ -692,6 +707,7 @@ async function update({ refreshLatest = false } = {}) {
       hiloOnly: pred.hiloOnly,
       obsError: obs.error,
       cdecSnapshot: !cdecEnv.localProxy && !cdecEnv.proxyTemplate && !!snapshotInfo(),
+      avg: getAveraging(),
     };
     let model = analyze(args);
     // The site has no water level anomaly of its own for this period: load the alternative
@@ -764,8 +780,8 @@ function render(m) {
   const site = m.site;
   const titles = {
     abs: site.obs ? `Water level at ${site.name}: observed vs tide only` : `Tide-only water level at ${site.name}`,
-    diff: `Non-tidal water level (observed minus tide) at ${site.name}`,
-    change: `Change from the comparison point at ${site.name}`,
+    diff: `ΔH: anomaly (observed − tide only) at ${site.name}`,
+    change: `ΔH Δt: change from the comparison point at ${site.name}`,
   };
   $('figure-title').textContent = titles[state.view];
   const manual = m.method.key === 'manual';
@@ -834,7 +850,7 @@ function drawPlot(m) {
   window.Plotly.react(plotEl, fig.traces, fig.layout, plotConfig());
   if (!plotReady) {
     plotReady = true;
-    enableTapInspect(plotEl);
+    enableTapInspect(plotEl, { centerLine: true }); // touch: fixed centre line, the plot slides behind it
     plotEl.on('plotly_restyle', (ev) => {
       const [update, indices] = ev || [];
       if (!update || !('visible' in update)) return;
@@ -1101,8 +1117,14 @@ function wireSettings() {
         /* ignore */
       }
       const top = window.top || window;
-      // The outer page reopens at the frame's address, so the view is kept.
-      top.location.href = location.href;
+      // The outer page reopens at the frame's address, so the view is kept. Setting href to
+      // an address that differs only in its #hash does not reload, so set it, then reload.
+      try {
+        top.history.replaceState(null, '', location.href);
+      } catch {
+        /* ignore */
+      }
+      top.location.reload();
     });
   }
   dlg.addEventListener('close', () => {
@@ -1260,6 +1282,9 @@ function renderDocsPage() {
   renderSites($('docs-sites'), allSites());
 }
 
+/** The averaging changed while the Explorer was hidden: re-run its analysis when shown. */
+let avgStale = false;
+
 function showTab(tab) {
   const home = tab === 'home';
   const docs = tab === 'docs';
@@ -1282,7 +1307,10 @@ function showTab(tab) {
   }
   else if (mech) showMechanisms(mechHost);
   else if (forecast) showForecast(mechHost);
-  else if (plotStale && lastModel) drawPlot(lastModel);
+  else if (avgStale) {
+    avgStale = false;
+    update();
+  } else if (plotStale && lastModel) drawPlot(lastModel);
   else if (window.Plotly && plotReady) window.Plotly.Plots.resize($('plot'));
 }
 
@@ -1302,7 +1330,13 @@ function setTab(tab) {
 
 function wireTabs() {
   $('tab-home').addEventListener('click', () => setTab('home'));
-  $('btn-help').addEventListener('click', () => setTab('docs'));
+  // Help remembers the tab it was opened from; its ✕ (phones) goes back there.
+  let helpFrom = 'home';
+  $('btn-help').addEventListener('click', () => {
+    if (currentTab() !== 'docs') helpFrom = currentTab();
+    setTab('docs');
+  });
+  $('docs-x').addEventListener('click', () => setTab(helpFrom));
   for (const b of document.querySelectorAll('[data-open-settings]')) b.addEventListener('click', () => $('btn-settings').click());
   for (const a of document.querySelectorAll('[data-home-tab]')) {
     a.addEventListener('click', (e) => {

@@ -128,7 +128,7 @@ const flat = (segs) => segs.map((x) => (typeof x === 'string' ? x : x.b ?? x.mut
 test('the headline gives the reading, the change since the comparison point and its non-tidal part', () => {
   const m = model();
   const h = flat(buildHeadline(m, 'America/Los_Angeles'));
-  assert.match(h, /^3\.74 ft at .* · \+0\.10 ft since the comparison point, yesterday at .* · \+0\.10 ft non-tidal$/);
+  assert.match(h, /^3\.74 ft at .* · \+0\.10 ft since the comparison point, yesterday at .* · ΔH Δt \+0\.10 ft \(Δt 01 00:50\)$/);
   const p = flat(buildHeadline(model({ obsSource: null, datumOffset: null, obs: emptySeries() }), 'America/Los_Angeles'));
   assert.match(p, /^Tide only 2\.00 ft at .* \(tide only\)/);
 });
@@ -137,7 +137,8 @@ test('the statement names a chosen comparison point and its tidal phase', () => 
   const m = model();
   assert.equal(m.method.key, 'manual');
   const bullets = buildStatement(m, 'America/Los_Angeles').map(flat);
-  assert.match(bullets[1], /^Comparison point \(your choice\): yesterday at /);
+  assert.match(bullets[0], /At .* the water level .* At the comparison point yesterday .* ΔH Δt = /);
+  assert.match(bullets[2], /^Comparison point \(your choice\): yesterday at /);
   assert.match(bullets[bullets.length - 1], /^You chose the comparison point, 24 h 50 min before the time of interest\./);
 });
 

@@ -56,23 +56,21 @@
 
     <div class="home-sticky">
       <div class="home-controls" role="toolbar" aria-label="Home plot controls">
-        <div class="seg" role="group" aria-label="Water level shown as">
-          <button type="button" data-home-view="level" aria-pressed="true" title="Water level, ft NAVD88">Level</button>
-          <button type="button" data-home-view="anomaly" aria-pressed="false" title="Observed (or forecast) minus tide only">Anomaly</button>
-        </div>
-        <button type="button" class="home-btn" id="home-cov" aria-haspopup="dialog" title="Choose the lower panel"><span class="home-btn-k">Covariate</span><span class="home-cov-name" id="home-cov-name">Barometer</span></button>
+        <button type="button" class="home-btn home-sym-btn" id="home-dh" aria-pressed="false" title="Switch between the water level H and the anomaly ΔH (observed − tide only)"><b class="home-sym" id="home-dh-sym">H</b><span class="home-btn-word" id="home-dh-word">Water level</span></button>
+        <button type="button" class="home-btn home-sym-btn" id="home-dt" aria-pressed="false" aria-haspopup="dialog" title="Compare Cycles: compare with an earlier point in the tide cycle, t−Δt"><b class="home-sym">Δt</b><span class="home-btn-word">Compare Cycles</span></button>
+        <button type="button" class="home-btn" id="home-cov" aria-haspopup="dialog" title="Choose the covariate (lower panel)"><span class="home-btn-k">Cov.</span><span class="home-cov-name" id="home-cov-name">Barometer</span></button>
         <div class="home-cal-wrap">
           <button type="button" class="home-btn home-icon" id="home-cal" aria-haspopup="true" aria-expanded="false" title="Choose a day" aria-label="Choose a day">
             <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="12" rx="2"/><path d="M1.5 6.5h13M5 1v3M11 1v3"/></svg>
           </button>
           <div class="home-pop" id="home-cal-pop" hidden>
-            <label>Show a day (from 12:00)<input type="date" id="home-date"></label>
+            <label>Jump to day (12:00)<input type="date" id="home-date"></label>
             <button type="button" id="home-latest">Reset to most recent</button>
           </div>
         </div>
-        <button type="button" class="home-btn home-old" id="home-old" title="I'm Old: bigger and simpler">
+        <button type="button" class="home-btn home-old" id="home-old" title="Focused View: bigger and simpler" aria-label="Focused View">
           <svg viewBox="0 0 42 20" aria-hidden="true"><circle cx="10" cy="11" r="7.5"/><circle cx="32" cy="11" r="7.5"/><path d="M17.5 10q3.5-3 7 0M2.5 9.5 0.8 5M39.5 9.5l1.7-4.5"/></svg>
-          <span>I’m Old</span>
+          <span>Focused View</span>
         </button>
       </div>
       <div class="home-readout" id="home-readout" aria-live="polite"><p class="muted">Loading…</p></div>
@@ -102,6 +100,31 @@
         <h2 id="home-cov-title">Lower panel (covariate)</h2>
         <div class="home-cov-list" id="home-cov-list" role="radiogroup" aria-labelledby="home-cov-title"></div>
         <div class="dialog-actions"><button type="button" id="home-cov-close">Close</button></div>
+      </div>
+    </dialog>
+    <dialog id="home-dt-dialog" aria-labelledby="home-dt-title">
+      <div class="dialog-body">
+        <h2 id="home-dt-title">Compare Cycles (Δt)</h2>
+        <section>
+          <h3>Tidal cycles back</h3>
+          <div class="home-dt-step">
+            <button type="button" id="home-dt-prev" aria-label="One tidal cycle further back">◀</button>
+            <output id="home-dt-n" aria-live="polite">1</output>
+            <button type="button" id="home-dt-next" aria-label="One tidal cycle less">▶</button>
+          </div>
+        </section>
+        <dl class="home-dt-times" id="home-dt-times"></dl>
+        <section>
+          <h3>Included in plot</h3>
+          <label class="check"><input type="checkbox" id="home-dt-obs"> <span>Observed water level (dotted)</span></label>
+          <label class="check"><input type="checkbox" id="home-dt-tide"> <span>Tidal water level (dash-dot)</span></label>
+          <label class="check"><input type="checkbox" id="home-dt-ahead"> <span>Show in forecast area</span></label>
+        </section>
+        <p class="muted small">Same point in the tide cycle, matched tide by tide: Δt varies a little so highs and lows stay lined up. Up to 14 cycles.</p>
+        <div class="dialog-actions">
+          <button type="button" id="home-dt-off">Turn off</button>
+          <button type="button" class="primary" id="home-dt-done">Done</button>
+        </div>
       </div>
     </dialog>
 
@@ -143,8 +166,10 @@
       </div>
 
       <div class="moments-grid">
-        <div class="moment-block" role="group" aria-labelledby="toi-label">
-          <label class="moment-label" id="toi-label" for="toi-input">Time of interest</label>
+        <h2 class="xbox-heading">Compare Data at Different Tidal Cycles</h2>
+        <div class="moment-block xbox" role="group" aria-labelledby="toi-title">
+          <h3 class="xbox-title" id="toi-title">Time of interest <span class="xbox-sym">t</span></h3>
+          <label class="moment-label" id="toi-label" for="toi-input">Date and time</label>
           <input type="datetime-local" id="toi-input" class="moment-input" step="60" required>
           <div class="button-group moment-actions">
             <button type="button" id="btn-latest" title="Most recent observed reading">Latest reading</button>
@@ -172,8 +197,9 @@
           </div>
         </div>
 
-        <div class="moment-block" role="group" aria-labelledby="cmp-label">
-          <label class="moment-label" id="cmp-label" for="cmp-main-input">Comparison point</label>
+        <div class="moment-block xbox" role="group" aria-labelledby="cmp-title">
+          <h3 class="xbox-title" id="cmp-title">Comparison point <span class="xbox-sym">t−Δt</span> <span class="xbox-dt" id="cmp-dt" title="Δt: time from the comparison point to the time of interest (days hours:minutes)"></span></h3>
+          <label class="moment-label" id="cmp-label" for="cmp-main-input">Date and time</label>
           <input type="datetime-local" id="cmp-main-input" class="moment-input" step="60">
           <div class="button-group moment-actions">
             <button type="button" id="btn-cmp-auto" aria-pressed="true">Tide-phase match</button>
@@ -202,6 +228,8 @@
         </div>
       </div>
 
+      <div class="xbox xbox-plot" role="group" aria-labelledby="plotset-title">
+      <h3 class="xbox-title" id="plotset-title">Plot Settings</h3>
       <div class="control-row settings-row">
         <div class="field inline-field range-field">
           <span class="field-label" id="range-label">Plot range</span>
@@ -221,6 +249,10 @@
           <select id="view-select"></select>
         </label>
         <label class="field">
+          <span class="field-label">ΔH averaging</span>
+          <span id="avg-slot"></span>
+        </label>
+        <label class="field">
           <span class="field-label">Align tide-only curve</span>
           <select id="align-select"></select>
         </label>
@@ -228,6 +260,7 @@
           <span class="field-label">Offset (ft)</span>
           <input type="number" id="offset-input" step="0.01">
         </label>
+      </div>
       </div>
     </section>
 
@@ -452,11 +485,47 @@
         <div id="fc-river-table"></div>
         <p class="muted fc-links">Sources: <a href="https://cdec.water.ca.gov/reportapp/javareports?name=RES" target="_blank" rel="noopener">CDEC daily reservoir storage summary</a> · <a href="https://www.cnrfc.noaa.gov/reservoir.php" target="_blank" rel="noopener">CNRFC reservoir inflow forecasts</a> · CDEC release gauges and DTO (net Delta outflow) · CNRFC forecasts via the NWS water prediction service.</p>
       </section>
+
+      <section class="card" id="fc-quality" data-fold="quality" aria-labelledby="fc-quality-title">
+        <div class="chead"><h2 id="fc-quality-title">Forecast quality</h2><button type="button" class="ghost fc-fold" aria-controls="fc-quality" aria-expanded="true" title="Show or hide this box">▾</button></div>
+        <p class="muted">How close CNRFC’s forecast highs and lows at Mallard Island came to what happened, by how far ahead they were made. From the Delta Tide Forecast bulletin, issued two or three times a day with the highs and lows for the next 2½ days. Any range since 2015 (up to 120 days at a time); readings older than 40 days come from the tides-forecast-archive repository.</p>
+        <div class="control-row fc-q-controls">
+          <label class="field"><span class="field-label">From</span><input type="date" id="fc-q-from" min="2015-01-01"></label>
+          <label class="field"><span class="field-label">To</span><input type="date" id="fc-q-to"></label>
+          <button type="button" id="fc-q-load">Load</button>
+          <label class="field"><span class="field-label">Colour points by</span>
+            <select id="fc-q-colour">
+              <option value="kind">High or low</option>
+              <option value="nontidal">Non-tidal level</option>
+              <option value="outflow">Delta outflow</option>
+              <option value="pressure">Air pressure</option>
+              <option value="wind">Wind speed</option>
+            </select>
+          </label>
+        </div>
+        <div id="fc-quality-summary" aria-live="polite"><p class="muted">Open this box to load the bulletins.</p></div>
+        <h3>Height error against lead time</h3>
+        <div id="fc-q-height" class="plot fc-plot" role="img" aria-label="Forecast minus observed height of each high and low, against lead time"></div>
+        <h3>Timing error against lead time</h3>
+        <div id="fc-q-timing" class="plot fc-plot fc-plot-small" role="img" aria-label="Forecast minus observed time of each high and low, against lead time"></div>
+        <h3>By lead time</h3>
+        <div id="fc-q-table"></div>
+        <h3>Largest misses and how long they lasted</h3>
+        <div class="control-row"><label class="field"><span class="field-label">Count a miss from</span>
+          <select id="fc-q-thr"><option value="0.2">0.2 ft</option><option value="0.3" selected>0.3 ft</option><option value="0.5">0.5 ft</option><option value="0.75">0.75 ft</option></select>
+        </label></div>
+        <div id="fc-q-misses"></div>
+        <h3>One high or low, forecast by forecast</h3>
+        <label class="field"><span class="field-label">High or low (tap a point above to pick it)</span><select id="fc-q-target"></select></label>
+        <div id="fc-q-history" class="plot fc-plot fc-plot-small" role="img" aria-label="Every forecast for one high or low, by issue time, against what happened"></div>
+        <p class="muted fc-links">Sources: CNRFC Delta Tide Forecast (RVFSAC) from the <a href="https://mesonet.agron.iastate.edu/wx/afos/p.php?pil=RVFSAC" target="_blank" rel="noopener">Iowa Environmental Mesonet archive</a> · observed water level CDEC MAL · tide only NOAA 9415112 · pressure, wind and outflow as on the Explorer tab.</p>
+      </section>
     </div>
   </main>
 
   <main id="page-docs" class="docs docs-layout" role="tabpanel" aria-labelledby="tab-docs" tabindex="-1" hidden>
     <a href="#home" class="back-home" data-home-tab="home">← Home</a>
+    <button type="button" class="dialog-x docs-x" id="docs-x" aria-label="Close Help" title="Close Help">✕</button>
     <nav class="docs-toc" aria-label="Documentation contents">
       <details class="docs-toc-box" open>
         <summary>Contents</summary>
@@ -464,6 +533,7 @@
           <li><a href="#docs/overview">What this app does</a></li>
           <li><a href="#docs/use">Using the app</a>
             <ol>
+              <li><a href="#docs/use-notation">Notation (ΔH, Δt)</a></li>
               <li><a href="#docs/use-links">Links to a view</a></li>
             </ol>
           </li>
@@ -505,11 +575,22 @@
           <li><b>Mechanisms</b>: non-tidal (observed − tide) over 3 to 30 days, split into the coastal sea level, the ocean signal through the Golden Gate, air pressure, Delta outflow and the rest (<a href="#docs/mech">details</a>).</li>
           <li><b>Forecasting</b>: the coming days at Van Sickle Island, from river forecasts, Pacific lows and reservoir releases (<a href="#docs/forecast">details</a>).</li>
         </ul>
-        <p>On a phone there is no row of tabs: the buttons at the end of the Home tab open the others, and <b>← Home</b> at the top of each leads back. Top right are <b>Share</b> (opens the phone's share sheet, or copies a link to this view on a computer), <b>Help</b> (this tab) and <b>Settings</b>; on a phone they show as icons only.</p>
+        <p>On a phone there is no row of tabs: the buttons at the end of the Home tab open the others, and <b>← Home</b> at the top of each leads back. Top right are <b>Share</b> (opens the phone's share sheet, or copies a link to this view on a computer), <b>Help</b> (this tab; on a phone its circled ✕ goes back to where you were) and <b>Settings</b> (Save sits at the top next to ✕; a Layout choice applies at once); on a phone they show as icons only.</p>
       </section>
 
       <section class="card" id="doc-use" aria-labelledby="use-title">
         <h2 id="use-title">Using the app</h2>
+        <p>At the top of the Explorer, under <b>Compare Data at Different Tidal Cycles</b>, are two boxes: <b>Time of interest t</b> and <b>Comparison point t−Δt</b>. The comparison box shows <b>Δt</b>, the time between the two, as days hours:minutes (for example “Δt = 01 00:30”). The plot range, view and alignment are in their own box, <b>Plot Settings</b>.</p>
+        <h3 id="doc-use-notation">Notation</h3>
+        <ul>
+          <li><b>ΔH</b>: the anomaly, observed − tide only (how far the water is above or below the tide book).</li>
+          <li><b>ΔH @ t</b>: the anomaly at the time of interest t.</li>
+          <li><b>ΔH @ t−Δt</b>: the anomaly at the comparison point.</li>
+          <li><b>ΔH Δt</b> = ΔH @ t − ΔH @ t−Δt: how much the anomaly changed between them. Negative means the water is running less far above the tide book than at the comparison point.</li>
+          <li><b>Δt</b>: the time from the comparison point to the time of interest.</li>
+        </ul>
+        <p id="doc-use-averaging"><b>Averaging of ΔH.</b> The raw anomaly wobbles by a few tenths of a foot over 6–12 h (lows come higher and later than the tide book says), plus 15-minute jitter. By default ΔH is shown as a <b>1 h average</b> (an exponential average: each reading counts more the newer it is, so it works right up to the latest reading and lags about 45 minutes), drawn over a faint raw line so nothing is hidden. <b>3 h</b> smooths more and lags more. The <b>25 h mean</b> is centred and removes the tidal wobble entirely, but it needs 12½ h of data after each moment, so it stops about half a day before the latest reading (readouts show — there). <b>Raw</b> turns averaging off. The same averaging is used at t and at t−Δt, so ΔH Δt is the difference of two averaged values; comparing at the same point in the tide cycle already cancels most of the wobble, so averaging changes ΔH Δt by only a few hundredths of a foot. Choose it with the small menu next to the H/ΔH button on Home, under <b>View</b> in the Explorer, or in <b>Settings</b>; it is shared by Home, the Explorer and Focused View, saved in this browser and kept in copied links (<code>avg=raw</code>, <code>ema3</code> or <code>mean25</code>).</p>
+        <p>Example, Dec 22: low tide ~5:40 AM, now rising. At 7:00 AM the water level was 4.21 ft. At the same point in the tide cycle yesterday (~6:30 AM, so Δt = 01 00:30) it was 4.92 ft, so 0.71 ft higher yesterday. If ΔH @ t is +0.30 ft and ΔH @ t−Δt was +0.85 ft, then ΔH Δt = −0.55 ft: today should be less bad vs the tide book. The summary starts with this comparison in the same words.</p>
         <h3>Time of interest</h3>
         <p>By default the latest reading; it follows new readings every 5 minutes until you choose another time. Set it with the date and time field, <b>Latest reading</b> or <b>Now</b>, <b>Shift time of interest to…</b> the next, prior or closest HHW, LLW, LHW or HLW (each choice shows how far away it is, for example “LHW (+06:29)”), or the step buttons (±15 min, ±1 h, ±1 tidal cycle). A time in the future shows tide only.</p>
         <h3>Comparison point</h3>
@@ -520,11 +601,12 @@
           <li><b>Touch screens</b>: tap the plot to see every line’s value at that time (under the plot, or at the bottom of the screen on a phone); swipe up or down to scroll past it; drag sideways to move in time. Nothing zooms by gesture, so use the buttons. The Mechanisms tab works the same way.</li>
           <li><b>On a phone</b> (Explorer and Mechanisms): the settings box shows only the site and the time of interest; <b>More settings ▸</b> opens the rest (the tab remembers your choice). Each table row is a card with one labelled line per value.</li>
           <li><b>Plot range</b>: tidal cycles before and after the time of interest (<a href="#docs/calc-range">details</a>); tick <b>Measure from the comparison point</b> to count from there instead.</li>
-          <li><b>View</b> (<a href="#docs/calc-views">details</a>), <b>Align tide-only curve</b> (<a href="#docs/calc-align">details</a>), the <b>covariates</b> (panels under the plot on the same time axis, the <a href="#docs/calc-anomaly">water level anomaly</a> first) and <b>Moon phase</b>.</li>
+          <li><b>View</b>: <b>Water level</b> (observed and tide only), <b>ΔH</b> (the anomaly, with a dotted line for ΔH one comparison interval earlier, moved forward in time so it sits under the moment it is compared with) or <b>ΔH Δt</b> (the observed change and the change in anomaly since the comparison point) (<a href="#docs/calc-views">details</a>).</li>
+          <li><b>Align tide-only curve</b> (<a href="#docs/calc-align">details</a>), the <b>covariates</b> (panels under the plot on the same time axis, the <a href="#docs/calc-anomaly">water level anomaly</a> first) and <b>Moon phase</b>.</li>
         </ul>
         <h3>Summary, tables and sharing</h3>
         <ul>
-          <li>The <b>Summary</b> opens into bullet points, starting with the headline (the reading, the change since the comparison point, and the part the tide does not explain). The app remembers whether it is open.</li>
+          <li>The <b>Summary</b> opens into bullet points, starting with the headline (the reading, the change since the comparison point, and ΔH Δt, the part the tide does not explain), then the comparison in plain words (see <a href="#docs/use-notation">Notation</a>). The app remembers whether it is open.</li>
           <li>Tables: the values at the time of interest, the comparison point and earlier cycles; the covariates; each cycle’s minimum and maximum; and tide-only against observed high and low tides. <b>About the data</b> says where each series comes from and how it reached this page.</li>
           <li><b>Share</b> (top right) copies a link to exactly this view; <b>Download plotted data (CSV)</b> saves the plotted values.</li>
           <li>The <b>data status dot</b> (lower right) shows downloads while they run and any problem; open it for the list. <b>Settings</b> has the layout (Auto follows the screen; Mobile, Tablet or Desktop shows that layout on any screen), the theme, a CORS proxy for live CDEC data, and a button to clear cached downloads.</li>
@@ -673,24 +755,28 @@
           <li><b>Time of interest</b>: the dashed line and rings stay fixed in the middle of the plot. Swipe sideways (or drag with the mouse, Shift + wheel or a sideways trackpad swipe, or press ← → on a computer; Shift + arrow moves 6 h; a plain wheel scrolls the page) to slide the data behind it; tap or click a time to bring it to the middle. It starts at the latest reading.</li>
           <li><b>Going back</b>: three days are loaded at a time; when you reach the start of the loaded data, “Loading data…” shows while the next three days load.</li>
           <li><b>Going forward</b>: the slide pauses at the end of each forecast (for example “Limit of water level forecast (CNRFC) · 10:00 Sat”); swipe again to go on, until “Limit of forecast data”. Tap the box, or anywhere else, to close it.</li>
-          <li><b>The box above the plot</b> stays in view while you scroll, with the controls: the time, the water level (observed, or the forecast after the latest reading), the anomaly (observed or forecast − tide only) and the covariate. On a phone held sideways it is one line of numbers.</li>
+          <li><b>The box above the plot</b> stays in view while you scroll, with the controls: the time, the water level (observed, or the forecast after the latest reading), the anomaly (observed or forecast − tide only) and the covariate. On a phone held sideways the page uses the full width: the numbers sit in a narrow column to the right of the plot, and the buttons show their short forms (H / ΔH, Δt, Cov.).</li>
           <li><b>Anomaly</b> (the line under the numbers): the one or two causes with the largest share of the anomaly at that time, as the Mechanisms tab splits it (report coefficients): Coast (coastal sea level), Ocean, Barometer (air pressure), Outflow (Delta outflow), Unexplained. A share is that part’s size divided by the summed sizes of all parts, the unexplained part included; a second part is listed only with at least 20%. Tap the line to open the Mechanisms tab at that time. Only for observed readings.</li>
-          <li><b>Level / Anomaly</b> switches the upper panel between the water level and the anomaly.</li>
+          <li><b>H / ΔH</b> (Water level / Anomaly) switches the upper panel between the water level H and the anomaly ΔH (observed − tide only); the button shows which one is on.</li>
+          <li><b>Δt (Compare Cycles)</b> compares the time of interest t with an earlier point in the tide cycle, t−Δt. It is always the same point in the tide cycle a whole number of tidal days earlier (tide-phase matching): one by default, up to 14 with ◀ ▶ in its popup (older data loads as needed). The match is made tide by tide, so Δt (shown as e.g. 3d 1h 39m) changes a little along the plot and the lines stay lined up with the highs and lows as you scroll. The lines at t−Δt are drawn at t: observed dotted, tide only dash-dot (the forecast stays dashed); tick “Show in forecast area” (under “Included in plot”) to see what followed the comparison point, a forecast of its own. While it is on, the box above the plot gets a small ⟳ button that cycles its values: <b>t</b>, <b>t−Δt</b> (shaded) and <b>Δt</b> (the change, t minus t−Δt; shaded), and the anomaly line shows each part’s share at t−Δt in grey after its share at t.</li>
+          <li><b>Tide cycle marks</b>: light dotted lines at the tide book’s highs and lows, and a very light blue shading under the tide-only line (also behind the split at each high tide), show where in the cycle each moment is. Sliding sticks briefly at each high and low, so their times and heights are easy to read. Small moon icons along the top mark new moon, first quarter, full moon and last quarter.</li>
           <li><b>Covariate</b> chooses the lower panel: Barometer (Travis AFB, with the GFS/ECMWF forecast), Delta outflow (CDEC DTO, daily, with the Forecasting tab’s outlook: latest DTO plus the change in CNRFC’s flows at Freeport and Vernalis), Wind (Mallard Island, with Open-Meteo’s hourly 10 m wind forecast at Van Sickle Island, in the same units) or Coastal anomaly (Monterey, pressure removed, 25 h mean, from the split; observed only). Forecasts are dashed, start at the latest observation, and the box marks a forecast value “fc”; going forward pauses at the end of the selected covariate’s forecast (for example “Limit of wind forecast (Open-Meteo) · 10:00 Sat”). One that cannot be loaded is shown greyed out with the reason.</li>
-          <li><b>Calendar</b> (icon): choose an earlier day to show it from noon. Earlier days have no forecast; <b>Reset to most recent</b> goes back.</li>
-          <li><b>I’m Old</b> (glasses, phones only): opens a full-screen, larger and simpler mode, described below.</li>
+          <li><b>Calendar</b> (icon): opens the date picker straight away (<b>Jump to day (12:00)</b>); choose an earlier day to show it from noon. Earlier days have no forecast; <b>Reset to most recent</b> goes back.</li>
+          <li><b>Focused View</b> (glasses, phones only): opens a full-screen, larger and simpler mode, described below.</li>
           <li><b>Anomaly split at each high tide</b>: under the plot, the Mechanisms tab’s bars for each high tide, sliding with the main plot; the boxes above it give the values at the high tide nearest the bullseye.</li>
           <li><b>Forecast</b>: the Forecasting tab’s three boxes; each opens its section there.</li>
         </ul>
         <p>Air pressure at Travis: NWS observations at KSUU (sea-level pressure, hourly) for the past 7 days; for earlier days, Open-Meteo’s model analysis (labelled “model”). The forecast is the mean of the GFS and ECMWF forecasts at Travis (38.26° N 121.93° W). The link <code>#home?t=2026-12-10T20:00Z&amp;view=anomaly&amp;cov=wind</code> opens a day in the anomaly view with wind in the lower panel. Addresses with the Explorer’s settings but no <code>#</code> still open the Explorer.</p>
-        <h3 id="doc-old">I’m Old mode</h3>
-        <p>On a phone held upright, the glasses button opens a full-screen mode with very large type and nothing to scroll (held sideways it asks you to turn the phone upright). The header gives the view’s name and a circled ✕ to leave; the big ← → arrows at the bottom, or a sideways swipe, move between six views. On every view the same two buttons sit under the header: <b>Time</b> (the time of interest; tap to jump to a day from noon, or back to the most recent) and <b>Covariate</b> (tap for the list). The time is shared with every view and with the Home tab.</p>
+        <h3 id="doc-old">Focused View</h3>
+        <p>A short address to bookmark or share opens the app straight in Focused View, on any screen: <a href="focus/"><code>rlanzafame.github.io/tides/focus</code></a> (on a computer it shows as a phone-width column). Leaving it (✕) goes to the Home tab.</p>
+        <p>On a phone held upright, the glasses button opens a full-screen mode with very large type and nothing to scroll (held sideways it asks you to turn the phone upright). The header gives the view’s name and a circled ✕ to leave; the big ← → arrows at the bottom, or a sideways swipe, move between seven views. On every view the same two buttons sit under the header: <b>Time</b> (the time of interest; tap, then <b>Choose this day</b> to jump to a day from noon, or go back to the most recent) and <b>Covariate</b> (tap for the list). The time is shared with every view and with the Home tab.</p>
         <ol>
-          <li><b>Overview</b>: what is shown and when the latest reading was.</li>
+          <li><b>Overview</b>: what is shown, when the latest reading was, which tidal cycle it is compared with (“the previous tidal cycle”, or “N cycles ago”: tap it for ◀ ▶, the same setting as Home’s Δt, up to 14 back) and which covariate the plot shows. Below, the reading as bullets, times on a 24-hour clock: the last high or low tide and whether the level is rising or falling; the last observed water level and how far it is above or below the tide book; and the same at the same point in the tide the chosen number of cycles before. Until the water levels for both moments have loaded, a box says so (tap it to load).</li>
           <li><b>Water Levels</b>: the Home plot with big axes; slide it sideways to move in time. Tap a value box to show it as large as possible; tap again to close.</li>
           <li><b>High Tides</b>: the two high tides before and the two after the time: tide book level, the observed (or, in red italics, forecast) level, their difference and the covariate. “N/A” where there is no value. Earlier / Later move by one high tide; Reset goes back to the latest reading.</li>
+          <li><b>Compare Anomaly</b>: for the same high tides, the anomaly (water level minus tide book, ft) now (<b>Current</b>), at the same point in the tide the chosen number of cycles before (<b>Prior</b>), and <b>Δ</b> = Current − Prior. Tap the number of cycles above the table to change it (◀ ▶).</li>
+          <li><b>Anomaly</b>: the parts the anomaly is split into at the time, as bars with their size and share (observed readings only). Here the Time button jumps to a high tide: choose a day, then one of its high tides (tide book time and level, ft NAVD88).</li>
           <li><b>Forecast</b>: the three forecast boxes.</li>
-          <li><b>Anomaly</b>: the parts the anomaly is split into at the time, as bars with their size and share (observed readings only).</li>
           <li><b>Covariates</b>: the chosen covariate alone, sliding like the plot.</li>
         </ol>
         <p>On the Home tab on a phone, trying to zoom in (two fingers) shows “Are you having trouble reading this?” with the same button; “No thanks” hides it until the browser is closed.</p>
@@ -726,7 +812,7 @@
 
         <h3 id="doc-forecast-level">1. Water level</h3>
         <ul>
-          <li><b>Forecast.</b> The NWS California Nevada River Forecast Center (CNRFC) forecasts the water level at Mallard Island (forecast point MLIC1) hourly, about 5 days ahead, usually once a day. It is the same gauge as CDEC MAL, in ft NAVD88. The forecast includes the tide, the river flows CNRFC forecasts (including the reservoir releases it expects), and its own view of the weather. It is read from the NWS National Water Prediction Service (<code>api.water.noaa.gov/nwps</code>).</li>
+          <li><b>Forecast.</b> The NWS California Nevada River Forecast Center (CNRFC) forecasts the water level at Mallard Island (forecast point MLIC1) hourly, about 5 days ahead, two to four times a day. It is the same gauge as CDEC MAL, in ft NAVD88. The forecast includes the tide, the river flows CNRFC forecasts (including the reservoir releases it expects), and its own view of the weather. It is read from the NWS National Water Prediction Service (<code>api.water.noaa.gov/nwps</code>).</li>
           <li><b>Tide only.</b> NOAA’s astronomical tide for 9415112 Mallard Island, converted to NAVD88 as in the Explorer (+1.34 ft, estimated).</li>
           <li><b>Non-tidal part</b> = CNRFC forecast − tide only. The tab compares its mean over the forecast with the observed non-tidal level over the past 25 hours.</li>
           <li><b>High waters.</b> For each high water of the tide only in the forecast period, the highest forecast value within 1.5 hours of it.</li>
@@ -734,6 +820,14 @@
           <li><b>Colour</b>: <span class="lvl lvl-high">High</span> when the forecast peak reaches the flooding level; <span class="lvl lvl-elevated">Elevated</span> within 0.5 ft below it; otherwise <span class="lvl lvl-low">Low</span>.</li>
           <li>NOAA’s San Francisco Bay Operational Forecast System (SFBOFS) is linked as a second, independent forecast; it is not read by the app.</li>
         </ul>
+        <h3 id="doc-forecast-quality">How good is the water level forecast?</h3>
+        <p>To judge the forecast, we need the forecasts made <em>before</em> a moment, not only the latest one: for a high tide on Friday, what did Monday’s, Tuesday’s … Thursday’s forecasts say, and how far off were they? CNRFC and the NWS service publish only the latest hourly forecast as data. Past forecasts survive in three places:</p>
+        <ul>
+          <li><b>Delta Tide Forecast bulletin</b> (text product RVFSAC): the forecast times and heights of the highs and lows at Mallard Island, about 2.5 days ahead, one to three times a day. It is archived from 2010 by CNRFC, and from at least 2015 by the <a href="https://mesonet.agron.iastate.edu/wx/afos/" target="_blank" rel="noopener">Iowa Environmental Mesonet</a>, which a web page can read directly.</li>
+          <li><b>CNRFC forecast verification plots</b> (<a href="https://www.cnrfc.noaa.gov/histRVFinterface_loop.php" target="_blank" rel="noopener">historical forecast viewer</a>): every forecast since 2003, with the full 5-day hourly curve, but only as images.</li>
+          <li><b>Our own archive</b>: saving each new forecast as it is issued. This only covers the time since saving began.</li>
+        </ul>
+        <p><b>Now</b>: the <b>Forecast quality</b> box on the Forecasting tab compares the bulletin highs and lows with the observed water level (CDEC MAL) for a date range (the last 30 days to start with, up to 120 days at a time, any range since 2015; readings older than 40 days come from the companion tides-forecast-archive repository, which saves the CDEC readings daily). Each forecast high or low is matched with the observed one: the highest or lowest of the half-hour mean water level within 2 hours of the forecast time. The plots show the height error (forecast − observed) and the timing error against lead time (from the bulletin’s issue to the forecast time), with the mean error (bias) per lead-time band. The points can be coloured by the non-tidal level (observed − tide only), Delta outflow, air pressure or wind at that time. The largest single misses are listed, and the longest stretches when the latest forecast (the bulletin just before) stayed off by at least a chosen amount (0.3 ft to start with) in the same direction, for consecutive highs and lows. Pick one high or low (or tap its point) to see every bulletin’s forecast for it. Timing errors come in steps of 15 minutes, the spacing of the CDEC readings. On the published site, observations go back only 45 days (the snapshot), so older dates need the local server. Every new hourly forecast is also being saved, in a separate <a href="https://github.com/rlanzafame/tides-forecast-archive" target="_blank" rel="noopener">forecast archive</a>. <b>Long term</b>: the full 5-day forecasts since 2003, either digitized from the verification plots (tested on the January 2023 storm: within about 0.1 ft of the gauge) or obtained from CNRFC as data. With them, the forecast error can be set against the mechanisms in the Mechanisms tab (river outflow, air pressure, wind, spring–neap tide) to see when the forecast does well and when it does not.</p>
 
         <h3 id="doc-forecast-weather">2. Weather: lows over the North Pacific</h3>
         <p>A deep low moving in from the Gulf of Alaska raises the water level directly (lower air pressure, about 1 cm per mb), drives wind and waves, and often brings an atmospheric river and with it high river flows. A ridge of high pressure between California and the low often steers it north or holds it off.</p>
@@ -799,13 +893,15 @@
         <p>This is version <b data-version></b>. Version numbers follow <a href="https://semver.org/" target="_blank" rel="noopener">semantic versioning</a>: the last number goes up for fixes, the middle one for new features, and the first one if old links or saved sites would stop working. Every version and what changed in it is listed in the <a data-changelog-link href="CHANGELOG.md" target="_blank" rel="noopener">changelog</a>; each version also has a <a data-release-link href="#" target="_blank" rel="noopener">release page on GitHub</a>.</p>
         <h3>New in this version</h3>
         <ul>
-          <li>The <b>Home</b> tab, the new start page, made for a phone first: the water level with a covariate (barometer, wind, Delta outflow or coastal anomaly) in one plot that slides behind a fixed bullseye, with forecasts, a box with the values there, what makes up the anomaly, and the three forecast boxes.</li>
-          <li><b>“I’m Old” mode</b> on phones: very large, simple views one at a time, with big arrows.</li>
-          <li>Phones: no row of tabs (Home links to the others); Forecasting leads with its headline and folds its sections; tables become cards; Explorer and Mechanisms fit the screen.</li>
-          <li>Share (the phone’s share sheet), Help and Settings icons; Settings → Layout to show the phone, tablet or desktop layout on any screen; one ✕ to close every popup; a tide-shaped icon.</li>
+          <li><b>Compare Cycles (Δt)</b> on Home: compare now with the same point in the tide cycle 1 to 14 tidal days back, with the lines at t−Δt and a readout that switches between t, t−Δt and the change.</li>
+          <li>New ΔH notation in the Explorer, and averaging of the anomaly (raw, 1 h, 3 h or 25 h mean) on Home, in the Explorer and in Focused View.</li>
+          <li><b>Focused View</b> (short address <code>…/tides/focus</code>): a reworked Overview in plain words, a new Compare Anomaly view, and high tides to pick from in the Anomaly view.</li>
+          <li>Forecasting: a new <b>Forecast quality</b> box that checks CNRFC’s forecasts against the observed water level, for any date range since 2015.</li>
+          <li>Home works with the phone held sideways; the Explorer slides behind a fixed line on touch screens.</li>
         </ul>
         <h3>Earlier versions</h3>
         <ul>
+          <li><b>2.0.0</b> (December 22, 2026): the Home tab, Focused View, and phone layouts throughout.</li>
           <li><b>1.3.0</b> (December 15, 2026): the Forecasting tab, and Using the app and Links to a view in this documentation.</li>
           <li><b>1.2.0</b> (December 11, 2026): touch screens, this table of contents and <a href="#docs/data">Data in this app</a>, the data status dot explained, the version number, and a more dependable refresh of the CDEC data on the published site.</li>
           <li><b>1.1.0</b> (December 11, 2026): the Mechanisms tab.</li>
@@ -823,7 +919,10 @@
 
   <dialog id="settings-dialog" aria-labelledby="settings-title">
     <form method="dialog" class="dialog-body">
-      <h2 id="settings-title">Settings</h2>
+      <div class="dialog-head">
+        <h2 id="settings-title">Settings</h2>
+        <button value="save" class="primary save-top" id="settings-save" title="Save the CDEC settings" aria-label="Save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3"/><rect x="7" y="13" width="10" height="6" rx="1"/></svg><span>Save</span></button>
+      </div>
       <section>
         <h3>Layout</h3>
         <div class="seg layout-seg" role="group" aria-label="Layout">
@@ -832,7 +931,7 @@
           <button type="button" data-layout="tablet" aria-pressed="false">Tablet</button>
           <button type="button" data-layout="desktop" aria-pressed="false">Desktop</button>
         </div>
-        <p class="muted small">Auto follows the screen. The others show the phone, tablet or desktop layout on any screen (saved in this browser); the page reloads.</p>
+        <p class="muted small">Auto follows the screen. The others show the phone, tablet or desktop layout on any screen (saved in this browser). A click applies it at once; no need to save.</p>
       </section>
       <section>
         <h3>CDEC data access</h3>
@@ -846,6 +945,14 @@
           <input type="checkbox" id="public-proxy-input">
           <span>Also try free public CORS proxies (often down or rate-limited)</span>
         </label>
+      </section>
+      <section>
+        <h3>Averaging of the anomaly ΔH</h3>
+        <label class="field block">
+          <span class="field-label">Averaging window</span>
+          <span id="settings-avg-slot"></span>
+        </label>
+        <p class="muted small">Used on Home, the Explorer and Focused View, the same at t and t−Δt. 1 h (default) and 3 h are exponential averages that work up to the latest reading; the 25 h mean is centred, so it stops about 12½ h before the latest reading. Applies at once.</p>
       </section>
       <section>
         <h3>Appearance</h3>
@@ -862,10 +969,6 @@
         <h3>Cache</h3>
         <button type="button" id="btn-clear-cache">Clear cached data and reload</button>
       </section>
-      <div class="dialog-actions">
-        <button value="cancel">Close</button>
-        <button value="save" class="primary" id="settings-save">Save</button>
-      </div>
     </form>
   </dialog>
 

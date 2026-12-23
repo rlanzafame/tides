@@ -17,6 +17,15 @@ Van Sickle Island:
 Published at <https://rlanzafame.github.io/tides/>, with a preview of the `dev` branch at
 <https://rlanzafame.github.io/tides/dev/>.
 
+**The goal** is to repeat this hand-made reading for every point and time, then explain it
+with the mechanisms (worked through, step by step, in
+[notes/target-workflow.md](notes/target-workflow.md)):
+
+> The tide bottomed out at around 5:40 this morning, so we are on the rising tide. At 7:00
+> the water level was around 4.21 ft. At the same moment in the tidal cycle yesterday, around
+> 6:30, it was 4.92 ft: 0.71 ft higher than today at the same point in the cycle. So today is
+> not going to be as bad as yesterday compared to the tide book. *(Mallard Island, Tue 22 Dec 2026)*
+
 **How to use it, and how every value is calculated, is in the app's Documentation tab**
 (`#docs`). This README covers running, publishing and developing the app.
 
@@ -215,6 +224,7 @@ still goes out; correct the date in a later release if it matters.
 | `js/home.js`, `js/homepage.js` | the Home tab's calculations, and the tab |
 | `js/mechpage.js`, `js/mechplot.js` | the Mechanisms tab and its figure |
 | `js/forecast.js`, `js/forecastpage.js` | the Forecasting tab's calculations, and the tab |
+| `js/fcquality.js`, `js/fcqualitypage.js` | the Forecast quality box: CNRFC bulletins against observations, and the box |
 | `js/time.js`, `js/status.js` | time-zone helpers, the data status dot |
 | `js/touch.js` | touch screens: tap for values, swipe to scroll, drag to pan |
 | `js/version.js`, `CHANGELOG.md` | the version number and the changes in each version |

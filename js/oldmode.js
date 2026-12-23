@@ -1,4 +1,4 @@
-// "I'm Old" mode: a full-screen, very large and simple version of the Home tab for phones held
+// Focused View (was "I'm Old"): a full-screen, very large and simple version of the Home tab for phones held
 // upright. A fixed header (view title, a big circled X to leave), a fixed bar with the two
 // repeated buttons (time of interest, covariate), one view at a time, and a fixed footer with
 // big ← → arrows (a sideways swipe does the same, except on a plot, where the data slides).
@@ -6,7 +6,7 @@
 // Also: on the Home tab on a phone, a pinch or two-finger touch offers this mode.
 // The calculations are in js/old.js.
 
-import { homeApi as H } from './homepage.js';
+import { homeApi as H, isFocusHash, HOME_HASH } from './homepage.js';
 import { DAY, wallString, localDateString } from './time.js';
 import { themeColors } from './plot.js';
 import { mechColors } from './mechplot.js';
@@ -15,6 +15,8 @@ import { forecastSnapshot, CHIP_TITLES } from './forecastpage.js';
 import { LEVELS } from './forecast.js';
 import { plotlyConfig } from './touch.js';
 import { createSlidePlot } from './slideplot.js';
+import { getAveraging, avgInfo } from './smoothing.js';
+import { focusBullets, cyclesPhrase } from './comparetext.js';
 import { OLD_VIEWS, OLD_WORD, pickHighs, shiftHigh, oldNum, oldSigned, oldDayTime, oldStamp, oldShort, anomalyParts, swipeDir } from './old.js';
 
 const NO_PROMPT = 'tides.oldPrompt.off';
@@ -59,8 +61,8 @@ function build() {
   root.innerHTML = `
     <div class="old-turn" aria-live="polite"><span class="old-turn-icon" aria-hidden="true">📱</span>Turn your phone upright</div>
     <header class="old-head">
-      <h2 id="old-title">I’m Old</h2>
-      <button type="button" class="old-x" id="old-x" aria-label="Leave I’m Old">✕</button>
+      <h2 id="old-title">Focused View</h2>
+      <button type="button" class="old-x" id="old-x" aria-label="Leave Focused View">✕</button>
     </header>
     <div class="old-bar">
       <button type="button" class="old-pill" id="old-time" aria-haspopup="dialog"></button>
@@ -123,6 +125,8 @@ function close() {
   closeSheet();
   document.documentElement.classList.remove('old-open');
   document.getElementById('home-old')?.focus({ preventScroll: true });
+  // Opened from the short …/focus address: leaving goes to the ordinary Home tab.
+  if (isFocusHash()) history.replaceState(null, '', location.pathname + location.search + HOME_HASH);
 }
 
 function go(i) {
@@ -197,7 +201,7 @@ function openCovSheet() {
     b.append(el('b', '', c.name), el('span', '', av.ok ? c.sub : av.reason));
     list.append(b);
   }
-  sheet('Covariate', list);
+  sheet('Choose Covariate', list);
   list.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'center' });
 }
 
@@ -210,10 +214,16 @@ function openTimeSheet() {
   const s = H.state();
   input.value = localDateString(s.t != null ? s.t : T(), tz());
   label.append(input);
-  const goDay = btn('old-go', 'Show this day', () => {
+  // On the Anomaly view a day leads to its high tides (pick one), not to noon.
+  const anomaly = OLD_VIEWS[view].key === 'anomaly';
+  if (anomaly) label.firstChild.textContent = 'Jump to a high tide on a day';
+  const goDay = btn('old-go', anomaly ? 'Show its high tides' : 'Choose this day', () => {
     if (!input.value) return;
-    closeSheet();
-    H.setDay(input.value);
+    if (anomaly) openHighSheet(input.value);
+    else {
+      closeSheet();
+      H.setDay(input.value);
+    }
   });
   const latest = btn('old-go is-alt', 'Most recent', () => {
     closeSheet();
@@ -223,33 +233,197 @@ function openTimeSheet() {
   sheet('Time', box);
 }
 
+/** How many tidal cycles back the comparison goes: ◀ further back, ▶ nearer (as on Home). */
+function openCyclesSheet() {
+  const box = el('div', 'old-timebox');
+  const n = H.cycles();
+  const row = el('div', 'old-stepper');
+  const prev = btn('old-go is-alt old-step', '◀', () => setN(n + 1));
+  const next = btn('old-go is-alt old-step', '▶', () => setN(n - 1));
+  prev.setAttribute('aria-label', 'One more cycle back');
+  next.setAttribute('aria-label', 'One cycle less');
+  prev.disabled = n >= H.maxCycles;
+  next.disabled = n <= 1;
+  const val = el('b', 'old-step-n', String(n));
+  val.setAttribute('aria-live', 'polite');
+  row.append(prev, val, next);
+  const say = el('p', 'old-text', `Comparing with ${cyclesPhrase(n)}: the same point in the tide ${n} tidal day${n > 1 ? 's' : ''} (about ${n} × 24 h 50 min) earlier.`);
+  const done = btn('old-go', 'Done', closeSheet);
+  box.append(row, say, done);
+  sheet('Tidal cycles back', box);
+  function setN(k) {
+    H.setCycles(k);
+    openCyclesSheet();
+  }
+}
+
+/** The high tides of a day, big, with the tide book time and level; a tap jumps there. */
+async function openHighSheet(day) {
+  const list = el('div', 'old-list old-scroll');
+  list.append(el('p', 'old-note', 'Loading the tide book…'));
+  sheet('Pick a high tide', list);
+  let highs = [];
+  try {
+    highs = await H.highsOn(day);
+  } catch (e) {
+    list.replaceChildren(el('p', 'old-note', 'The tide book could not be loaded.'));
+    return;
+  }
+  if (!highs.length) {
+    list.replaceChildren(el('p', 'old-note', 'No high tide on that day.'));
+    return;
+  }
+  list.replaceChildren(
+    ...highs.map((h) => {
+      const b = btn('old-item old-high', null, () => {
+        closeSheet();
+        H.setTime(h.t);
+      });
+      b.disabled = h.t > Date.now();
+      b.append(
+        el('b', 'old-high-time', oldDayTime(h.t, tz())),
+        el('span', 'old-high-level', `Tide book ${oldNum(h.level)} ft`),
+        el('span', '', h.type === 'HHW' ? 'Higher high tide' : 'Lower high tide'),
+      );
+      return b;
+    }),
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Views
 // ---------------------------------------------------------------------------
 
-const VIEWS = { overview, highs, forecast, anomaly };
+const VIEWS = { overview, highs, cmphighs, forecast, anomaly };
+
+/** A button with the punctuation after it, kept on one line. */
+function link(text, fn, after = '') {
+  const s = el('span', 'old-nowrap');
+  s.append(btn('old-inline', text, fn), after);
+  return s;
+}
+
+/**
+ * Whether the data needed at t and its comparison point t−Δt is loaded. If not, earlier data
+ * starts loading (the view redraws when it arrives) and a box says so, with a tap to load.
+ * Returns null when ready, else the box.
+ */
+function dataBox(t, C) {
+  const D = H.data();
+  let why = null;
+  let act = null;
+  if (!D.obs || !D.obs.length) {
+    why = D.errors && D.errors.obs ? 'The water levels could not be loaded.' : 'The water levels have not loaded yet.';
+    act = () => H.reload();
+  } else if ((Number.isFinite(C) && C < D.t0) || t < D.t0) {
+    why = 'Loading the earlier water levels for this comparison…';
+    act = () => H.loadMore('earlier');
+    if (!D.loadingMore) H.loadMore('earlier');
+  }
+  if (!why) return null;
+  const b = btn('old-loadbox', null, () => {
+    act();
+    b.querySelector('span').textContent = 'Loading…';
+  });
+  b.append(el('b', '', why), el('span', '', 'Tap to load'));
+  return b;
+}
 
 function overview() {
   const D = H.data();
   const latest = Number.isFinite(D.latest) ? D.latest : D.lastObs;
+  const t = T();
+  const ci = H.compareInfo(t);
+  const n = ci ? ci.n : H.cycles();
   const p = el('p', 'old-text');
-  // A button with the punctuation after it, kept on one line.
-  const link = (text, fn, after) => {
-    const s = el('span', 'old-nowrap');
-    s.append(btn('old-inline', text, fn), after);
-    return s;
-  };
   p.append(
-    'Hey old man, you are viewing a comparison at ',
+    'You are viewing a comparison at ',
     el('b', '', 'Mallard gauge'),
     ' (observed and tide book water levels). The most recent observed water level data is from ',
     link(oldDayTime(latest, tz()), openTimeSheet, '.'),
-    ' The plot also shows ',
-    link(covDef().name, openCovSheet, '.'),
+    n > 1 ? ' You are comparing data from ' : ' You are comparing values to ',
+    link(cyclesPhrase(n), openCyclesSheet, '.'),
+    ' The plot is currently showing ',
+    link(covDef().name, openCovSheet, ' data.'),
   );
-  const wrap = el('div', 'old-view old-center');
+  const wrap = el('div', 'old-view old-scroll');
   wrap.append(p);
-  if (!D.live) wrap.append(el('p', 'old-note', `Showing an earlier day: ${oldDayTime(D.T, tz())}.`));
+  if (!D.live) wrap.append(el('p', 'old-text old-note', `Showing an earlier day: ${oldDayTime(D.T, tz())}.`));
+  // The reading in short bullets (js/comparetext.js focusBullets), once the data is there.
+  const wait = dataBox(t, ci ? ci.C : NaN);
+  if (wait || !ci) {
+    wrap.append(wait || el('p', 'old-text', 'Loading…'));
+    return wrap;
+  }
+  const ul = el('ul', 'old-text old-bullets');
+  for (const line of focusBullets({ ...ci, tz: tz() })) {
+    const li = el('li');
+    for (const seg of line) {
+      if (typeof seg === 'string') li.append(seg);
+      else if (seg.act === 'cycles') li.append(btn('old-inline', seg.b, openCyclesSheet));
+      else li.append(el('b', '', seg.b));
+    }
+    ul.append(li);
+  }
+  wrap.append(ul);
+  return wrap;
+}
+
+/**
+ * Compare Anomaly: the anomaly (water level − tide book) at the high tides around the time of
+ * interest, against the same point n tidal cycles before.
+ */
+function cmphighs() {
+  const D = H.data();
+  const t = T();
+  const n = H.cycles();
+  const wrap = el('div', 'old-view');
+  const lead = el('p', 'old-text');
+  lead.append(
+    'Water level minus tide book (ft) at the high tides around ',
+    el('b', '', oldShort(t, tz())),
+    ', compared with ',
+    link(n > 1 ? `${n} cycles before` : '1 cycle before', openCyclesSheet, ':'),
+  );
+  const avg = getAveraging();
+  if (avg !== 'raw') lead.append(` Values are a ${avgInfo(avg).label} of the anomaly.`);
+  wrap.append(lead);
+  const wait = dataBox(t, H.backOf(t));
+  if (wait) {
+    wrap.append(wait);
+    return wrap;
+  }
+  const { before, after } = pickHighs(D.rawEvents, t, 2);
+  const tbl = el('table', 'old-table');
+  const head = el('tr');
+  for (const h of ['High', 'Current', 'Prior', 'Δ']) head.append(el('th', '', h));
+  const thead = el('thead');
+  thead.append(head);
+  const tb = el('tbody');
+  const row = (e) => {
+    const tr = el('tr');
+    const cur = H.readout(e.t) || {};
+    const pr = H.readout(H.backOf(e.t)) || {};
+    const fc = cur.levelKind === 'forecast';
+    const cell = (text, cls = '') => tr.append(el('td', cls, text));
+    cell(oldShort(e.t, tz()), 'is-time');
+    cell(oldSigned(cur.anomaly), fc ? 'is-fc' : '');
+    cell(oldSigned(pr.anomaly));
+    cell(oldSigned(cur.anomaly - pr.anomaly), fc ? 'is-fc' : '');
+    tb.append(tr);
+  };
+  before.forEach(row);
+  const now = el('tr', 'old-now');
+  const nc = el('td', '', `▼ ${oldShort(t, tz())} ▲`);
+  nc.colSpan = 4;
+  now.append(nc);
+  tb.append(now);
+  after.forEach(row);
+  tbl.append(thead, tb);
+  wrap.append(tbl);
+  const key = el('p', 'old-key');
+  key.append(el('span', 'old-key-obs', 'observed'), ' ', el('span', 'is-fc', 'forecast'), ' · Δ = Current − Prior');
+  wrap.append(key);
   return wrap;
 }
 
@@ -331,7 +505,7 @@ function anomaly() {
   const wrap = el('div', 'old-view');
   const r = H.readout(t);
   const top = el('p', 'old-lead');
-  top.append('Anomaly ', el('b', 'old-huge-inline', `${oldSigned(r.anomaly)} ft`), ` at ${oldShort(t, tz())}, made up of:`);
+  top.append('Anomaly ', el('b', 'old-huge-inline', `${oldSigned(r.anomalyRaw ?? r.anomaly)} ft`), ` at ${oldShort(t, tz())}, made up of:`);
   wrap.append(top);
   const s = H.splitAt(t);
   if (!s.row) {
@@ -547,3 +721,7 @@ function watchPinch() {
 
 window.openOldMode = openOldMode;
 watchPinch();
+if (isFocusHash()) openOldMode();
+window.addEventListener('hashchange', () => {
+  if (isFocusHash() && !open) openOldMode();
+});

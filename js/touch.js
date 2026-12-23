@@ -26,9 +26,16 @@ const TAP_MS = 600;
  * onPan, a sideways drag calls onPan(dx, phase) (phase 'start' | 'move' | 'end', dx in px
  * from the start of the drag) instead of panning the axes (used by js/slideplot.js).
  */
-export function enableTapInspect(plotEl, { onTap, onPan } = {}) {
+export function enableTapInspect(plotEl, { onTap, onPan, centerLine } = {}) {
   if (onTap) plotEl._onTap = onTap;
   if (onPan) plotEl._onPan = onPan;
+  // centerLine: a fixed dashed line in the middle of the plot; a sideways drag slides the plot
+  // behind it and the values box shows the values at the line (as on the Home tab).
+  if (centerLine && isTouch() && !plotEl._centerLine) {
+    plotEl._centerLine = true;
+    if (typeof plotEl.on === 'function') plotEl.on('plotly_afterplot', () => requestAnimationFrame(() => centerInspect(plotEl)));
+    requestAnimationFrame(() => centerInspect(plotEl)); // the first plot is already drawn
+  }
   if (plotEl.dataset.touchHandled) return;
   plotEl.dataset.touchHandled = '1';
   let g = null; // the current gesture
@@ -66,6 +73,7 @@ export function enableTapInspect(plotEl, { onTap, onPan } = {}) {
     const t = e.changedTouches[0];
     const tap = !g.mode && e.timeStamp - g.t < TAP_MS;
     if (g.mode === 'pan' && plotEl._onPan) plotEl._onPan(t.clientX - g.x, 'end');
+    if (g.mode === 'pan' && plotEl._centerLine) requestAnimationFrame(() => centerInspect(plotEl));
     g = null;
     if (tap) inspectAt(plotEl, t.clientX, t.clientY);
   }, opts);
@@ -106,7 +114,32 @@ function schedulePan(plotEl, g, dx) {
       upd[a.key + '.range'] = [a.ax.l2r(a.r[0] + shift), a.ax.l2r(a.r[1] + shift)];
     }
     if (Object.keys(upd).length) window.Plotly.relayout(plotEl, upd);
+    if (plotEl._centerLine) centerInspect(plotEl);
   });
+}
+
+/** The fixed centre line and the values at it (centerLine plots). */
+function centerInspect(plotEl) {
+  const Plotly = window.Plotly;
+  const fl = plotEl._fullLayout;
+  if (!Plotly || !Plotly.Fx || !fl || !fl.xaxis) return;
+  const xa = fl.xaxis;
+  const plots = fl._plots || {};
+  const same = Object.keys(plots).filter((id) => plots[id].xaxis === xa);
+  if (!same.length) return;
+  let line = plotEl.querySelector(':scope > .tap-centerline');
+  if (!line) {
+    line = document.createElement('div');
+    line.className = 'tap-centerline';
+    line.setAttribute('aria-hidden', 'true');
+    if (getComputedStyle(plotEl).position === 'static') plotEl.style.position = 'relative';
+    plotEl.append(line);
+  }
+  line.style.left = `${xa._offset + xa._length / 2}px`;
+  line.style.top = `${fl._size.t}px`;
+  line.style.height = `${Math.max(0, fl.height - fl._size.t - fl._size.b)}px`;
+  Plotly.Fx.hover(plotEl, { xval: xa.p2c(xa._length / 2) }, same);
+  showReadout(plotEl);
 }
 
 function inspectAt(plotEl, clientX, clientY) {

@@ -1,6 +1,9 @@
 # Build output (scripts/build-pages.mjs)
 _site/
 
+# Research figures and fetched data (regenerate with the research scripts)
+research/**/img/
+
 node_modules/
 __pycache__/
 *.log

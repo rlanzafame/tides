@@ -13,6 +13,94 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-23
+
+- Focused View Overview: no time and covariate buttons at the top (both are links in the text),
+  and the text scrolls if it does not fit.
+- Focused View: the Compare Highs view is now called Compare Anomaly; its text says which
+  averaging (1 h, 3 h, 25 h) the values use, when averaging is on.
+- Home plot, Compare Cycles: the tide only @ t−Δt line is dotted like the other t−Δt lines;
+  dash-dot only within the forecast zone.
+- Forecast quality box: any date range since 2015; observed readings older than 40 days come
+  from the tides-forecast-archive repository (`js/data/archive.js`), so the published site is
+  no longer limited to the 45-day snapshot.
+- Focused View ◀ ▶ cycle arrows show at their intended large size; Home readout time line no
+  longer ends with a stray "·".
+- Focused View Overview reworked (the "cycles before" bullet shows that earlier time): "Hey old man," is gone; it says which tidal cycle the
+  reading is compared with ("the previous tidal cycle" or "N cycles ago", tap for ◀ ▶, shared
+  with Home's Δt) and "The plot is currently showing X data."; the reading is now five aligned
+  bullets on a 24-hour clock (last high/low tide, last observed level, vs tide book, the same
+  point N cycles before, vs tide book); one type size across the view.
+- Focused View: new Compare Highs view after High Tides (anomaly at the surrounding high
+  tides now, N cycles before, and Δ); Anomaly moved before Forecast. Day popup button
+  "Choose this day"; covariate popup "Choose Covariate".
+- Fix: Focused View Overview no longer says "there is no reading" while the water levels are
+  still loading; it waits (loading earlier data for the comparison) or shows a tap-to-load box.
+- Home, phone held sideways (F85): the page uses the full screen width; the readout numbers sit in a narrow column to the right of the plot instead of over it; the left buttons show their short forms (H / ΔH, Δt, Cov.).
+- Home calendar (F86): tapping the icon opens the date picker straight away, with Reset to most recent below; the label reads "Jump to day (12:00)"; on phones the day box no longer flickers open and closes again.
+### Added
+
+- Averaging of the anomaly ΔH (T88): Raw, 1 h average (default), 3 h average or 25 h mean (hindsight, only where its window is complete). The same filter is used at t and t−Δt, so ΔH Δt is the difference of two averaged values. Applied to the ΔH lines (over a faint raw line) and readouts on Home and the Explorer and to Focused View's values; picked by the ΔH button on Home, under View in the Explorer or in Settings; saved in the browser and kept in links (`avg=`). New page-free module `js/smoothing.js` with tests.
+
+- Home Δt popup: no choice of mode any more. The comparison point is always the same point
+  in the tide cycle, 1 to 7 tidal days back (◀ ▶), matched tide by tide, so the lines stay
+  lined up while the plot scrolls. The "earlier higher high" (fixed Δt) option is gone; old
+  links with a fixed Δt open at the nearest number of tidal days (`dt=phase3` for three).
+- Home Δt popup tidied: cycle stepper (◀ n ▶, up to 14, older data loads as needed) at the
+  top, then the times (Δt written as 3d 1h 39m), "Included in plot" checkboxes, and one
+  short note at the bottom.
+
+- Home plot: the tide-only shading now sits exactly under the Tide only line (water-level
+  view), in blue; the same shading behind the split at each high tide; small moon-quarter
+  icons along the top of both plots; the HHW/LLW labels are gone.
+
+- Focused View, Overview: the comparison in plain words, the same sentences as the
+  Explorer's summary (`js/comparetext.js`).
+
+- Explorer on touch screens (tablets, phones): a fixed dashed line in the middle of the plot;
+  a sideways drag slides the plot behind it and the values box shows the values at the line,
+  as on the Home tab. A tap still shows the values at the tapped time.
+
+- Focused View, Anomaly: the Time button leads from a day to its high tides (tide book time
+  and level, large) and jumps to the one you pick, instead of to noon.
+
+- Home: **Compare Cycles (Δt)**. The Level/Anomaly switch is one **H / ΔH** button; the new
+  **Δt** button compares the time of interest t with t−Δt (default: tide-phase match one
+  tidal day earlier, or a chosen earlier higher high), draws the lines at t−Δt (observed
+  dotted, tide only dash-dot, optionally beyond the latest reading), and adds a ⟳ toggle to
+  the readout box: values at t, at t−Δt, and the change (ΔH Δt = ΔH @ t − ΔH @ t−Δt). The
+  anomaly split line shows each part's share at t−Δt in grey. The covariate button reads
+  "Cov.".
+- Home: dotted lines and labels at each high and low (HHW, LHW, HLW, LLW), light shading of
+  the tide-only height, and sliding sticks briefly at each high and low.
+
+- "I'm Old" is now **Focused View**: the Home button is the glasses icon only, and the short
+  address `…/tides/focus` opens the app straight in it, on any screen.
+- Settings: Save sits at the top next to ✕ (floppy-disk icon); the Layout buttons have one
+  width and a choice applies at once (it did not reload inside a forced-layout frame).
+- Phones: Help (Documentation) closes with the same circled ✕ as the popups, back to where
+  you were. Focused View's "1 of 6" is larger. Light mode: the line through the Home
+  bullseye is black.
+
+- Documentation, Forecasting: how the water level forecast's quality will be judged
+  (archived CNRFC forecasts: text bulletins, verification plots, our own archive; short- and
+  long-term plan). MLIC1 is forecast two to four times a day, not once.
+- Forecasting: new **Forecast quality** box. CNRFC's Delta Tide Forecast bulletins (Iowa
+  Environmental Mesonet archive) against the observed water level for a date range (last 30
+  days by default): height and timing error of each forecast high and low against lead time,
+  bias and mean absolute error per lead-time band, points coloured by non-tidal level, Delta
+  outflow, pressure or wind, and every bulletin's forecast for one chosen high or low.
+  Calculations in `js/fcquality.js` (tested). Also the largest single misses (max error per
+  lead band, top five) and the longest stretches when the latest forecast stayed off by a
+  chosen amount.
+- Explorer (T65): new notation ΔH (anomaly, observed − tide only), ΔH @ t, ΔH @ t−Δt, ΔH Δt
+  and Δt on labels, legend and tables; time of interest and comparison point in titled boxes
+  under "Compare Data at Different Tidal Cycles" (Δt shown as DD HH:mm); plot range, view
+  and alignment in a "Plot Settings" box; the non-tidal view is now the ΔH view with a dotted
+  previous-cycle line; the "tide-only change since previous cycle" line is gone; the summary
+  starts with the comparison in plain words (shared module `js/comparetext.js`, for Focused
+  View too). Documentation: new Notation subsection.
+
 ## [2.0.0] - 2026-12-22
 
 A major version because the app now opens on the new Home tab instead of the Explorer, and on
@@ -169,7 +257,8 @@ First published version.
 - The workflow's unit tests ran on Node 24, which needs a file pattern rather than a folder.
 - Deployment runs in its own job, so the Pages deploy step finds the uploaded site.
 
-[Unreleased]: https://github.com/rlanzafame/tides/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/rlanzafame/tides/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/rlanzafame/tides/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/rlanzafame/tides/compare/v1.3.0...v2.0.0
 [1.3.0]: https://github.com/rlanzafame/tides/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/rlanzafame/tides/compare/v1.1.0...v1.2.0

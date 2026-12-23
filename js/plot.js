@@ -113,13 +113,13 @@ function halfDisc(r, right) {
 }
 
 /** Shapes drawing a moon icon of the given phase, centred at (x, y) in the given references. */
-function moonIcon(phase, x, y, xref, yref, c) {
+export function moonIcon(phase, x, y, xref, yref, c, R = MOON_R) {
   const base = { xref, yref, xsizemode: 'pixel', ysizemode: 'pixel', xanchor: x, yanchor: y };
   const out = [
-    { ...base, type: 'circle', x0: -MOON_R, x1: MOON_R, y0: -MOON_R, y1: MOON_R, fillcolor: phase === 2 ? MOON_LIT : MOON_DARK, line: { width: 0 } },
+    { ...base, type: 'circle', x0: -R, x1: R, y0: -R, y1: R, fillcolor: phase === 2 ? MOON_LIT : MOON_DARK, line: { width: 0 } },
   ];
-  if (phase === 1 || phase === 3) out.push({ ...base, type: 'path', path: halfDisc(MOON_R, phase === 1), fillcolor: MOON_LIT, line: { width: 0 } });
-  out.push({ ...base, type: 'circle', x0: -MOON_R, x1: MOON_R, y0: -MOON_R, y1: MOON_R, line: { color: c.text2, width: 1 } });
+  if (phase === 1 || phase === 3) out.push({ ...base, type: 'path', path: halfDisc(R, phase === 1), fillcolor: MOON_LIT, line: { width: 0 } });
+  out.push({ ...base, type: 'circle', x0: -R, x1: R, y0: -R, y1: R, line: { color: c.text2, width: R < 5 ? 0.75 : 1 } });
   return out;
 }
 
@@ -242,7 +242,20 @@ export function buildFigure(m, o) {
       visible: vis('momentsPred'),
     });
   } else if (view === 'diff') {
-    traces.push(line('Non-tidal (observed − tide)', xy(m.residual, tz), c.resid, { uid: 'resid', short: 'Non-tidal', visible: vis('resid') }));
+    // Averaged ΔH (js/smoothing.js) over a faint raw line.
+    if (m.avg && m.avg !== 'raw') traces.push({ ...line('ΔH raw', xy(m.residualRaw, tz), c.resid, { uid: 'residRaw', short: 'ΔH raw', width: 1, visible: vis('resid') }), opacity: 0.3, showlegend: false, hoverinfo: 'skip' });
+    traces.push(line('ΔH: anomaly (observed − tide only)', xy(m.residual, tz), c.resid, { uid: 'resid', short: 'ΔH', visible: vis('resid') }));
+    if (m.residPrev && m.residPrev.length) {
+      traces.push(
+        line(`ΔH, ${prevName}`, xy(m.residPrev, tz), c.resid, {
+          uid: 'residPrev',
+          dash: 'dot',
+          width: 1.6,
+          short: `ΔH ${prevShort}`,
+          visible: vis('residPrev'),
+        }),
+      );
+    }
     const mo = m.moments.filter((x) => Number.isFinite(x.resid));
     traces.push({
       type: 'scatter',
@@ -258,8 +271,8 @@ export function buildFigure(m, o) {
     });
   } else {
     traces.push(line(`Observed change ${changeName}`, xy(m.dObs, tz), c.obs, { uid: 'dObs', short: 'Obs. change', visible: vis('dObs'), hovertemplate: '%{y:+.2f} ft<extra>Obs. change</extra>' }));
-    traces.push(line(`tide-only change ${changeName}`, xy(m.dPred, tz, 2 * HOUR), c.pred, { uid: 'dPred', short: 'Tide change', visible: vis('dPred'), hovertemplate: '%{y:+.2f} ft<extra>Tide change</extra>' }));
-    traces.push(line('Non-tidal change (observed − tide-only change)', xy(m.dNonTidal, tz), c.resid, { uid: 'dNonTidal', short: 'Non-tidal', visible: vis('dNonTidal'), hovertemplate: '%{y:+.2f} ft<extra>Non-tidal change</extra>' }));
+    if (m.avg && m.avg !== 'raw') traces.push({ ...line('ΔH Δt raw', xy(m.dNonTidalRaw, tz), c.resid, { uid: 'dNonTidalRaw', short: 'ΔH Δt raw', width: 1, visible: vis('dNonTidal'), hovertemplate: '%{y:+.2f} ft<extra>ΔH Δt raw</extra>' }), opacity: 0.3, showlegend: false, hoverinfo: 'skip' });
+    traces.push(line(`ΔH Δt: change in anomaly ${changeName}`, xy(m.dNonTidal, tz), c.resid, { uid: 'dNonTidal', short: 'ΔH Δt', visible: vis('dNonTidal'), hovertemplate: '%{y:+.2f} ft<extra>ΔH Δt</extra>' }));
     const mo = m.moments.filter((x) => Number.isFinite(x.dObs));
     if (mo.length) {
       traces.push({
@@ -498,7 +511,7 @@ export function buildFigure(m, o) {
   };
   const mainTitle = {
     abs: `Water level (${unitsLabel}${m.obsDatum ? ' ' + m.obsDatum : ''})`,
-    diff: `Non-tidal (observed − tide) (${unitsLabel})`,
+    diff: `ΔH: observed − tide only (${unitsLabel})`,
     change: manual ? `Change over ${lagText} (${unitsLabel})` : `Change from previous cycle (${unitsLabel})`,
   }[view];
   const layout = {

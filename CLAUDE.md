@@ -23,6 +23,9 @@ read that part only. Split a file only when you are already changing that area.
 
 ## Branches, previews, releases
 
+- New features always start from `dev`, never `main`. Worktree agents are created from `main`,
+  so every agent prompt must say: first run `git reset --hard dev` in the worktree, then work.
+  Check the branch base (`git merge-base`) before merging an agent branch.
 - Work on `dev`; pushing it publishes `https://rlanzafame.github.io/tides/dev/` (the user
   checks there on phone and desktop). `main` changes only by PR from `dev` (merge commit).
 - With each change: a line under **[Unreleased]** in `CHANGELOG.md`, and update the

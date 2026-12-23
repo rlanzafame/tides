@@ -11,6 +11,7 @@ import { observationCache } from './data/noaa.js';
 import { fetchJson } from './data/net.js';
 import { cdecStationUrl } from './links.js';
 import { themeColors } from './plot.js';
+import { showQuality } from './fcqualitypage.js';
 import { plotlyConfig, enableTapInspect } from './touch.js';
 import {
   VAN_SICKLE,
@@ -127,6 +128,7 @@ function wire() {
 const FOLD_KEY = 'tides.forecast.ui';
 const phone = () => matchMedia('(max-width: 700px)').matches;
 let foldUI = null;
+const qualityOpen = () => !phone() || !$('fc-quality').classList.contains('folded');
 
 function keepFolds() {
   try {
@@ -150,7 +152,7 @@ function wireFolds() {
   } catch {
     saved = {};
   }
-  foldUI = { fold: { bg: true, weather: true, rivers: true, ...(saved.fold || {}) } };
+  foldUI = { fold: { bg: true, weather: true, rivers: true, quality: true, ...(saved.fold || {}) } };
   for (const card of document.querySelectorAll('#page-forecast .card[data-fold]')) {
     const k = card.dataset.fold;
     setFold(card, !!foldUI.fold[k]);
@@ -211,6 +213,7 @@ export async function refresh({ force = false, background = false } = {}) {
     part('weather', () => loadWeather(force), renderWeather),
     part('rivers', () => loadRivers(), renderRivers),
   ]);
+  if (!background && qualityOpen()) showQuality(host);
 }
 
 /** Redraw the charts (theme change, resize) without reloading. */
@@ -219,6 +222,7 @@ export function redrawForecast() {
   const tz = host.tz();
   if (last.level) drawLevel(last.level, tz);
   if (last.weather) drawPressure(last.weather, tz);
+  if (qualityOpen()) showQuality(host); // loads the bulletins once, then redraws
 }
 
 // ---------------------------------------------------------------------------
