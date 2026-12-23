@@ -113,13 +113,13 @@ function halfDisc(r, right) {
 }
 
 /** Shapes drawing a moon icon of the given phase, centred at (x, y) in the given references. */
-function moonIcon(phase, x, y, xref, yref, c) {
+export function moonIcon(phase, x, y, xref, yref, c, R = MOON_R) {
   const base = { xref, yref, xsizemode: 'pixel', ysizemode: 'pixel', xanchor: x, yanchor: y };
   const out = [
-    { ...base, type: 'circle', x0: -MOON_R, x1: MOON_R, y0: -MOON_R, y1: MOON_R, fillcolor: phase === 2 ? MOON_LIT : MOON_DARK, line: { width: 0 } },
+    { ...base, type: 'circle', x0: -R, x1: R, y0: -R, y1: R, fillcolor: phase === 2 ? MOON_LIT : MOON_DARK, line: { width: 0 } },
   ];
-  if (phase === 1 || phase === 3) out.push({ ...base, type: 'path', path: halfDisc(MOON_R, phase === 1), fillcolor: MOON_LIT, line: { width: 0 } });
-  out.push({ ...base, type: 'circle', x0: -MOON_R, x1: MOON_R, y0: -MOON_R, y1: MOON_R, line: { color: c.text2, width: 1 } });
+  if (phase === 1 || phase === 3) out.push({ ...base, type: 'path', path: halfDisc(R, phase === 1), fillcolor: MOON_LIT, line: { width: 0 } });
+  out.push({ ...base, type: 'circle', x0: -R, x1: R, y0: -R, y1: R, line: { color: c.text2, width: R < 5 ? 0.75 : 1 } });
   return out;
 }
 

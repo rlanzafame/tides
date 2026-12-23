@@ -14,7 +14,8 @@ import { DAY, HOUR, MINUTE, fmtDate, wallString, localDateString, zonedParts } f
 import { makeSeries, mapSeries, interp } from './tides.js';
 import { latestObserved, loadObserved, loadPredicted, loadCovariate } from './data/load.js';
 import { fetchJson } from './data/net.js';
-import { themeColors } from './plot.js';
+import { themeColors, moonIcon } from './plot.js';
+import { moonPhases } from './moon.js';
 import { mechColors } from './mechplot.js';
 import { plotlyConfig, isTouch } from './touch.js';
 import { VAN_SICKLE, LEVELS } from './forecast.js';
@@ -1062,6 +1063,34 @@ function alpha(col, a) {
   return `rgba(${r},${g},${b},${a})`;
 }
 
+/**
+ * The tide-only shading: the tide curve on the given y axis, filled down to a flat line far
+ * below the axis range (clipped at the bottom). Two traces, or null with no tide.
+ */
+function tideShade(xy, yaxis, fillcolor, xaxis = 'x') {
+  if (!xy.y.some(Number.isFinite)) return null;
+  const floor = -1000;
+  return [
+    { type: 'scatter', mode: 'lines', x: [xy.x[0], xy.x[xy.x.length - 1]], y: [floor, floor], xaxis, yaxis, line: { width: 0 }, hoverinfo: 'none', showlegend: false },
+    { type: 'scatter', mode: 'lines', x: xy.x, y: xy.y, xaxis, yaxis, fill: 'tonexty', fillcolor, line: { width: 0 }, hoverinfo: 'none', showlegend: false, connectgaps: true },
+  ];
+}
+
+/** Range for a hidden shading axis: the lowest tide a little above the bottom, the highest at the top. */
+function tideAxisRange() {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const v of D.tide.v) if (Number.isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  return Number.isFinite(lo) ? [lo - 0.25 * (hi - lo), hi] : undefined;
+}
+
+/** Small moon-quarter icons along the top of a plot (paper y = yTop). */
+function moonShapes(t0, t1, tz, c, yTop) {
+  const out = [];
+  for (const q of moonPhases(t0, t1)) out.push(...moonIcon(q.phase, wallString(q.t, tz), yTop, 'x', 'paper', c, 4));
+  return out;
+}
+
 function covColor(k) {
   const c = mechColors();
   return c[COV[k].color] || c.pressure;
@@ -1110,19 +1139,23 @@ function draw(start) {
       if (o.obs) tr.push(line('Observed @ t−Δt', xyOf(shiftedSeries(D.obs, back, t0, cEnd), tz, t0, cEnd, undefined, HOUR), c.obs, { dash: 'dot', width: 2 }));
     }
   }
-  // Very light shading of the tide-only height behind both panels: where in the cycle we are.
+  // The top panel's range, set here (not autoranged) so the shading can sit exactly under the
+  // Tide only line in the water-level view.
+  let yRange;
   {
-    const xy = xyOf(D.tide, tz, t0, tideTo);
-    const fin = xy.y.filter(Number.isFinite);
-    if (fin.length) {
-      // Filled down to a flat line far below its axis range (clipped at the bottom).
-      const floor = -1000;
-      tr.unshift(
-        { type: 'scatter', mode: 'lines', x: [xy.x[0], xy.x[xy.x.length - 1]], y: [floor, floor], xaxis: 'x', yaxis: 'y3', line: { width: 0 }, hoverinfo: 'none', showlegend: false },
-        { type: 'scatter', mode: 'lines', x: xy.x, y: xy.y, xaxis: 'x', yaxis: 'y3', fill: 'tonexty', fillcolor: alpha(c.pred, 0.07), line: { width: 0 }, hoverinfo: 'none', showlegend: false, connectgaps: true },
-      );
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const t of tr) for (const v of t.y) if (Number.isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; }
+    if (Number.isFinite(lo)) {
+      const pad = 0.05 * (hi - lo || 1);
+      yRange = [lo - pad, hi + pad];
     }
   }
+  // Very light shading of the tide-only height: where in the cycle we are. In the water-level
+  // view it is the Tide only line filled down; in the anomaly view it has its own hidden axis.
+  const tideXY = xyOf(D.tide, tz, t0, tideTo);
+  const shade = tideShade(tideXY, anom ? 'y3' : 'y', alpha(c.obs, 0.09));
+  if (shade) tr.unshift(...shade);
   const cv = COV[s.cov];
   const cs = covSeries(s.cov);
   const sc = cv.scale || 1;
@@ -1141,25 +1174,23 @@ function draw(start) {
     if (z.hour === 0 && z.minute === 0) shapes.push({ type: 'line', xref: 'x', yref: 'paper', x0: wallString(t, tz), x1: wallString(t, tz), y0: 0, y1: 1, line: { color: c.axis, width: 1 }, layer: 'below' });
   }
   if (anom) shapes.push({ type: 'line', xref: 'paper', yref: 'y', x0: 0, x1: 1, y0: 0, y1: 0, line: { color: c.axis, width: 1 } });
-  // The four points of the tide cycle (tide book): light dotted lines with a small label.
+  // The four points of the tide cycle (tide book): light dotted lines.
   const annotations = [];
-  const tideRange = [Infinity, -Infinity];
   for (const e of tideEvents()) {
     if (e.t < t0 || e.t > tideTo) continue;
     const x = wallString(e.t, tz);
     const hi = e.kind === 'H';
     shapes.push({ type: 'line', xref: 'x', yref: 'paper', x0: x, x1: x, y0: 0, y1: 1, line: { color: alpha(c.text2, hi ? 0.45 : 0.3), width: 1, dash: 'dot' }, layer: 'below' });
-    annotations.push({ x, xref: 'x', y: 1, yref: 'paper', yanchor: 'top', text: e.type, showarrow: false, font: { size: 9, color: alpha(c.text2, 0.75) } });
   }
-  for (const v of D.tide.v) {
-    if (v < tideRange[0]) tideRange[0] = v;
-    if (v > tideRange[1]) tideRange[1] = v;
-  }
+  const height = plotHeight();
+  const margin = { l: phone ? 40 : 56, r: phone ? 8 : 16, t: 8, b: land ? 26 : 30 };
+  // Moon quarters, small, just inside the top edge.
+  shapes.push(...moonShapes(t0, t1, tz, c, 1 - 6 / Math.max(1, height - margin.t - margin.b)));
 
   const step = land ? 12 : phone ? 6 : 3;
   const layout = {
-    height: plotHeight(),
-    margin: { l: phone ? 40 : 56, r: phone ? 8 : 16, t: 8, b: land ? 26 : 30 },
+    height,
+    margin,
     paper_bgcolor: c.surface,
     plot_bgcolor: c.surface,
     font: { family: c.font, color: c.text2, size: phone ? 12 : 13 },
@@ -1182,6 +1213,7 @@ function draw(start) {
       gridcolor: c.grid,
       zeroline: false,
       fixedrange: true,
+      range: yRange,
       tickformat: '.1f',
       tickfont: { size: phone ? 11 : 12, color: c.obs },
     },
@@ -1195,14 +1227,13 @@ function draw(start) {
       tickformat: s.cov === 'coastal' ? '.1f' : '',
       tickfont: { size: phone ? 11 : 12, color: covColor(s.cov) },
     },
-    // The shading's own axis over the whole height: the lowest tide sits a little above the
-    // bottom, the highest at the top.
+    // Anomaly view: the shading's own axis over the top panel.
     yaxis3: {
-      domain: [0, 1],
+      domain: [0.36, 1],
       overlaying: 'y',
       visible: false,
       fixedrange: true,
-      range: Number.isFinite(tideRange[0]) ? [tideRange[0] - 0.25 * (tideRange[1] - tideRange[0]), tideRange[1]] : undefined,
+      range: tideAxisRange(),
     },
     shapes,
     annotations,
@@ -1380,9 +1411,16 @@ function drawSplit() {
   splitSp.center = centre();
   const t0 = D.t0;
   const t1 = D.live ? Math.max(D.lastObs, D.T) + DAY : D.t1;
+  // The same tide-only shading as the main plot, on a hidden axis of its own.
+  const shade = tideShade(xyOf(D.tide, tz, t0, t1), 'y2', alpha(themeColors().obs, 0.09));
+  if (shade) tr.unshift(...shade);
+  const height = phone ? 200 : 230;
+  const margin = { l: phone ? 40 : 56, r: phone ? 8 : 16, t: 6, b: 26 };
   const layout = {
-    height: phone ? 200 : 230,
-    margin: { l: phone ? 40 : 56, r: phone ? 8 : 16, t: 6, b: 26 },
+    height,
+    margin,
+    yaxis2: { overlaying: 'y', visible: false, fixedrange: true, range: tideAxisRange() },
+    shapes: moonShapes(t0, t1, tz, themeColors(), 1 - 6 / Math.max(1, height - margin.t - margin.b)),
     paper_bgcolor: c.surface,
     plot_bgcolor: c.surface,
     font: { family: c.font, color: c.text2, size: phone ? 11 : 12 },

@@ -13,6 +13,10 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 
 ## [Unreleased]
 
+- Home plot: the tide-only shading now sits exactly under the Tide only line (water-level
+  view), in blue; the same shading behind the split at each high tide; small moon-quarter
+  icons along the top of both plots; the HHW/LLW labels are gone.
+
 - Focused View, Overview: the comparison in plain words, the same sentences as the
   Explorer's summary (`js/comparetext.js`).
 
