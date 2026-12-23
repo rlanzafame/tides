@@ -15,6 +15,7 @@ import { forecastSnapshot, CHIP_TITLES } from './forecastpage.js';
 import { LEVELS } from './forecast.js';
 import { plotlyConfig } from './touch.js';
 import { createSlidePlot } from './slideplot.js';
+import { getAveraging, avgInfo } from './smoothing.js';
 import { focusBullets, cyclesPhrase } from './comparetext.js';
 import { OLD_VIEWS, OLD_WORD, pickHighs, shiftHigh, oldNum, oldSigned, oldDayTime, oldStamp, oldShort, anomalyParts, swipeDir } from './old.js';
 
@@ -384,6 +385,8 @@ function cmphighs() {
     ', compared with ',
     link(n > 1 ? `${n} cycles before` : '1 cycle before', openCyclesSheet, ':'),
   );
+  const avg = getAveraging();
+  if (avg !== 'raw') lead.append(` Values are a ${avgInfo(avg).label} of the anomaly.`);
   wrap.append(lead);
   const wait = dataBox(t, H.backOf(t));
   if (wait) {
