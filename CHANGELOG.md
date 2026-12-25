@@ -13,6 +13,22 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-25
+
+### Added
+
+- Focused View: a small Share button next to ✕ shares the short `…/focus` link (the phone's
+  share sheet, or copied to the clipboard on a computer).
+
+### Changed
+
+- Focused View Overview: now lists the highest tide today (river forecast center, tide book,
+  difference) and yesterday (actual high, tide book, the forecast, difference) in a 24-hour
+  clock, and when the data was last updated. The forecasts come from CNRFC bulletins. The
+  former text moved to a new second page, "What You See" (eight views now), which lists what
+  the app is showing: data at Mallard Island, the last update, and the tidal cycles compared
+  (tap the number to change it).
+
 ## [2.1.0] - 2026-12-23
 
 - Focused View Overview: no time and covariate buttons at the top (both are links in the text),
@@ -257,7 +273,8 @@ First published version.
 - The workflow's unit tests ran on Node 24, which needs a file pattern rather than a folder.
 - Deployment runs in its own job, so the Pages deploy step finds the uploaded site.
 
-[Unreleased]: https://github.com/rlanzafame/tides/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/rlanzafame/tides/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/rlanzafame/tides/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/rlanzafame/tides/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/rlanzafame/tides/compare/v1.3.0...v2.0.0
 [1.3.0]: https://github.com/rlanzafame/tides/compare/v1.2.0...v1.3.0

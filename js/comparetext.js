@@ -146,6 +146,49 @@ export function focusBullets(o) {
   return out;
 }
 
+/** "That is 0.42 ft higher" (than the tide book), "… the same as the tide book", or not known. */
+function diffLine(verb, d) {
+  if (!Number.isFinite(d)) return [`${verb} not known against the tide book`];
+  if (Math.abs(d) < 0.005) return [`${verb} `, { b: 'the same' }, ' as the tide book'];
+  return [`${verb} `, { b: ft(d) }, ' ', { b: d > 0 ? 'higher' : 'lower' }];
+}
+const val = (v) => ({ b: Number.isFinite(v) ? `${v.toFixed(2)} ft` : 'not available' });
+
+/**
+ * The Focused View Overview: the highest tide today and yesterday, as
+ * [{ title, lines: [segments] }], plus the last update. A segment is a string or { b }.
+ * @param {object} o { tz, today: { t, book, fc: { t, v } | null } | null,
+ *   yesterday: { t, book, obs: { t, v } | null, fc: { t, v } | null } | null, updated }
+ */
+export function focusDaily(o) {
+  const { tz, today, yesterday, updated } = o;
+  const sections = [];
+  if (today) {
+    const f = today.fc;
+    sections.push({
+      title: 'For the highest tide today',
+      lines: [
+        ['River forecast center: ', val(f && f.v), ...(f ? [' at ', { b: hhmm(f.t, tz) }] : [])],
+        ['Tide book: ', val(today.book)],
+        diffLine('That is', f ? f.v - today.book : NaN),
+      ],
+    });
+  }
+  if (yesterday) {
+    const a = yesterday.obs;
+    sections.push({
+      title: 'For the highest tide yesterday',
+      lines: [
+        ['Actual high tide: ', val(a && a.v), ...(a ? [' at ', { b: hhmm(a.t, tz) }] : [])],
+        ['Tide book: ', val(yesterday.book)],
+        ['The forecast is for ', val(yesterday.fc && yesterday.fc.v)],
+        diffLine('That was', a ? a.v - yesterday.book : NaN),
+      ],
+    });
+  }
+  return { sections, updated: ['Data in this app was last updated at ', { b: hhmm(updated, tz) }, '.'] };
+}
+
 /** The sentences as one plain string. */
 export function compareTextPlain(sentences) {
   return sentences.map((s) => s.map((x) => (typeof x === 'string' ? x : x.b ?? x.muted ?? '')).join('')).join(' ');

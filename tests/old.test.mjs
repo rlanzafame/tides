@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickHighs, shiftHigh, oldNum, oldSigned, oldDayTime, oldStamp, oldShort, anomalyParts, swipeDir, OLD_VIEWS } from '../js/old.js';
+import { pickHighs, shiftHigh, oldNum, oldSigned, oldDayTime, oldStamp, oldShort, anomalyParts, swipeDir, OLD_VIEWS, dayHighest, forecastFor } from '../js/old.js';
 
 const H = 3600e3;
 const ev = [
@@ -65,6 +65,32 @@ test('swipeDir: sideways only, past a threshold', () => {
   assert.equal(swipeDir(80, 70), 0);
 });
 
-test('seven views; Compare Anomaly after High Tides, Anomaly before Forecast', () => {
-  assert.deepEqual(OLD_VIEWS.map((v) => v.key), ['overview', 'plot', 'highs', 'cmphighs', 'anomaly', 'forecast', 'covariates']);
+test('eight views; What You See second, Compare Anomaly after High Tides', () => {
+  assert.deepEqual(OLD_VIEWS.map((v) => v.key), ['overview', 'about', 'plot', 'highs', 'cmphighs', 'anomaly', 'forecast', 'covariates']);
+});
+
+test('dayHighest: the higher high of the local day, with the offset', () => {
+  const H = 3600e3;
+  const d0 = Date.UTC(2026, 11, 24, 8); // 00:00 PST
+  const ev = [
+    { t: d0 + 3 * H, v: 4, kind: 'H' },
+    { t: d0 + 9 * H, v: 1, kind: 'L' },
+    { t: d0 + 15 * H, v: 5, kind: 'H' },
+    { t: d0 + 27 * H, v: 6, kind: 'H' }, // next day
+  ];
+  assert.deepEqual(dayHighest(ev, '2026-12-24', 'America/Los_Angeles', 0.5), { t: d0 + 15 * H, book: 5.5 });
+  assert.equal(dayHighest(ev, '2026-12-20', 'America/Los_Angeles'), null);
+});
+
+test('forecastFor: latest bulletin issued before t with a high near t', () => {
+  const H = 3600e3;
+  const t = 100 * H;
+  const b = [
+    { issued: 70 * H, extremes: [{ t: t + H, v: 5.1, kind: 'H' }] },
+    { issued: 90 * H, extremes: [{ t: t - 0.5 * H, v: 5.3, kind: 'H' }, { t: t + 6 * H, v: 2, kind: 'L' }] },
+    { issued: 101 * H, extremes: [{ t, v: 9, kind: 'H' }] }, // after t
+    { issued: 95 * H, extremes: [{ t: t + 5 * H, v: 7, kind: 'H' }] }, // too far
+  ].sort((a, c) => a.issued - c.issued);
+  assert.deepEqual(forecastFor(b, t), { t: t - 0.5 * H, v: 5.3, issued: 90 * H });
+  assert.equal(forecastFor([], t), null);
 });
