@@ -16,7 +16,7 @@ import { LEVELS } from './forecast.js';
 import { plotlyConfig } from './touch.js';
 import { createSlidePlot } from './slideplot.js';
 import { getAveraging, avgInfo } from './smoothing.js';
-import { focusBullets, cyclesPhrase, focusDaily } from './comparetext.js';
+import { cyclesPhrase, focusDaily, hhmm } from './comparetext.js';
 import { OLD_VIEWS, OLD_WORD, pickHighs, shiftHigh, oldNum, oldSigned, oldDayTime, oldStamp, oldShort, anomalyParts, swipeDir, dayHighest, forecastFor } from './old.js';
 import { bulletinUrl, parseBulletins, observedExtreme } from './fcquality.js';
 import { fetchText } from './data/net.js';
@@ -413,45 +413,25 @@ function overview() {
   return wrap;
 }
 
-/** What the views show and the settings behind them (was the top of the Overview). */
+/** What the app is showing: the site, the last update and the cycles back (tap to change). */
 function about() {
   const D = H.data();
-  const latest = Number.isFinite(D.latest) ? D.latest : D.lastObs;
-  const t = T();
-  const ci = H.compareInfo(t);
+  const ci = H.compareInfo(T());
   const n = ci ? ci.n : H.cycles();
-  const p = el('p', 'old-text');
-  p.append(
-    'These pages show the ',
-    el('b', '', 'Mallard Island gauge'),
-    ': the observed water level next to the tide book. The latest reading is from ',
-    link(oldDayTime(latest, tz()), openTimeSheet, '.'),
-    ' Readings are compared with ',
-    link(cyclesPhrase(n), openCyclesSheet, ','),
-    ' and the plots show ',
-    link(covDef().name, openCovSheet, '.'),
-    ' Tap an underlined value to change it.',
-  );
   const wrap = el('div', 'old-view old-scroll');
-  wrap.append(p);
-  if (!D.live) wrap.append(el('p', 'old-text old-note', `Showing an earlier day: ${oldDayTime(D.T, tz())}.`));
-  // The reading in short bullets (js/comparetext.js focusBullets), once the data is there.
-  const wait = dataBox(t, ci ? ci.C : NaN);
-  if (wait || !ci) {
-    wrap.append(wait || el('p', 'old-text', 'Loading…'));
-    return wrap;
-  }
+  wrap.append(el('h3', 'old-sub', 'The app is currently showing:'));
   const ul = el('ul', 'old-text old-bullets');
-  for (const line of focusBullets({ ...ci, tz: tz() })) {
-    const li = el('li');
-    for (const seg of line) {
-      if (typeof seg === 'string') li.append(seg);
-      else if (seg.act === 'cycles') li.append(btn('old-inline', seg.b, openCyclesSheet));
-      else li.append(el('b', '', seg.b));
-    }
-    ul.append(li);
-  }
+  const li = (...parts) => {
+    const e = el('li');
+    e.append(...parts);
+    ul.append(e);
+  };
+  li('Data at ', el('b', '', 'Mallard Island'));
+  li('App last updated at ', el('b', '', hhmm(D.loadedAt, tz())));
+  // The number opens the cycles-back picker (the same setting as Home's Δt).
+  li('Readings compared for ', btn('old-inline', String(n), openCyclesSheet), ` tidal cycle${n > 1 ? 's' : ''} prior`);
   wrap.append(ul);
+  if (!D.live) wrap.append(el('p', 'old-text old-note', `Showing an earlier day: ${oldDayTime(D.T, tz())}.`));
   return wrap;
 }
 

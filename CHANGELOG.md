@@ -23,7 +23,9 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 - Focused View Overview: now lists the highest tide today (river forecast center, tide book,
   difference) and yesterday (actual high, tide book, the forecast, difference) in a 24-hour
   clock, and when the data was last updated. The forecasts come from CNRFC bulletins. The
-  former text and bullets moved to a new second page, "What You See" (eight views now).
+  former text moved to a new second page, "What You See" (eight views now), which lists what
+  the app is showing: data at Mallard Island, the last update, and the tidal cycles compared
+  (tap the number to change it).
 
 ## [2.1.0] - 2026-12-23
 

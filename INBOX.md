@@ -54,6 +54,8 @@ Next number: 91
 
 ## Done
 
+- **F90** [mobile] Focused View page 2: "The app is currently showing:" — Data at Mallard Island; App last updated at HH:mm; Readings compared for X tidal cycles prior. *(12-25)* → done on dev (X opens the cycles picker; old bullets and covariate link removed)
+
 - **F87** [mobile] Focused View: a small Share button next to ✕ that shares the …/focus link. *(12-25)* → done on dev (share sheet, else copy)
 - **F88** [mobile] Focused View Overview: move the top paragraph to a second page, reworded (to review later). *(12-25)* → done on dev (new page 2 "What You See", with the old bullets)
 - **F89** [mobile] Focused View Overview list, 24-hour clock: highest tide today (river forecast center X.XX ft at HH:mm; tide book; X.XX ft higher/lower), highest tide yesterday (actual high X.XX ft at HH:mm; tide book; forecast; X.XX ft higher/lower), then "Data in this app was last updated at HH:mm". *(12-25)* → done on dev (forecasts from CNRFC RVFSAC bulletins via IEM; check the open choices)
