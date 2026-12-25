@@ -13,6 +13,18 @@ How to release: see [README → Versions and releases](README.md#versions-and-re
 
 ## [Unreleased]
 
+### Added
+
+- Focused View: a small Share button next to ✕ shares the short `…/focus` link (the phone's
+  share sheet, or copied to the clipboard on a computer).
+
+### Changed
+
+- Focused View Overview: now lists the highest tide today (river forecast center, tide book,
+  difference) and yesterday (actual high, tide book, the forecast, difference) in a 24-hour
+  clock, and when the data was last updated. The forecasts come from CNRFC bulletins. The
+  former text and bullets moved to a new second page, "What You See" (eight views now).
+
 ## [2.1.0] - 2026-12-23
 
 - Focused View Overview: no time and covariate buttons at the top (both are links in the text),

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compareText, compareTextPlain, fmtDeltaT, focusBullets, cyclesPhrase, hhmm } from '../js/comparetext.js';
+import { compareText, compareTextPlain, fmtDeltaT, focusBullets, cyclesPhrase, hhmm, focusDaily } from '../js/comparetext.js';
 
 const LA = 'America/Los_Angeles';
 const MIN = 60e3;
@@ -68,4 +68,23 @@ test('cycles phrase and hh:mm', () => {
   assert.equal(cyclesPhrase(1), 'the previous tidal cycle');
   assert.equal(cyclesPhrase(4), '4 cycles ago');
   assert.equal(hhmm(Date.parse('2026-12-22T21:05:00Z'), LA), '13:05');
+});
+
+test('focusDaily: today and yesterday lines in a 24-hour clock', () => {
+  const t0 = Date.UTC(2026, 11, 25, 8); // 00:00 PST
+  const o = focusDaily({
+    tz: LA,
+    today: { t: t0 + 14 * 60 * MIN, book: 5.2, fc: { t: t0 + (14 * 60 + 20) * MIN, v: 5.65 } },
+    yesterday: { t: t0 - 10 * 60 * MIN, book: 5.0, obs: { t: t0 - (10 * 60 - 5) * MIN, v: 4.8 }, fc: { t: 0, v: 5.1 } },
+    updated: t0 + (7 * 60 + 2) * MIN,
+  });
+  const plain = o.sections.map((s) => [s.title, ...s.lines.map((l) => compareTextPlain([l]))]);
+  assert.deepEqual(plain, [
+    ['For the highest tide today', 'River forecast center: 5.65 ft at 14:20', 'Tide book: 5.20 ft', 'That is 0.45 ft higher'],
+    ['For the highest tide yesterday', 'Actual high tide: 4.80 ft at 14:05', 'Tide book: 5.00 ft', 'The forecast is for 5.10 ft', 'That was 0.20 ft lower'],
+  ]);
+  assert.equal(compareTextPlain([o.updated]), 'Data in this app was last updated at 07:02.');
+  const none = focusDaily({ tz: LA, today: { t: t0, book: 5, fc: null }, yesterday: null, updated: t0 });
+  assert.equal(compareTextPlain([none.sections[0].lines[0]]), 'River forecast center: not available');
+  assert.equal(compareTextPlain([none.sections[0].lines[2]]), 'That is not known against the tide book');
 });

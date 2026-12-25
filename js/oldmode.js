@@ -16,8 +16,10 @@ import { LEVELS } from './forecast.js';
 import { plotlyConfig } from './touch.js';
 import { createSlidePlot } from './slideplot.js';
 import { getAveraging, avgInfo } from './smoothing.js';
-import { focusBullets, cyclesPhrase } from './comparetext.js';
-import { OLD_VIEWS, OLD_WORD, pickHighs, shiftHigh, oldNum, oldSigned, oldDayTime, oldStamp, oldShort, anomalyParts, swipeDir } from './old.js';
+import { focusBullets, cyclesPhrase, focusDaily } from './comparetext.js';
+import { OLD_VIEWS, OLD_WORD, pickHighs, shiftHigh, oldNum, oldSigned, oldDayTime, oldStamp, oldShort, anomalyParts, swipeDir, dayHighest, forecastFor } from './old.js';
+import { bulletinUrl, parseBulletins, observedExtreme } from './fcquality.js';
+import { fetchText } from './data/net.js';
 
 const NO_PROMPT = 'tides.oldPrompt.off';
 let root = null;
@@ -62,6 +64,7 @@ function build() {
     <div class="old-turn" aria-live="polite"><span class="old-turn-icon" aria-hidden="true">📱</span>Turn your phone upright</div>
     <header class="old-head">
       <h2 id="old-title">Focused View</h2>
+      <button type="button" class="old-share" id="old-share" aria-label="Share a link to Focused View">Share</button>
       <button type="button" class="old-x" id="old-x" aria-label="Leave Focused View">✕</button>
     </header>
     <div class="old-bar">
@@ -78,6 +81,7 @@ function build() {
   document.body.append(root);
   const $ = (id) => root.querySelector('#' + id);
   $('old-x').addEventListener('click', close);
+  $('old-share').addEventListener('click', shareLink);
   $('old-prev').addEventListener('click', () => go(view - 1));
   $('old-next').addEventListener('click', () => go(view + 1));
   $('old-time').addEventListener('click', openTimeSheet);
@@ -107,6 +111,30 @@ function build() {
   window.addEventListener('resize', () => {
     if (open) render();
   });
+}
+
+/** The short …/focus address next to the running page (so /dev/ shares /dev/focus). */
+function focusLink() {
+  const u = new URL('focus', location.origin + location.pathname.replace(/focus\/?$/, ''));
+  return u.href;
+}
+
+/** Share sheet where the browser has one, else copy the link and say so on the button. */
+async function shareLink() {
+  const url = focusLink();
+  const btn = root.querySelector('#old-share');
+  if (navigator.share) {
+    try { await navigator.share({ title: 'Tide Focused View', url }); } catch { /* cancelled */ }
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    btn.textContent = 'Copied';
+  } catch {
+    window.prompt('Copy this link:', url);
+    return;
+  }
+  setTimeout(() => { btn.textContent = 'Share'; }, 2000);
 }
 
 export function openOldMode() {
@@ -294,7 +322,7 @@ async function openHighSheet(day) {
 // Views
 // ---------------------------------------------------------------------------
 
-const VIEWS = { overview, highs, cmphighs, forecast, anomaly };
+const VIEWS = { overview, about, highs, cmphighs, forecast, anomaly };
 
 /** A button with the punctuation after it, kept on one line. */
 function link(text, fn, after = '') {
@@ -329,7 +357,64 @@ function dataBox(t, C) {
   return b;
 }
 
+// CNRFC bulletins (Iowa Environmental Mesonet) for the Overview: loaded once per data load.
+let bull = { key: null, list: null, failed: false };
+function bulletins() {
+  const D = H.data();
+  const key = D.loadedAt;
+  if (bull.key === key) return bull;
+  bull = { key, list: null, failed: false };
+  const day0 = localDateString(D.T - 3 * DAY, 'UTC');
+  const day1 = localDateString(D.T + 2 * DAY, 'UTC');
+  fetchText(bulletinUrl(day0, day1), { label: 'CNRFC Delta Tide Forecast bulletins (Iowa Environmental Mesonet)', timeoutMs: 30000 })
+    .then((text) => { if (bull.key === key) bull.list = parseBulletins(text, 'MLIC1'); })
+    .catch((e) => { console.error(e); if (bull.key === key) bull.failed = true; })
+    .finally(() => { if (open && bull.key === key && OLD_VIEWS[view].key === 'overview') render(); });
+  return bull;
+}
+
+/** Segments ({ b } bold) into an element. */
+function segs(node, line) {
+  for (const s of line) node.append(typeof s === 'string' ? s : el('b', '', s.b));
+  return node;
+}
+
+/** The highest tide today and yesterday: river forecast, tide book, actual. */
 function overview() {
+  const D = H.data();
+  const z = tz();
+  const today = localDateString(D.T, z);
+  const yday = localDateString(D.T - DAY, z);
+  const wrap = el('div', 'old-view old-scroll');
+  if (!D.live) wrap.append(el('p', 'old-text old-note', `Showing an earlier day: ${oldDayTime(D.T, z)}.`));
+  const hT = dayHighest(D.rawEvents, today, z, D.offset);
+  const hY = dayHighest(D.rawEvents, yday, z, D.offset);
+  const wait = dataBox(hY ? hY.t : D.T, NaN);
+  if (wait) {
+    wrap.append(wait);
+    return wrap;
+  }
+  const b = bulletins();
+  const list = b.list || [];
+  const out = focusDaily({
+    tz: z,
+    today: hT && { ...hT, fc: forecastFor(list, hT.t) },
+    yesterday: hY && { ...hY, obs: observedExtreme(D.obs, hY.t, 'H'), fc: forecastFor(list, hY.t) },
+    updated: D.loadedAt,
+  });
+  for (const s of out.sections) {
+    wrap.append(el('h3', 'old-sub', s.title));
+    const ul = el('ul', 'old-text old-bullets');
+    for (const line of s.lines) ul.append(segs(el('li'), line));
+    wrap.append(ul);
+  }
+  if (!b.list) wrap.append(el('p', 'old-note', b.failed ? 'The river forecast bulletins could not be loaded.' : 'Loading the river forecast…'));
+  wrap.append(segs(el('p', 'old-text'), out.updated));
+  return wrap;
+}
+
+/** What the views show and the settings behind them (was the top of the Overview). */
+function about() {
   const D = H.data();
   const latest = Number.isFinite(D.latest) ? D.latest : D.lastObs;
   const t = T();
@@ -337,14 +422,15 @@ function overview() {
   const n = ci ? ci.n : H.cycles();
   const p = el('p', 'old-text');
   p.append(
-    'You are viewing a comparison at ',
-    el('b', '', 'Mallard gauge'),
-    ' (observed and tide book water levels). The most recent observed water level data is from ',
+    'These pages show the ',
+    el('b', '', 'Mallard Island gauge'),
+    ': the observed water level next to the tide book. The latest reading is from ',
     link(oldDayTime(latest, tz()), openTimeSheet, '.'),
-    n > 1 ? ' You are comparing data from ' : ' You are comparing values to ',
-    link(cyclesPhrase(n), openCyclesSheet, '.'),
-    ' The plot is currently showing ',
-    link(covDef().name, openCovSheet, ' data.'),
+    ' Readings are compared with ',
+    link(cyclesPhrase(n), openCyclesSheet, ','),
+    ' and the plots show ',
+    link(covDef().name, openCovSheet, '.'),
+    ' Tap an underlined value to change it.',
   );
   const wrap = el('div', 'old-view old-scroll');
   wrap.append(p);

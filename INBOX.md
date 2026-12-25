@@ -54,6 +54,10 @@ Next number: 91
 
 ## Done
 
+- **F87** [mobile] Focused View: a small Share button next to ✕ that shares the …/focus link. *(12-25)* → done on dev (share sheet, else copy)
+- **F88** [mobile] Focused View Overview: move the top paragraph to a second page, reworded (to review later). *(12-25)* → done on dev (new page 2 "What You See", with the old bullets)
+- **F89** [mobile] Focused View Overview list, 24-hour clock: highest tide today (river forecast center X.XX ft at HH:mm; tide book; X.XX ft higher/lower), highest tide yesterday (actual high X.XX ft at HH:mm; tide book; forecast; X.XX ft higher/lower), then "Data in this app was last updated at HH:mm". *(12-25)* → done on dev (forecasts from CNRFC RVFSAC bulletins via IEM; check the open choices)
+
 - **I75** [forecast] Forecast quality box: read observations older than 45 days from the companion archive, so the published site can show any range since 2015. *(12-22)* → done on dev (js/data/archive.js; archive for readings > 40 days old, live source for the rest)
 - **T90** [mobile] Small polish: Focused View cycles-back ◀ ▶ arrows render smaller than intended; Home landscape readout time line ends with a stray "·". *(12-23)* → done on dev (CSS specificity; dot only when there is a label)
 - **F85** [mobile] Home, phone landscape: window not full screen width; readout (value) boxes overlap the data: move below and to the right if needed; three left-most buttons use short symbols, not words. *(12-23)* → done on dev (full width, readout column right of plot, H/ΔH Δt Cov.); flicker not reproduced headless: check on phone
